@@ -247,13 +247,31 @@ interface Gate3Result {
   advisoryNotice: string;       // always present; states that authorisation is outside the MVP
 }
 
+interface BaselineSide {         // one option's side of the §8.4 comparison
+  optionId: string;
+  pathway: Pathway;
+  score: number | null;         // null unless Gate 2 is complete
+  capitalCostMyr: number | null;     // indicative / modelled
+  annualNetCostMyr: number | null;   // indicative / modelled; may be negative
+  fundingStatus: LandOption['fundingStatus'];
+  risks: string[];
+  nonMonetisedImpacts: string[];     // never converted into money
+}
+
+interface BaselineComparison {
+  baselineOptionId: string;     // the parcel's retain option
+  scoreDifference: number | null;   // option − baseline, only when both scores are complete
+  option: BaselineSide;
+  baseline: BaselineSide;
+}
+
 interface OptionAssessment {
   optionId: string;
   pathway: Pathway;
   gate1: Gate1Result;
   gate2: Gate2Result;
   gate3: Gate3Result;
-  vsBaseline: BaselineComparison | null;   // null for the retain option itself
+  vsBaseline: BaselineComparison | null;   // null for the retain option itself, or with no retain option
 }
 
 type ReviewFlag =
@@ -292,7 +310,8 @@ export const SCORING_CONFIG = {
   weights: { publicNeed: 25, fiscalValue: 20, readiness: 20, sustainability: 20, socialBenefit: 15 },
   bands: { high: 75, moderate: 50 },  // ≥75 high, 50–<75 moderate, <50 low
   ratingMax: 5,
-} as const;
+  materialTradeOff: { topMax: 1, baselineMin: 3 },  // top ≤ 1 where baseline ≥ 3 (D10)
+} as const satisfies ScoringConfig;
 ```
 
 - A test asserts that the weights sum to 100 and that every `Dimension` has a weight.
