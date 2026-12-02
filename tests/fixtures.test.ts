@@ -24,6 +24,33 @@ const WEIGHTS: Record<Dimension, number> = {
 
 const options = parcels.flatMap((p) => p.options.map((o) => ({ parcel: p, option: o })));
 
+type Option = Parcel["options"][number];
+
+/** Weighted rating total, ignoring Gate 1 and treating unknown as 0. Test-only. */
+const rawTotal = (o: Option) =>
+  DIMENSIONS.reduce((sum, d) => sum + ((o.ratings[d].value ?? 0) * WEIGHTS[d]) / 5, 0);
+
+/**
+ * Options that would pass Gate 1 and get a complete Gate 2 score (§8.2–8.3):
+ * at least one check, none fail or unknown, and no null rating. A stand-in
+ * until the engine exists; ticket 6 replaces these checks with engine output.
+ */
+const fullyScored = (p: Parcel) =>
+  p.options.filter(
+    (o) =>
+      o.checks.length > 0 &&
+      o.checks.every((c) => c.status === "pass" || c.status === "not_applicable") &&
+      DIMENSIONS.every((d) => o.ratings[d].value !== null),
+  );
+
+/** Fully scored options sharing the highest total. */
+const topOptions = (p: Parcel) => {
+  const scored = fullyScored(p);
+  if (scored.length === 0) return [];
+  const best = Math.max(...scored.map(rawTotal));
+  return scored.filter((o) => rawTotal(o) === best);
+};
+
 describe("data/parcels.json: shape and labelling", () => {
   it("has 12 parcels with unique synthetic IDs", () => {
     expect(parcels).toHaveLength(12);
@@ -143,10 +170,25 @@ describe("data/parcels.json: required cases visible in the data (§9.1)", () => 
     // number for a restricted option; it is used here only to find the option.
     const parcel = parcels.find((p) => p.id === "DL-WPK-002");
     expect(parcel).toBeDefined();
-    const rawTotal = (o: Parcel["options"][number]) =>
-      DIMENSIONS.reduce((sum, d) => sum + ((o.ratings[d].value ?? 0) * WEIGHTS[d]) / 5, 0);
     const highest = [...parcel!.options].sort((a, b) => rawTotal(b) - rawTotal(a))[0]!;
     expect(highest.checks.some((c) => c.status === "fail")).toBe(true);
+  });
+
+  it("complete competing options: a parcel with two or more eligible, fully scored options", () => {
+    expect(parcels.some((p) => fullyScored(p).length >= 2)).toBe(true);
+  });
+
+  it("tie: a parcel whose two top eligible options have equal scores", () => {
+    expect(parcels.some((p) => topOptions(p).length >= 2)).toBe(true);
+  });
+
+  it("strategic retention: a parcel whose single top eligible option is retain", () => {
+    expect(
+      parcels.some((p) => {
+        const top = topOptions(p);
+        return top.length === 1 && top[0]!.pathway === "retain" && rawTotal(top[0]!) >= 50;
+      }),
+    ).toBe(true);
   });
 });
 
