@@ -1,0 +1,54 @@
+# d.LAND — Digital Land Architecture Platform
+
+*Right Land. Right Use. Right Public Value.*
+
+Clickable front-end mockup of the d.LAND MVP described in [`BRIEF.md`](./BRIEF.md) and [`ARCHITECTURE.md`](./ARCHITECTURE.md).
+
+> **Synthetic demonstration data — not for official decisions.** Every parcel, valuation, score and agency action is invented for demonstration. Nothing here is an official record or an approval.
+
+## Status
+
+This phase contains **the screens only**:
+
+| Route | Screen |
+| --- | --- |
+| `/` | Portfolio overview |
+| `/land` | Land register with a parcel selected |
+| `/land/no-results` | Land register, empty search state |
+| `/assessment/DL-SEL-001` | Decision matrix: favourable parcel (Gates 1–3) |
+| `/assessment/DL-WPK-002` | Decision matrix: high score blocked at Gate 1 |
+| `/scenarios/DL-SEL-001` | Scenario comparison against the retain baseline |
+| `/actions` | Action tracker |
+| `/method` | Method and limitations |
+
+Navigation and links work. Filters, option switching, editing and reset are **shown but not functional yet**, and the display values are written by hand in `lib/mock-data.ts`. The next phase adds the typed fixtures, validation, the decision engine and unit tests set out in `ARCHITECTURE.md`, and replaces the hand-written values with computed ones.
+
+## Run locally
+
+Requires Node.js 22 or later (see `.nvmrc`).
+
+```bash
+npm ci
+npm run dev
+```
+
+Then open http://localhost:3000.
+
+## Checks
+
+```bash
+npm run lint
+npm run typecheck
+npm run build
+```
+
+## Deployment
+
+Deployed on Vercel from the `main` branch using the standard Next.js preset. No environment variables are needed. Every page is prerendered as static HTML.
+
+- Repository: https://github.com/zaid5410/d.LAND
+- Production URL: *to be recorded once the Vercel project is created*
+
+## Stack
+
+Next.js (App Router) · TypeScript (strict) · Tailwind CSS · npm.
