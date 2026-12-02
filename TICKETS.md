@@ -117,7 +117,7 @@ If the reviewer agent is unavailable, run the same review in a separate Claude C
 
 **Scope**
 - `validateParcels(input: unknown)` in `lib/validation.ts` with every rule in §9.4 (unique IDs, enums, area > 0, costs ≥ 0 except signed net cost, ratings 0–5 or null with all five present, evidence references on the same parcel, ISO dates, reasons for `fail`/`not_applicable`, Malaysia bounding box, `synthetic === true`; warning for no `retain` option).
-- `validateActionEdit(input: unknown)`: parcel exists, `approvalStatus` is one of the four values, `dueDate` null or ISO date, text fields non-empty and at most 500 characters. Returns field-level errors for the form.
+- `validateActionEdit(input: unknown, knownParcelIds)` (the caller passes the existing parcel IDs, keeping it pure): parcel exists, `approvalStatus` is one of the four values, `dueDate` null or ISO date, text fields non-empty and at most 500 characters. Returns field-level errors for the form.
 
 **Acceptance criteria**
 - [ ] `tests/validation.test.ts` has one failing input per rule (duplicate IDs, invalid date, negative area, rating 6, dangling evidence ID, non-synthetic record, missing dimension, `approved` status, over-long text).

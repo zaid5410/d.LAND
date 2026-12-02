@@ -2,17 +2,21 @@ import { describe, expect, it } from "vitest";
 import parcelsJson from "@/data/parcels.json";
 import type { Dimension, Parcel } from "@/lib/types";
 import { DIMENSIONS } from "@/lib/types";
+import { MALAYSIA_BOUNDS, validateParcels } from "@/lib/validation";
 
 // Ticket 3: the synthetic seed data (ARCHITECTURE.md §9.1).
 //
-// Until validateParcels() (ticket 4) and the decision engine (tickets 5–6)
-// exist, this file checks the data directly. The checks that need them are
+// Until the decision engine (tickets 5–6) exists, the required cases are
+// checked against the data directly. The checks that need the engine are
 // listed as `it.todo` and are switched on as those tickets land. Ticket 6 is
 // not done until every required case below is found from the engine's output.
 
-// JSON imports widen string literals (for example "retain" becomes string),
-// so the data is cast here. validateParcels() will replace this cast.
-const parcels = parcelsJson as unknown as Parcel[];
+// validateParcels() types the data (JSON imports widen "retain" to string).
+const validation = validateParcels(parcelsJson);
+if (!validation.ok) {
+  throw new Error(`data/parcels.json is invalid:\n${JSON.stringify(validation.issues, null, 2)}`);
+}
+const parcels: Parcel[] = validation.data;
 
 const WEIGHTS: Record<Dimension, number> = {
   publicNeed: 25,
@@ -52,6 +56,10 @@ const topOptions = (p: Parcel) => {
 };
 
 describe("data/parcels.json: shape and labelling", () => {
+  it("passes validateParcels() with no issues and no warnings", () => {
+    expect(validation.ok && validation.warnings).toEqual([]);
+  });
+
   it("has 12 parcels with unique synthetic IDs", () => {
     expect(parcels).toHaveLength(12);
     const ids = parcels.map((p) => p.id);
@@ -96,10 +104,10 @@ describe("data/parcels.json: shape and labelling", () => {
       // One decimal place (about 11 km): illustrative, never an exact site.
       expect(Math.round(lat * 10) / 10, p.id).toBe(lat);
       expect(Math.round(lng * 10) / 10, p.id).toBe(lng);
-      expect(lat, p.id).toBeGreaterThanOrEqual(0.8);
-      expect(lat, p.id).toBeLessThanOrEqual(7.4);
-      expect(lng, p.id).toBeGreaterThanOrEqual(99.6);
-      expect(lng, p.id).toBeLessThanOrEqual(119.3);
+      expect(lat, p.id).toBeGreaterThanOrEqual(MALAYSIA_BOUNDS.minLat);
+      expect(lat, p.id).toBeLessThanOrEqual(MALAYSIA_BOUNDS.maxLat);
+      expect(lng, p.id).toBeGreaterThanOrEqual(MALAYSIA_BOUNDS.minLng);
+      expect(lng, p.id).toBeLessThanOrEqual(MALAYSIA_BOUNDS.maxLng);
     }
   });
 
@@ -193,9 +201,6 @@ describe("data/parcels.json: required cases visible in the data (§9.1)", () => 
 });
 
 describe("data/parcels.json: checks switched on by later tickets", () => {
-  // Ticket 4
-  it.todo("passes validateParcels() with no issues and no warnings");
-
   // Ticket 5
   it.todo("DL-WPK-002 is blocked at Gate 1: its repurpose option is restricted");
   it.todo("legal fail: at least one option is restricted at Gate 1");

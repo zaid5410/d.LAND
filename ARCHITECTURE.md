@@ -435,7 +435,7 @@ Design rules:
 - **Safety:** `db:seed` and `db:reset` refuse to run against the production branch unless `--allow-production` is passed. Production is seeded once at launch, and again only deliberately.
 
 ### 9.4 Validation (`lib/validation.ts`)
-`validateParcels(input: unknown): { ok: true; data: Parcel[] } | { ok: false; issues: ValidationIssue[] }`, hand-written with no runtime dependency. Rules:
+`validateParcels(input: unknown): { ok: true; data: Parcel[]; warnings: ValidationIssue[] } | { ok: false; issues: ValidationIssue[] }`, hand-written with no runtime dependency. Each `ValidationIssue` has a `path` (for example `parcels[3].options[1].checks[0].reason`), a `message` and a `severity` (`error` or `warning`); warnings do not make the data invalid. Fields that are not part of the types are rejected, so a typo cannot pass unnoticed. Rules:
 
 - Unique IDs: parcel IDs are globally unique; option and evidence IDs are unique within their parcel.
 - Enumerations are valid (`utilisation`, `pathway`, `status`, `fundingStatus`).
@@ -448,7 +448,7 @@ Design rules:
 - Every `Evidence.synthetic === true`.
 - Warning (not an error): no `retain` option on a parcel.
 
-Action tracker edits are validated by a second pure function, `validateActionEdit(input: unknown)`: the parcel exists, `approvalStatus` is one of the four allowed values, `dueDate` is `null` or a valid ISO date, and text fields are non-empty and at most 500 characters. The Server Action runs it before every write, and the database constraints in §9.2 act as a second check.
+Action tracker edits are validated by a second pure function, `validateActionEdit(input: unknown, knownParcelIds)`: the caller passes the IDs of the parcels that exist, so the function stays pure. Rules: the parcel exists, `approvalStatus` is one of the four allowed values, `dueDate` is `null` (or blank) or a valid ISO date, text fields are non-empty and at most 500 characters after trimming, and `version` is a whole number ≥ 0. It returns one error message per field for the form. The Server Action runs it before every write, and the database constraints in §9.2 act as a second check.
 
 ### 9.5 Loading (`lib/db/parcels.ts`)
 - `getParcels()` reads all parcel tables, assembles `Parcel` objects in a stable order (parcel ID, then `sort_order`, then check position), and runs `validateParcels()` on the result. `getParcel(id)` does the same for one parcel and returns `null` if it does not exist.
