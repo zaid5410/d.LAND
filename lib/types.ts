@@ -1,0 +1,248 @@
+// Domain types for d.LAND (ARCHITECTURE.md §7).
+//
+// §7.1 source types are copied exactly from BRIEF.md §6. §7.2 derived types
+// are produced by the decision engine and are never stored (D13).
+// This file holds types plus the few constant lists that other layers need
+// at run time (validation, configuration tests). It has no logic.
+
+// ---------------------------------------------------------------------------
+// §7.1 Source types (BRIEF.md §6)
+// ---------------------------------------------------------------------------
+
+/** Observed use of the parcel today. Not a recommendation. */
+export type Utilisation = "idle" | "underutilised" | "utilised" | "unknown";
+
+/**
+ * A pathway an option proposes. Input only: `further_review` is deliberately
+ * not a member, because it is only ever an engine output (D7).
+ */
+export type Pathway = "retain" | "repurpose" | "lease_shared" | "consider_disposal";
+
+export type CheckStatus = "pass" | "fail" | "unknown" | "not_applicable";
+
+export type Evidence = {
+  id: string;
+  description: string;
+  source: string;
+  asOf: string | null;
+  synthetic: true;
+};
+
+export type Check = {
+  criterion: string;
+  status: CheckStatus;
+  reason: string;
+  evidenceIds: string[];
+};
+
+/** A 0–5 rating. `null` means unknown, never zero. */
+export type Rating = {
+  value: 0 | 1 | 2 | 3 | 4 | 5 | null;
+  reason: string;
+  evidenceIds: string[];
+};
+
+export type Dimension =
+  | "publicNeed"
+  | "fiscalValue"
+  | "readiness"
+  | "sustainability"
+  | "socialBenefit";
+
+export interface Parcel {
+  id: string;
+  state: string;
+  district: string;
+  ministry: string;
+  areaHa: number;
+  utilisation: Utilisation;
+  titleStatus: string | null;
+  annualHoldingCostMyr: number | null;
+  indicativeValueMyr: number | null;
+  location: { lat: number; lng: number } | null;
+  evidence: Evidence[];
+  options: LandOption[];
+}
+
+export interface LandOption {
+  id: string;
+  pathway: Pathway;
+  checks: Check[];
+  ratings: Record<Dimension, Rating>;
+  capitalCostMyr: number | null;
+  annualNetCostMyr: number | null;
+  fundingStatus: "identified" | "unconfirmed" | "not_required";
+  risks: string[];
+  nonMonetisedImpacts: string[];
+  leadAgency: string | null;
+  consultedAgencies: string[];
+  requiredApprovals: string[];
+  nextAction: string;
+  reviewDate: string | null;
+}
+
+export type FundingStatus = LandOption["fundingStatus"];
+
+// Record<Union, true> forces every member to be listed exactly once, so the
+// lists below cannot drift from the union types above.
+const DIMENSION_KEYS: Record<Dimension, true> = {
+  publicNeed: true,
+  fiscalValue: true,
+  readiness: true,
+  sustainability: true,
+  socialBenefit: true,
+};
+/** Every Dimension, in display order. */
+export const DIMENSIONS = Object.keys(DIMENSION_KEYS) as readonly Dimension[];
+
+const PATHWAY_KEYS: Record<Pathway, true> = {
+  retain: true,
+  repurpose: true,
+  lease_shared: true,
+  consider_disposal: true,
+};
+/** Every input Pathway. Does not include `further_review`. */
+export const PATHWAYS = Object.keys(PATHWAY_KEYS) as readonly Pathway[];
+
+// ---------------------------------------------------------------------------
+// §7.2 Derived (output) types
+// ---------------------------------------------------------------------------
+
+export type Gate1Status = "eligible" | "restricted" | "verification_required";
+
+export interface Gate1Result {
+  status: Gate1Status;
+  /** Fails (restricted) or unknowns (verification_required). Empty when eligible. */
+  blocking: Check[];
+  /** All checks, for display with their evidence. */
+  checks: Check[];
+}
+
+export interface DimensionContribution {
+  dimension: Dimension;
+  /** For example 25. */
+  weight: number;
+  rating: Rating["value"];
+  /** weight × rating / ratingMax, or null if the rating is unknown. */
+  points: number | null;
+  reason: string;
+  evidenceIds: string[];
+}
+
+export type ScoreBand = "high" | "moderate" | "low";
+
+/**
+ * Gate 2 as a discriminated union (D8): only the `complete` variant has a
+ * score, and an option that did not pass Gate 1 can only be `not_assessed`.
+ */
+export type Gate2Result =
+  | { status: "not_assessed"; reason: "gate1_not_eligible" }
+  | { status: "incomplete"; contributions: DimensionContribution[]; missing: Dimension[] }
+  | { status: "complete"; contributions: DimensionContribution[]; score: number; band: ScoreBand };
+
+export interface Gate3Result {
+  leadAgency: string | null;
+  consultedAgencies: string[];
+  requiredApprovals: string[];
+  nextAction: string;
+  reviewDate: string | null;
+  /** Always present: authorisation is outside the MVP. */
+  advisoryNotice: string;
+}
+
+/** One option's side of a baseline comparison (§8.4). */
+export interface BaselineSide {
+  optionId: string;
+  pathway: Pathway;
+  /** null unless the option's Gate 2 result is complete. */
+  score: number | null;
+  /** Indicative / modelled. Never presented as savings. */
+  capitalCostMyr: number | null;
+  /** Indicative / modelled; may be negative. Never presented as savings. */
+  annualNetCostMyr: number | null;
+  fundingStatus: FundingStatus;
+  risks: string[];
+  /** Listed separately and never converted into money. */
+  nonMonetisedImpacts: string[];
+}
+
+/**
+ * A non-retain option compared with the parcel's `retain` option, the status
+ * quo (§8.4). Both sides are shown in full rather than netted off.
+ */
+export interface BaselineComparison {
+  baselineOptionId: string;
+  /** option score − baseline score, or null unless both scores are complete. */
+  scoreDifference: number | null;
+  option: BaselineSide;
+  baseline: BaselineSide;
+}
+
+export interface OptionAssessment {
+  optionId: string;
+  pathway: Pathway;
+  gate1: Gate1Result;
+  gate2: Gate2Result;
+  gate3: Gate3Result;
+  /** null for the retain option itself, or when the parcel has no retain option. */
+  vsBaseline: BaselineComparison | null;
+}
+
+export type ReviewFlag =
+  | "no_eligible_options"
+  | "missing_evidence"
+  | "tie"
+  | "low_score"
+  | "material_trade_off"
+  | "no_baseline";
+
+/** A parcel outcome. `further_review` exists only here, never as an input. */
+export type Outcome = Pathway | "further_review";
+
+export interface ParcelRecommendation {
+  parcelId: string;
+  outcome: Outcome;
+  /** Empty or one ID; two or more IDs mean a tie. */
+  suggestedOptionIds: string[];
+  flags: ReviewFlag[];
+  /** Human-readable reasons from fixed templates, in order. */
+  rationale: string[];
+  blockingChecks: { optionId: string; check: Check }[];
+  missingEvidence: { optionId: string; dimension: Dimension }[];
+  assessments: OptionAssessment[];
+  scoringVersion: string;
+}
+
+// ---------------------------------------------------------------------------
+// Action tracker (§9.2 `action_rows`, §10.4)
+// ---------------------------------------------------------------------------
+
+/** Simulated workflow status. There is deliberately no `approved` value (D7). */
+export type ApprovalStatus = "not_started" | "in_consultation" | "pending_approval" | "on_hold";
+
+const APPROVAL_STATUS_KEYS: Record<ApprovalStatus, true> = {
+  not_started: true,
+  in_consultation: true,
+  pending_approval: true,
+  on_hold: true,
+};
+/** Every ApprovalStatus, in workflow order. */
+export const APPROVAL_STATUSES = Object.keys(APPROVAL_STATUS_KEYS) as readonly ApprovalStatus[];
+
+/**
+ * One row of the action tracker, one per parcel. Matches the `action_rows`
+ * table. Default rows are computed from Gate 3 and never stored.
+ */
+export interface ActionRow {
+  parcelId: string;
+  responsibleAgency: string;
+  nextAction: string;
+  approvalStatus: ApprovalStatus;
+  /** ISO date (YYYY-MM-DD), or null if none is set. */
+  dueDate: string | null;
+  reviewTrigger: string;
+  /** Optimistic-concurrency version. 0 for a default row that was never saved. */
+  version: number;
+  /** ISO timestamp of the last save, or null for a default row that was never saved. */
+  updatedAt: string | null;
+}
