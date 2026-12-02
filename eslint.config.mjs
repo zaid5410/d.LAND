@@ -2,9 +2,50 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
+// Dependency rules from ARCHITECTURE.md §5.
+const reactAndNext = {
+  group: ["react", "react/**", "react-dom", "react-dom/**", "next", "next/**"],
+  message: "lib/ layers 1–3 are pure: no React or Next.js (ARCHITECTURE.md §5).",
+};
+const dbLayer = {
+  group: ["@/lib/db", "@/lib/db/**", "**/lib/db", "**/lib/db/**", "./db", "./db/**"],
+  message: "Only routes may call lib/db/ (ARCHITECTURE.md §5).",
+};
+const dbDriver = {
+  group: ["@neondatabase/serverless", "server-only"],
+  message: "lib/ layers 1–3 are pure: database code belongs in lib/db/ (ARCHITECTURE.md §5).",
+};
+const engineOrViewModel = {
+  regex: "^(@/lib/|\\.\\./)(decision-engine|config|portfolio|filters|actions|format)(/.*)?$",
+  message:
+    "lib/db/ may import types and validation only, never the engine or view-model (ARCHITECTURE.md §5).",
+};
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  {
+    // Layers 1–3: types, validation, engine, config and view-model.
+    files: ["lib/**/*.{ts,tsx}"],
+    ignores: ["lib/db/**"],
+    rules: {
+      "no-restricted-imports": ["error", { patterns: [reactAndNext, dbLayer, dbDriver] }],
+    },
+  },
+  {
+    // Layer 0: persistence.
+    files: ["lib/db/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": ["error", { patterns: [engineOrViewModel] }],
+    },
+  },
+  {
+    // Layer 4: components receive data as props and never query the database.
+    files: ["components/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": ["error", { patterns: [dbLayer] }],
+    },
+  },
   globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts"]),
 ]);
 
