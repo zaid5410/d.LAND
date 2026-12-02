@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+/* d.LAND public-sector palette: navy, teal and white. */
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --color-navy: #12284c;
+  --color-navy-2: #1d3a66;
+  --color-navy-soft: #e3e9f3;
+  --color-teal: #0f766e;
+  --color-teal-hover: #0b5a54;
+  --color-teal-ink: #0b4f49;
+  --color-teal-soft: #dcefea;
+  --color-teal-wash: #e6f4f1;
+  --color-teal-mist: #9fe0d4;
+  --color-ink: #1b2430;
+  --color-body: #3e4856;
+  --color-muted: #4a5565;
+  --color-subtle: #556070;
+  --color-line: #dde3ea;
+  --color-line-soft: #eef2f7;
+  --color-canvas: #f3f5f8;
+  --color-field: #b8c2ce;
+  --color-amber-soft: #fff4d6;
+  --color-amber-line: #e9c46a;
+  --color-amber-ink: #5c3b00;
+  --color-red: #b42318;
+  --color-red-soft: #fbe4e1;
+  --color-red-wash: #fdf3f2;
+  --color-red-line: #e8a39b;
+  --color-red-ink: #8e1b1b;
+  --color-warn-soft: #fff1d6;
+  --color-warn-ink: #6e4200;
+  --color-info-soft: #e8eef7;
+  --color-info-ink: #1f3a66;
+  --color-grey-soft: #eceff3;
+  --color-idle: #b45309;
+  --color-idle-soft: #fdecd8;
+  --color-idle-ink: #7a3a00;
+  --color-unknown: #6b7686;
+  --color-lease: #2f6fa8;
+}
+
+/* Base styles live in the base layer so Tailwind utilities can override them. */
+@layer base {
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+  }
+
+  a {
+    color: var(--color-teal);
+  }
+  a:hover {
+    color: var(--color-teal-hover);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-teal);
+    outline-offset: 2px;
+  }
+}
