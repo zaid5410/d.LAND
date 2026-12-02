@@ -332,18 +332,23 @@ evaluateGate1(option):
 - `not_applicable` counts as non-blocking, but validation requires it to have a non-empty `reason`.
 - An option with **zero checks** is treated as `verification_required`. You cannot pass a gate you have not checked.
 - Gate 1 output always carries every check with its evidence, so the UI can show the full record.
+- The return type is a union on `status` (`EligibleGate1Result | BlockedGate1Result`), so checking the status narrows the result.
 
 ### 8.3 Gate 2: worth and deliverability
 
 ```text
 evaluateGate2(option, gate1):
-  if gate1.status ≠ 'eligible' → { status: 'not_assessed' }   ← structurally cannot score
+  if gate1.status ≠ 'eligible'
+     or evaluateGate1(option).status ≠ 'eligible' → { status: 'not_assessed' }   ← structurally cannot score
   contributions = for each dimension: points = rating == null ? null : weight × rating / 5
   if any rating is null → { status: 'incomplete', missing: [...] }   (no partial total shown)
   score = Σ points; band = score ≥ 75 ? high : score ≥ 50 ? moderate : low
 ```
 
-**Exact arithmetic.** With weights 25/20/20/20/15 and integer ratings 0–5, every contribution (5r, 4r, 4r, 4r, 3r) is an integer. Scores are therefore exact integers from 0 to 100, and tie detection uses plain `===` with no floating-point tolerance. The engine still asserts `Number.isInteger(score)`, so a future weight change that breaks this will be caught.
+- **Gate 1 is checked twice.** Gate 2 re-evaluates Gate 1 from the option itself, so a Gate 1 result that belongs to another option, or was built by hand, cannot produce a score. Callers should still compute Gate 1 once and pass that result.
+- **Typed block (D8).** `evaluateGate2` is overloaded: given a `BlockedGate1Result`, its return type is `not_assessed` only, so code that reads a score from a blocked option does not compile.
+
+**Exact arithmetic.** With weights 25/20/20/20/15 and integer ratings 0–5, every contribution (5r, 4r, 4r, 4r, 3r) is an integer. Scores are therefore exact integers from 0 to 100, and tie detection uses plain `===` with no floating-point tolerance. The engine still asserts `Number.isInteger(score)`, so a future weight change that breaks this will be caught: a non-integer score **throws an error** naming the config version and option. It is never rounded.
 
 ### 8.4 Baseline comparison
 For each non-retain option, `vsBaseline` gives the difference against the parcel's `retain` option (the status quo): score difference (only when both scores are complete), capital cost, annual net cost, funding status, and both options' risks and non-monetised impacts side by side. Non-monetised impacts are listed separately and are never converted into money. Cost figures are labelled **indicative / modelled**, never "savings".
@@ -373,7 +378,7 @@ else:
 - `rationale[]` is assembled from fixed templates and fixture reason strings (for example "Option *Lease/shared use* restricted: *Encroachment* = fail — …"). It is deterministic text, not generated prose.
 
 ### 8.6 Gate 3: authorisation
-Gate 3 maps the option's responsibility fields into `Gate3Result` and always attaches the advisory notice. Approval status and edits to the next action live in the action tracker (§10), not in the engine.
+Gate 3 maps the option's responsibility fields into `Gate3Result` and always attaches the advisory notice. The wording is the exported constant `ADVISORY_NOTICE` in `lib/decision-engine.ts`; screens and `/method` render that constant rather than repeating the text. Approval status and edits to the next action live in the action tracker (§10), not in the engine.
 
 ### 8.7 Engine API summary
 
@@ -385,6 +390,7 @@ Gate 3 maps the option's responsibility fields into `Gate3Result` and always att
 | `assessOption(option, baseline, config?)` | `→ OptionAssessment` |
 | `recommendParcel(parcel, config?)` | `Parcel → ParcelRecommendation` |
 | `scoreBand(score, config?)` | `number → ScoreBand` |
+| `ADVISORY_NOTICE` | Constant: the Gate 3 advisory wording |
 
 ---
 
