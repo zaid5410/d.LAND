@@ -560,7 +560,7 @@ npm ci && npm run lint && npm run typecheck && npm test \
   && npm run db:seed && npm run build && npm run test:e2e
 ```
 
-Branch protection on `main` requires CI to pass. Changes go through feature branches and pull requests.
+Branch protection on `main` requires CI to pass. Changes go through feature branches and pull requests. Every pull request is also reviewed by a different model from the builder (Sonnet, via the `ticket-reviewer` agent) and merges only with a Clean verdict; the loop is in `TICKETS.md`.
 
 ### 12.5 Manual demonstration check (on the preview or production URL)
 Every route loads, filters work and appear in the URL, all `[id]` pages exist and an unknown ID shows the not-found page, the action tracker can be edited, the edit survives a reload **and is visible from a second browser**, reset restores the defaults, the banner is visible everywhere, and the layout works at 360 px and 1280 px.
