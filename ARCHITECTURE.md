@@ -4,11 +4,13 @@
 
 | | |
 |---|---|
-| Status | Proposed architecture for the MVP, December 2026 |
+| Status | Proposed architecture for the MVP, December 2026. Revised 2 December 2026 to add a Postgres database (Neon). |
 | Source | [`BRIEF.md`](./BRIEF.md) (MVP Development Brief, 30 November 2026) |
 | Scope | Synthetic-data demonstration only. Not an official land register, valuation or approval system. |
 
-This document describes how the d.LAND MVP is put together: its layers, modules, data flow, decision engine, state handling, testing and deployment. Where the brief sets a requirement, this document follows it. Where the brief leaves a choice open, the choice is recorded here as a decision (see §14) and can be revisited.
+This document describes how the d.LAND MVP is put together: its layers, modules, data flow, decision engine, database, state handling, testing and deployment. Where the brief sets a requirement, this document follows it. Where the brief leaves a choice open, the choice is recorded here as a decision (see §14) and can be revisited.
+
+> **Deviation from the brief.** Brief §11 excludes a central database. At the product owner's request, this revision stores the synthetic parcel data and the action tracker in a Postgres database hosted on Neon (decision D11). Everything else in brief §11 still applies: no authentication, no live government data, no real approvals, no AI, no enterprise audit logs. The data stays synthetic. `BRIEF.md` should be updated to match, or this change approved in writing (§18).
 
 ---
 
@@ -19,9 +21,10 @@ This document describes how the d.LAND MVP is put together: its layers, modules,
 2. Assess **each land-use option** of a parcel through three gates (permissibility, worth and deliverability, authorisation) with traceable evidence.
 3. Make every number reproducible and explainable: deterministic pure functions, a single versioned scoring configuration, and unit tests.
 4. Deploy as a working demonstration on Vercel from GitHub, with every screen, filter and button working.
+5. Keep the synthetic data in a Postgres database (Neon), so action tracker edits are saved centrally and shared by everyone viewing the demo.
 
-### Non-goals (from brief §11)
-No backend database, authentication, live government APIs, production GIS or authoritative boundaries, AI/LLM features, real approvals, inter-agency messaging or enterprise audit logs. Browser `localStorage` is local to the device and is **not** an audit trail.
+### Non-goals (from brief §11, as revised by D11)
+No authentication, live government APIs, production GIS or authoritative boundaries, AI/LLM features, real approvals, inter-agency messaging or enterprise audit logs. The database holds **synthetic data only** and is not an official record. The action history table (§9.2) is a simple change log for the demo, **not** an audit trail.
 
 ---
 
@@ -30,8 +33,9 @@ No backend database, authentication, live government APIs, production GIS or aut
 | Principle | What it means in practice |
 |---|---|
 | **Logic before UI** | Types, validation, decision engine and tests are built and passing before any screen. |
-| **One source of truth** | Every screen reads the same validated fixtures and calls the same engine functions. Dashboard figures are never hard-coded. |
-| **Pure, deterministic core** | `lib/` domain modules have no React, no I/O, no `Date.now()` and no randomness. The same input always gives the same output. |
+| **One source of truth** | Every screen reads the same validated parcel data from the database and calls the same engine functions. Dashboard figures are never hard-coded. |
+| **Pure, deterministic core** | `lib/` domain modules have no React, no I/O, no `Date.now()` and no randomness. The same input always gives the same output. Database access lives in a separate server-only layer (`lib/db/`), and the engine never queries the database itself. |
+| **Store facts, compute decisions** | The database stores source facts (parcels, options, checks, ratings, evidence) and user edits. Gate results, scores and recommendations are **never stored**: they are recomputed by the engine on every request, so they always match the current scoring configuration. |
 | **Gate 1 is absolute** | A score is never computed or shown as a recommendation for an option that failed or has unresolved checks. No code path lets a score override Gate 1. |
 | **Null means unknown** | Missing facts are `null`, never `0`. Totals disclose how many records were missing (the denominator). |
 | **Advisory, not authoritative** | Outputs are labelled "suggested for review". The UI never says or implies "approved". |
@@ -44,23 +48,29 @@ No backend database, authentication, live government APIs, production GIS or aut
 ```text
 ┌──────────────────────────────────────────────────────────────────┐
 │ User's browser                                                   │
-│  ┌───────────────────────────────┐   ┌────────────────────────┐  │
-│  │ Static pages (HTML + RSC)     │   │ localStorage           │  │
-│  │ + client components (filters, │◄─►│ dland:actions:v1       │  │
-│  │   action tracker, map)        │   │ (demo edits only)      │  │
-│  └───────────────▲───────────────┘   └────────────────────────┘  │
-└──────────────────┼───────────────────────────────────────────────┘
-                   │ HTTPS (static assets only)
-┌──────────────────┴───────────────────────────────────────────────┐
-│ Vercel (CDN) — prerendered Next.js output, no runtime data calls │
+│  Server-rendered pages + client components                       │
+│  (filters, action tracker editor, map)                           │
 └──────────────────▲───────────────────────────────────────────────┘
-                   │ build on push / PR
+                   │ HTTPS: pages, and form posts (Server Actions)
 ┌──────────────────┴───────────────────────────────────────────────┐
-│ GitHub repository — source, synthetic fixtures, tests, docs      │
+│ Vercel — Next.js server functions                                │
+│  pages read parcels → validate → decision engine → HTML          │
+│  action tracker writes → validate → save                         │
+└──────────────────▲───────────────────────────────────────────────┘
+                   │ SQL over TLS (DATABASE_URL, server-side only)
+┌──────────────────┴───────────────────────────────────────────────┐
+│ Neon Postgres — project "d.LAND", AWS ap-southeast-1 (Singapore) │
+│  branch main      → production                                   │
+│  branch dev       → local development                            │
+│  preview branches → one per pull request (Vercel integration)    │
+└──────────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────┐
+│ GitHub repository — source, migrations, seed fixtures, tests     │
+│  push / PR → CI checks → Vercel build and deploy                 │
 └──────────────────────────────────────────────────────────────────┘
 ```
 
-There are no external systems at runtime. All data is bundled at build time from `data/parcels.json`. No environment variables or secrets are needed.
+The browser never talks to the database. All queries run on the server, and the connection string exists only in server environment variables. There are still no external systems apart from Vercel and Neon: no government APIs, map tiles or analytics.
 
 ---
 
@@ -71,15 +81,20 @@ There are no external systems at runtime. All data is bundled at build time from
 | Language | TypeScript, `strict: true` | Also `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` recommended |
 | Framework | Next.js (App Router) | Scaffolded with `create-next-app --typescript --tailwind --eslint --app --use-npm` |
 | UI | React Server Components by default; client components only where interaction is needed | |
-| Styling | Tailwind CSS | Design tokens in the Tailwind theme (§9) |
-| Data | Typed JSON fixture (`data/parcels.json`), synthetic only | Validated at build time and in tests |
-| Client state | React state + `localStorage` | Action tracker only |
+| Styling | Tailwind CSS | Design tokens in the Tailwind theme (§11) |
+| Database | PostgreSQL 18 on Neon (serverless), project `d.LAND`, region `ap-southeast-1` | Branches per environment (§13) |
+| Database driver | `@neondatabase/serverless` (HTTP and WebSocket driver) | Suited to short-lived Vercel functions; parameterised queries only |
+| Migrations | Plain, numbered SQL files in `db/migrations/`, applied by `scripts/migrate.ts` | Applied migrations tracked in a `schema_migrations` table (D12) |
+| Seed data | Typed JSON fixture (`data/parcels.json`), synthetic only | Validated, then loaded into the database by `scripts/seed.ts` |
+| Writes | Next.js Server Actions | Action tracker only; validated on the server before saving |
+| Client state | React state (optimistic updates in the action tracker) | The database is the source of truth |
+| Integration tests | Vitest against a real Postgres (service container in CI) | Covers `lib/db/` queries and Server Actions |
 | Unit tests | Vitest | Fast, TypeScript-native, no Babel setup |
 | Package manager | npm, lockfile committed | `npm ci` in CI and on Vercel |
 | Runtime | Node.js current Active LTS | Pinned in `.nvmrc` and `package.json#engines` |
 | Hosting | Vercel, `main` = production, PRs = preview deployments | |
 
-`package.json` scripts: `dev`, `build`, `start`, `lint`, `typecheck` (`tsc --noEmit`), `test` (`vitest run`).
+`package.json` scripts: `dev`, `build`, `start`, `lint`, `typecheck` (`tsc --noEmit`), `test` (`vitest run`, unit tests), `test:db` (integration tests, needs `DATABASE_URL`), `db:migrate`, `db:seed` and `db:reset` (drop, migrate and seed; refuses to run against the production branch).
 
 ---
 
@@ -87,7 +102,7 @@ There are no external systems at runtime. All data is bundled at build time from
 
 ```text
  ┌──────────────────────────────────────────────────────────────┐
- │ 5. Routes            app/**/page.tsx                         │  Next.js pages, server components
+ │ 5. Routes            app/**/page.tsx, app/**/actions.ts      │  Pages (server components), Server Actions
  ├──────────────────────────────────────────────────────────────┤
  │ 4. Components        components/**                           │  Presentational + a few client islands
  ├──────────────────────────────────────────────────────────────┤
@@ -97,12 +112,18 @@ There are no external systems at runtime. All data is bundled at build time from
  │ 2. Domain engine     lib/decision-engine.ts                  │  Gates 1–3, scoring, recommendation
  │                      lib/config/scoring.ts                   │  Versioned weights and bands
  ├──────────────────────────────────────────────────────────────┤
- │ 1. Data              lib/types.ts, lib/validation.ts,        │  Types, validation, fixture loading
- │                      lib/data.ts, data/parcels.json          │
+ │ 1. Data              lib/types.ts, lib/validation.ts         │  Types and validation (pure)
+ ├──────────────────────────────────────────────────────────────┤
+ │ 0. Persistence       lib/db/** (server-only)                 │  Connection, queries, row ↔ type mapping
+ │                      db/migrations/*.sql                     │
  └──────────────────────────────────────────────────────────────┘
 ```
 
-**Dependency rule:** a layer may import only from layers below it. Layers 1–3 must not import React or Next.js, which keeps them pure and unit-testable. ESLint `no-restricted-imports` enforces this for `lib/**`. The one module in `lib/` that touches browser APIs is `actions-store.ts`, which reads and writes `localStorage` and is imported only by client components.
+**Dependency rules:**
+- Layers 1–3 are pure. They must not import React, Next.js or `lib/db/`, which keeps them deterministic and unit-testable. ESLint `no-restricted-imports` enforces this.
+- Layer 0 (`lib/db/`) may import types and validation from layer 1, but never the engine or view-model. It returns plain, validated domain objects (`Parcel`, `ActionRow`), so nothing above it sees SQL rows.
+- Every module in `lib/db/` starts with `import 'server-only'`, so it can never be bundled into client code.
+- Only routes (layer 5) call `lib/db/`. Components receive data as props and call Server Actions; they never query the database.
 
 ---
 
@@ -119,6 +140,7 @@ The repository root is the Next.js application (the brief's `dland/` folder), so
 │  ├─ assessment/[id]/page.tsx   # /assessment/:id   Decision matrix (Gates 1–3)
 │  ├─ scenarios/[id]/page.tsx    # /scenarios/:id    Scenario comparison
 │  ├─ actions/page.tsx           # /actions          Action tracker
+│  ├─ actions/actions.ts         # Server Actions: updateAction, resetActions
 │  ├─ method/page.tsx            # /method           Method and limitations
 │  └─ not-found.tsx              # Unknown parcel IDs
 ├─ components/
@@ -130,22 +152,33 @@ The repository root is the Next.js application (the brief's `dland/` folder), so
 │  ├─ actions/                   # ActionTable*, ActionEditor*, ResetButton*
 │  └─ ui/                        # Badge, StatusPill, Card, Table, EmptyState, Disclosure
 ├─ data/
-│  └─ parcels.json               # 12 synthetic parcels
+│  └─ parcels.json               # 12 synthetic parcels (seed source for the database)
+├─ db/
+│  └─ migrations/                # 0001_init.sql, 0002_….sql (forward-only, numbered)
+├─ scripts/
+│  ├─ migrate.ts                 # Applies pending migrations (npm run db:migrate)
+│  └─ seed.ts                    # Validates parcels.json, then loads it (npm run db:seed)
 ├─ lib/
 │  ├─ types.ts                   # Domain types from brief §6 + derived result types
 │  ├─ validation.ts              # validateParcels(): ValidationIssue[]
-│  ├─ data.ts                    # loadParcels(): validated, typed, frozen
+│  ├─ db/                        # server-only persistence layer
+│  │  ├─ client.ts               # Neon connection from DATABASE_URL
+│  │  ├─ parcels.ts              # getParcels(), getParcel(id): rows → validated Parcel objects
+│  │  └─ actions.ts              # getActionRows(), updateActionRow(), resetActionRows()
 │  ├─ config/scoring.ts          # SCORING_CONFIG (versioned weights, bands)
 │  ├─ decision-engine.ts         # evaluateGate1/2/3, assessOption, recommendParcel
 │  ├─ portfolio.ts               # summarisePortfolio(parcels, filters)
 │  ├─ filters.ts                 # Filter types, parse/serialise URL params, applyFilters
-│  ├─ actions-store.ts           # localStorage overlay for the action tracker (client only)
+│  ├─ actions.ts                 # Pure: default action rows from Gate 3, merge with saved edits
 │  └─ format.ts                  # RM, hectares, dates (en-GB), percentages
 ├─ tests/
 │  ├─ decision-engine.test.ts
 │  ├─ portfolio.test.ts
 │  ├─ validation.test.ts
 │  ├─ fixtures.test.ts           # The real parcels.json passes validation and covers required cases
+│  ├─ db/                        # Integration tests (npm run test:db), real Postgres
+│  │  ├─ parcels.test.ts         # Seed → read back → deep-equals parcels.json
+│  │  └─ actions.test.ts         # Update, reject invalid input, reset
 │  └─ helpers/builders.ts        # makeParcel(), makeOption() test builders
 ├─ .github/workflows/ci.yml
 ├─ .nvmrc
@@ -154,7 +187,8 @@ The repository root is the Next.js application (the brief's `dland/` folder), so
 ├─ README.md                     # Setup, scripts, real repo and deployment URLs (once created)
 ├─ package.json / package-lock.json
 ├─ tsconfig.json / eslint.config.mjs / vitest.config.ts / tailwind config
-└─ .gitignore                    # .next, node_modules, .env*, coverage
+├─ .env.example                  # DATABASE_URL=, DATABASE_URL_UNPOOLED= (names only, no values)
+└─ .gitignore                    # .next, node_modules, .env*, coverage (keeps .env.example)
 ```
 
 `*` = client component (`'use client'`).
@@ -329,10 +363,10 @@ Gate 3 maps the option's responsibility fields into `Gate3Result` and always att
 
 ---
 
-## 9. Data, validation and loading
+## 9. Data, database and validation
 
-### 9.1 Fixtures
-`data/parcels.json` contains 12 synthetic parcels, and every record carries `synthetic: true` evidence. The fixture set must include these cases (checked by `tests/fixtures.test.ts`):
+### 9.1 Seed fixtures
+`data/parcels.json` is the **seed source** for the database. It is the only way parcel data enters the database: there are no screens for adding or editing parcels. It contains 12 synthetic parcels, and every record carries `synthetic: true` evidence. The fixture set must include these cases (checked by `tests/fixtures.test.ts`):
 
 | Required case | How it is represented |
 |---|---|
@@ -349,7 +383,33 @@ Gate 3 maps the option's responsibility fields into `Gate3Result` and always att
 
 Identifiers are synthetic (for example `DL-SEL-001`). Coordinates are illustrative, roughly placed within the stated state, and labelled as such. No real lot numbers, titles or valuations are used.
 
-### 9.2 Validation (`lib/validation.ts`)
+### 9.2 Database schema
+The schema mirrors the domain model in brief §6. Tables are normalised, so the database itself enforces most of the validation rules in §9.4. Column names are `snake_case`; `lib/db/` maps them to the `camelCase` domain types.
+
+| Table | Key | Columns and constraints |
+|---|---|---|
+| `parcels` | `id` | `state`, `district`, `ministry`, `area_ha numeric > 0`, `utilisation` (enum check), `title_status` (nullable), `annual_holding_cost_myr` (nullable, ≥ 0), `indicative_value_myr` (nullable, ≥ 0), `lat` and `lng` (both null or both set, inside Malaysia's bounding box), `synthetic boolean` (must be `true`) |
+| `evidence` | `(parcel_id, id)` | `description`, `source`, `as_of date` (nullable), `synthetic` (must be `true`) |
+| `options` | `(parcel_id, id)` | `pathway` (enum check: `retain`, `repurpose`, `lease_shared`, `consider_disposal`), `capital_cost_myr` (nullable, ≥ 0), `annual_net_cost_myr` (nullable, may be negative), `funding_status` (enum check), `risks text[]`, `non_monetised_impacts text[]`, `lead_agency` (nullable), `consulted_agencies text[]`, `required_approvals text[]`, `next_action`, `review_date date` (nullable), `sort_order` |
+| `option_checks` | `(parcel_id, option_id, position)` | `criterion`, `status` (enum check), `reason` (non-empty when `fail` or `not_applicable`) |
+| `option_ratings` | `(parcel_id, option_id, dimension)` | `dimension` (enum check), `value smallint` (nullable, 0–5), `reason` |
+| `check_evidence`, `rating_evidence` | link tables | Foreign keys to `evidence (parcel_id, id)`. Because the key includes `parcel_id`, a check or rating **cannot** cite evidence from another parcel. |
+| `action_rows` | `parcel_id` | Saved action tracker edits (§10.4): `responsible_agency`, `next_action`, `approval_status` (enum check: `not_started`, `in_consultation`, `pending_approval`, `on_hold`; deliberately no `approved`), `due_date` (nullable), `review_trigger`, `version integer`, `updated_at timestamptz` |
+| `action_history` | `id` (identity) | One row per saved edit or reset: `parcel_id` (nullable for a reset), `event` (`update` or `reset`), `before jsonb`, `after jsonb`, `changed_at`. A demo change log, **not** an audit trail: there are no user identities. |
+| `schema_migrations` | `version` | Which migrations have been applied, and when |
+
+Design rules:
+- **Null means unknown** carries through to the database: missing facts are `NULL`, never `0` or an empty string.
+- All child tables use `ON DELETE CASCADE` from `parcels`, so re-seeding cannot leave orphaned rows.
+- **No derived data is stored.** There are no score, band, gate or recommendation columns (principle "Store facts, compute decisions").
+- Whether all five rating dimensions are present is checked by validation on load (§9.4), because a row-count rule is awkward to express as a constraint.
+
+### 9.3 Migrations and seeding
+- **Migrations** are forward-only, numbered SQL files (`db/migrations/0001_init.sql`, …). `npm run db:migrate` applies any not yet listed in `schema_migrations`, each in its own transaction. A merged migration is never edited; a change needs a new file.
+- **Seeding** (`npm run db:seed`) reads `data/parcels.json`, runs `validateParcels()`, and stops with every issue listed if the data is invalid. If it is valid, it replaces all parcel data in **one transaction**, so a failed seed leaves the previous data untouched. Seeding also clears `action_rows`, because saved edits may refer to parcels that changed.
+- **Safety:** `db:seed` and `db:reset` refuse to run against the production branch unless `--allow-production` is passed. Production is seeded once at launch, and again only deliberately.
+
+### 9.4 Validation (`lib/validation.ts`)
 `validateParcels(input: unknown): { ok: true; data: Parcel[] } | { ok: false; issues: ValidationIssue[] }`, hand-written with no runtime dependency. Rules:
 
 - Unique IDs: parcel IDs are globally unique; option and evidence IDs are unique within their parcel.
@@ -363,27 +423,35 @@ Identifiers are synthetic (for example `DL-SEL-001`). Coordinates are illustrati
 - Every `Evidence.synthetic === true`.
 - Warning (not an error): no `retain` option on a parcel.
 
-### 9.3 Loading (`lib/data.ts`)
-`loadParcels()` imports the JSON, validates it, and **throws** with all issues listed if it is invalid. Because pages are prerendered, invalid fixtures **fail `npm run build`**, so a broken dataset can never be deployed. The result is deep-frozen and memoised.
+Action tracker edits are validated by a second pure function, `validateActionEdit(input: unknown)`: the parcel exists, `approvalStatus` is one of the four allowed values, `dueDate` is `null` or a valid ISO date, and text fields are non-empty and at most 500 characters. The Server Action runs it before every write, and the database constraints in §9.2 act as a second check.
+
+### 9.5 Loading (`lib/db/parcels.ts`)
+- `getParcels()` reads all parcel tables, assembles `Parcel` objects in a stable order (parcel ID, then `sort_order`, then check position), and runs `validateParcels()` on the result. `getParcel(id)` does the same for one parcel and returns `null` if it does not exist.
+- If data read from the database fails validation, the loader **throws** with every issue listed. The page shows the error page (`app/error.tsx`) with a short "the demonstration data failed its checks" message, and the details go to the server log. Invalid data is never shown as if it were valid.
+- Results are deep-frozen before they reach the engine, so nothing downstream can mutate them.
+- `tests/db/parcels.test.ts` seeds a test database, reads it back, and asserts the result deep-equals `parcels.json`. This proves the round trip loses nothing (nulls, array order, negative net costs).
 
 ---
 
 ## 10. Application layer
 
 ### 10.1 Rendering strategy
-- All routes are **statically prerendered**. `assessment/[id]` and `scenarios/[id]` use `generateStaticParams()` over the parcel IDs and set `dynamicParams = false`, so unknown IDs go to `not-found.tsx`.
-- Engine calls run in server components at build time. Results are passed to client components as plain serialisable props.
+- Data pages are **rendered on the server per request**, reading from the database, so a saved edit or a re-seed shows up straight away. With 12 parcels, each page needs a handful of small queries. Caching can be added later if it is ever needed (§17).
+- `/method` does not read the database. It renders `SCORING_CONFIG` and stays static.
+- `assessment/[id]` and `scenarios/[id]` call `getParcel(id)`. If it returns `null`, the page calls `notFound()` and shows `not-found.tsx`.
+- Engine calls run in server components on each request. Results are passed to client components as plain serialisable props.
+- Builds no longer need the database: `npm run build` succeeds without `DATABASE_URL`, because no page reads data at build time.
 - Filters on `/` and `/land` are held in **URL search parameters** (`?state=Selangor&ministry=…&utilisation=idle&q=…`), read on the client with `useSearchParams` inside a `<Suspense>` boundary. Filtered views can be linked to and survive a reload. The full (small) dataset is passed to the client and filtered there with `lib/filters.ts`, the same pure function used in tests.
 
 ### 10.2 Screens
 
 | Route | Server responsibilities | Client islands | Engine / view-model calls |
 |---|---|---|---|
-| `/` Overview | Load parcels, compute all recommendations | `FilterBar`, `SchematicMap`, metric tiles that respond to filters | `summarisePortfolio(parcels, filters)` |
-| `/land` Register | Load parcels | `FilterBar`, search, row selection → detail panel | `applyFilters`, evidence lookup |
-| `/assessment/[id]` | Assess all options | `OptionPicker` (choose which options to show) | `recommendParcel` |
-| `/scenarios/[id]` | Baseline comparisons | Column toggle (optional) | `assessOption` → `vsBaseline` |
-| `/actions` | Default action rows from Gate 3 data | `ActionTable`, `ActionEditor`, `ResetButton` | `actions-store` |
+| `/` Overview | `getParcels()`, compute all recommendations | `FilterBar`, `SchematicMap`, metric tiles that respond to filters | `summarisePortfolio(parcels, filters)` |
+| `/land` Register | `getParcels()` | `FilterBar`, search, row selection → detail panel | `applyFilters`, evidence lookup |
+| `/assessment/[id]` | `getParcel(id)`, assess all options | `OptionPicker` (choose which options to show) | `recommendParcel` |
+| `/scenarios/[id]` | `getParcel(id)`, baseline comparisons | Column toggle (optional) | `assessOption` → `vsBaseline` |
+| `/actions` | `getParcels()` + `getActionRows()`, merge defaults with saved edits | `ActionTable`, `ActionEditor`, `ResetButton` | `buildDefaultActions`, `mergeActions`; Server Actions `updateAction`, `resetActions` |
 | `/method` | Render `SCORING_CONFIG`, taxonomy, gate rules, sources, limitations | None | Config only |
 
 ### 10.3 Portfolio aggregation (`lib/portfolio.ts`)
@@ -395,14 +463,16 @@ Identifiers are synthetic (for example `DL-SEL-001`). Coordinates are illustrati
 - `pathwayBreakdown: Record<Pathway | 'further_review', number>`, which always sums to `parcelCount` (tested)
 - `riskFlags`: counts by `ReviewFlag`, plus parcels with `restricted` or `verification_required` options
 
-All figures come from the filtered fixtures. None are copied from slides or national statistics.
+All figures come from the filtered parcel data loaded from the database. None are copied from slides or national statistics.
 
-### 10.4 Action tracker state (`lib/actions-store.ts`)
-- **Defaults** are built from fixtures: one row per parcel for the suggested option (or the `further_review` next step), holding the simulated `responsibleAgency`, `nextAction`, `approvalStatus` (`not_started | in_consultation | pending_approval | on_hold`; there is deliberately **no** "approved"), `dueDate` and `reviewTrigger`.
-- **Overlay**: user edits are stored as a patch map under the `localStorage` key `dland:actions:v1`, with a `schemaVersion` field. The displayed rows are defaults merged with the patch.
-- **Reset** deletes the key and restores the defaults.
-- **Robustness**: corrupt or outdated stored data is discarded with a visible notice. Reading happens after mount (`useEffect` or `useSyncExternalStore`) to avoid hydration mismatches. If storage is unavailable (private mode), the tracker falls back to in-memory state and shows a notice.
-- The page states that edits are stored only in this browser and are not shared or audited.
+### 10.4 Action tracker (`lib/actions.ts`, `lib/db/actions.ts`, `app/actions/actions.ts`)
+- **Defaults** are computed, not stored: `buildDefaultActions(parcels)` (pure) builds one row per parcel for the suggested option (or the `further_review` next step), holding the simulated `responsibleAgency`, `nextAction`, `approvalStatus` (`not_started | in_consultation | pending_approval | on_hold`; there is deliberately **no** "approved"), `dueDate` and `reviewTrigger`.
+- **Saved edits**: when a user saves a row, the full edited row is stored in `action_rows`. The page shows `mergeActions(defaults, savedRows)`: a saved row replaces the default for its parcel. Parcels with no saved row show the default.
+- **Saving** (`updateAction` Server Action): validate with `validateActionEdit` → in one transaction, write `action_rows` and an `action_history` entry → refresh `/actions`. Invalid input returns field-level error messages to the form, and nothing is saved.
+- **Conflicts**: every row carries a `version`. A save sends the version it was edited from; if someone else saved the row in the meantime, the save is rejected with "This row was changed by someone else. Reload to see the latest version." Edits are never silently overwritten.
+- **Reset** (`resetActions` Server Action) deletes all rows in `action_rows`, which restores every default, and logs one `reset` entry in `action_history`. The button asks for confirmation first, because the reset affects everyone using the demo.
+- **Optimistic UI**: the table shows the edit immediately and rolls back with an error message if the save fails.
+- **Shared, not private**: edits are saved centrally and **everyone using the demo sees them**. The page says so, and says that edits are not linked to any person and are not an official record.
 
 ### 10.5 Schematic map
 A dependency-free SVG component (`SchematicMap`) draws a simplified outline of Peninsular Malaysia and Borneo, with parcel markers placed by a linear projection of the illustrative lat/lng. Markers are coloured by utilisation (and have a text label for each, so colour is not the only cue). It has no tiles, no external requests and no boundaries. It always carries the caption "Schematic, illustrative locations — not parcel boundaries." Parcels with `location: null` are listed beside the map as "location not recorded".
@@ -442,19 +512,37 @@ A dependency-free SVG component (`SchematicMap`) draws a simplified outline of P
 | Weights | Sum to 100; every dimension weighted |
 | Determinism | Same input → deep-equal output; input not mutated |
 
-Other test files: `validation.test.ts` (each rule rejects a crafted bad input: duplicate IDs, an invalid date, negative area, rating 6, a dangling evidence ID, a non-synthetic record), `portfolio.test.ts` (totals reconcile with filters, pathway breakdown sums to the count, missing denominators), and `fixtures.test.ts` (the real `parcels.json` is valid, has 12 parcels, and covers every case in §9.1).
+Other test files: `validation.test.ts` (each rule rejects a crafted bad input: duplicate IDs, an invalid date, negative area, rating 6, a dangling evidence ID, a non-synthetic record), `portfolio.test.ts` (totals reconcile with filters, pathway breakdown sums to the count, missing denominators), and `fixtures.test.ts` (the real `parcels.json` is valid, has 12 parcels, and covers every case in §9.1). `validation.test.ts` also covers `validateActionEdit` (an `approved` status, an invalid date and over-long text are all rejected).
 
-### 12.2 Pipeline
-`.github/workflows/ci.yml` runs on pull requests and pushes to `main`, using the Node version from `.nvmrc`:
+These unit tests need no database: the engine and view-model take plain objects.
+
+### 12.2 Integration tests (`npm run test:db`)
+Run against a real, disposable Postgres database, never against Neon production:
+
+| Test | Expected |
+|---|---|
+| Migrations | All migrations apply cleanly to an empty database, and running them twice changes nothing |
+| Seed round trip | Seed → `getParcels()` deep-equals `parcels.json` (nulls, array order, negative net costs preserved) |
+| Invalid seed | A fixture that fails validation is rejected, and the previous data is untouched |
+| Constraints | A direct insert of a rating of 6, an `approved` status or cross-parcel evidence is rejected by the database |
+| Save an action | Saved row appears in `getActionRows()`; an `action_history` entry is written |
+| Invalid action | Rejected with field errors; nothing written |
+| Conflict | A save with an out-of-date `version` is rejected |
+| Reset | `action_rows` is empty and the defaults show again; one `reset` history entry |
+| Unknown parcel | `getParcel('DL-XXX-999')` returns `null` |
+
+### 12.3 Pipeline
+`.github/workflows/ci.yml` runs on pull requests and pushes to `main`, using the Node version from `.nvmrc`. It starts a Postgres 18 **service container**, so integration tests need no Neon account or secret in CI:
 
 ```bash
-npm ci && npm run lint && npm run typecheck && npm test && npm run build
+npm ci && npm run lint && npm run typecheck && npm test \
+  && npm run db:migrate && npm run test:db && npm run build
 ```
 
 Branch protection on `main` requires CI to pass. Changes go through feature branches and pull requests.
 
-### 12.3 Manual demonstration check (on the preview or production URL)
-Every route loads, filters work and appear in the URL, all `[id]` pages exist, the action tracker can be edited, survives a reload and resets, the banner is visible everywhere, and the layout works at 360 px and 1280 px.
+### 12.4 Manual demonstration check (on the preview or production URL)
+Every route loads, filters work and appear in the URL, all `[id]` pages exist and an unknown ID shows the not-found page, the action tracker can be edited, the edit survives a reload **and is visible from a second browser**, reset restores the defaults, the banner is visible everywhere, and the layout works at 360 px and 1280 px.
 
 ---
 
@@ -462,9 +550,23 @@ Every route loads, filters work and appear in the URL, all `[id]` pages exist, t
 
 - Vercel project imported from GitHub using the Next.js preset, the repository root, and the default build (`npm run build`) and install (`npm ci`).
 - `main` → production. Every PR gets a preview deployment, which is used for review before merging.
-- No environment variables. No serverless functions are needed (all pages are static).
-- Real repository and deployment URLs are recorded in `README.md` once they exist.
-- Even if the deployment is access-restricted, it holds synthetic data only.
+- **Database branches** (Neon project `d.LAND`):
+
+| Environment | Neon branch | How it gets its schema and data |
+|---|---|---|
+| Production (`main`) | `main` | Migrations run by a deploy step when `main` changes (below). Seeded once at launch with `db:seed --allow-production`. |
+| Preview (each PR) | One branch per preview, created by the Neon–Vercel integration from `main` | Starts as a copy of production; the PR's new migrations run against it. Deleted when the PR closes. |
+| Local development | `dev` | `npm run db:reset` (migrate + seed) whenever needed |
+| CI | Postgres service container | Created fresh on every run (§12.3) |
+
+- **Environment variables** (set in Vercel per environment, and in a local `.env.local` that is never committed):
+  - `DATABASE_URL`: pooled connection, used by the app at runtime.
+  - `DATABASE_URL_UNPOOLED`: direct connection, used only by `db:migrate` and `db:seed`.
+  The Neon–Vercel integration sets both for production and previews. `.env.example` lists the names with no values.
+- **Running migrations:** the Vercel build command is `npm run db:migrate && npm run build`, so each environment migrates its **own** branch before the new code goes live. Previews therefore never touch the production database. Migrations must be backwards-compatible with the code currently running (add columns before using them, remove them a release later), because the old deployment keeps serving until the new one is ready.
+- **Rollback:** Vercel can roll back the code instantly. For the database, Neon's point-in-time restore can recover the `main` branch; migrations are forward-only, so a bad migration is fixed with a new one.
+- Real repository and deployment URLs are recorded in `README.md`.
+- Even if the deployment is public, it holds synthetic data only.
 
 ---
 
@@ -473,7 +575,7 @@ Every route loads, filters work and appear in the URL, all `[id]` pages exist, t
 | # | Decision | Rationale | Alternatives considered |
 |---|---|---|---|
 | D1 | The app lives at the repository root (not in a `dland/` subfolder) | Simplest Vercel and CI setup; matches "use the repository root" in brief §3 | Monorepo subfolder |
-| D2 | All routes statically prerendered; fixture validation runs at build time | Invalid data cannot ship; no runtime failure modes; fast and free hosting | Server-side rendering per request |
+| D2 | ~~All routes statically prerendered; fixture validation at build time~~ **Superseded by D11.** Data pages render per request; validation runs at seed time and on every load | Saved edits and re-seeds must show immediately; invalid data is still never shown (§9.5) | Static pages rebuilt on every edit |
 | D3 | Filters held in URL search parameters | Shareable, reload-safe and testable; no global store needed | React context, `localStorage` |
 | D4 | Hand-written validator, no schema library | Few rules, no runtime dependency, fully testable | Zod (a reasonable swap if rules grow) |
 | D5 | Vitest for unit tests | TypeScript-native, fast, minimal configuration | Jest, `node:test` |
@@ -482,6 +584,10 @@ Every route loads, filters work and appear in the URL, all `[id]` pages exist, t
 | D8 | Gate 2 typed as a discriminated union with `not_assessed` | Makes "score overrides Gate 1" impossible to write, not just untested | Nullable score field |
 | D9 | Dependency-free SVG schematic map | No tiles, keys or authoritative-looking boundaries | Leaflet or Mapbox with base tiles |
 | D10 | Material trade-off rule (≤ 1 vs baseline ≥ 3) kept in config | Brief requires flagging trade-offs; the rule is explicit and adjustable | Not flagging; free-form judgement |
+| D11 | Store parcels and action tracker edits in Neon Postgres (**deviation from brief §11**) | Product owner request: shared, persistent action tracker edits, and a foundation for later phases | Keep the brief's JSON fixtures + `localStorage` design |
+| D12 | Plain SQL migrations and hand-written queries, no ORM | Small schema; SQL stays readable for reviewers; no extra runtime dependency. Domain types already exist in `lib/types.ts` | Drizzle ORM (a reasonable swap if the schema grows) |
+| D13 | Recommendations computed on every request, never stored | Results always match the current scoring version; no stale or contradictory copies | Storing results in a table, recomputed on change |
+| D14 | Neon branch per preview deployment; Postgres container in CI | PRs and tests never touch production data; no database secret needed in GitHub | One shared staging database |
 
 ---
 
@@ -489,7 +595,7 @@ Every route loads, filters work and appear in the URL, all `[id]` pages exist, t
 
 | Acceptance criterion | Where it is met |
 |---|---|
-| Builds and deploys to Vercel from GitHub | §12.2, §13 |
+| Builds and deploys to Vercel from GitHub | §12.3, §13 |
 | 12 labelled synthetic parcels can be browsed, searched and filtered | §9.1, `/land`, `lib/filters.ts` |
 | Dashboard metrics reconcile with the selection | `summarisePortfolio`, `portfolio.test.ts` |
 | Six-stage journey for a parcel | `/` → `/land` → `/assessment/[id]` → `/scenarios/[id]` → `/actions`, with `/method` |
@@ -497,18 +603,21 @@ Every route loads, filters work and appear in the URL, all `[id]` pages exist, t
 | Gate 2 reproducible, explainable, handles missing values and ties | §8.3, §8.5, D6, tests |
 | Scenario view with retain baseline; blocked options marked | §8.4, `/scenarios/[id]` |
 | Gate 3 responsibilities without implying approval | §8.6, D7 |
-| Action tracker edits and reset; limitations visible | §10.4 |
-| Edge-case tests | §12.1 |
-| No confidential data, live integrations, AI output or approval claims | §1, §9, §11 |
+| Action tracker edits and reset; limitations visible | §10.4, saved in the database (§9.2) |
+| Edge-case tests | §12.1, §12.2 |
+| No confidential data, live integrations, AI output or approval claims | §1, §9, §11. The database (D11) holds synthetic data only. |
 | Method page shows weights, sources and oversight | `/method` renders `SCORING_CONFIG` directly |
 
 ---
 
 ## 16. Security and data governance
 
-- Synthetic data only. No real identifiers, coordinates, valuations or official records in the repository or the deployment.
-- No secrets, no environment variables, no third-party runtime requests. A strict Content Security Policy (`default-src 'self'`) can be set in `next.config` headers.
-- `localStorage` holds demo edits only. Nothing is transmitted.
+- Synthetic data only. No real identifiers, coordinates, valuations or official records in the repository, the database or the deployment.
+- **Secrets:** the database connection strings are the only secrets. They live in Vercel environment variables and local `.env.local` files, never in Git, never in client code (`lib/db/` is `server-only`) and never in logs.
+- **Least privilege:** the app connects with a Neon role that can read and write data but cannot change the schema. Migrations use a separate owner role.
+- **SQL injection:** every query is parameterised. No SQL is built by joining strings.
+- **No authentication (open risk):** anyone with the link can edit and reset the action tracker. This is acceptable only because the data is synthetic and the demo is shared with a known group. Mitigations: server-side validation and length limits, the change log in `action_history`, the reset button, and the ability to re-seed. **Authentication must be added before any real data is stored** (§17, §18).
+- No third-party runtime requests from the browser. A strict Content Security Policy (`default-src 'self'`) still works, because the browser only talks to the app's own server.
 - Coded rules are a **representation** of a proposed process, not legal authority. `/method` says so explicitly.
 
 ---
@@ -519,11 +628,12 @@ The design leaves clean seams for a later, separately approved phase:
 
 | Future capability | Seam |
 |---|---|
-| Official land records (JKPTG/JUPEM), JPPH valuation benchmarks | Replace `lib/data.ts` with a `ParcelSource` adapter; validation and engine are unchanged |
-| Shared persistence and audit trail | Replace `actions-store.ts` with an API-backed store behind the same interface |
+| Official land records (JKPTG/JUPEM), JPPH valuation benchmarks | An import job that validates and loads official data into the same tables; `lib/db/`, validation and engine are unchanged |
+| Enterprise audit trail | Extend `action_history` with user identity (needs authentication) and make it append-only at the database level |
+| Caching for larger datasets | Cache `getParcels()` results and clear the cache after a seed or an edit |
 | GIS layers and authoritative boundaries | Swap `SchematicMap` for a map component; parcel data gains geometry |
 | Revised weights after pilot feedback | New `SCORING_CONFIG.version`; old versions kept for reproducibility |
-| Authentication and roles | Next.js middleware; roles map to the stakeholders in brief §2 |
+| Authentication and roles | Next.js middleware; roles map to the stakeholders in brief §2. Required before any real data goes into the database. |
 
 ---
 
@@ -532,4 +642,7 @@ The design leaves clean seams for a later, separately approved phase:
 1. Confirm the proposed **material trade-off** rule (D10) and whether "conflicting evidence" needs an explicit field on `Evidence` or `Check` (the brief's type model has no field for it yet).
 2. Confirm the action tracker's simulated `approvalStatus` values.
 3. Confirm the pinned Node.js LTS version when scaffolding, and record it in `.nvmrc`.
-4. Rename `BRIEF MD FILE.md` to `BRIEF.md` at the repository root, as the brief requires.
+4. ~~Rename `BRIEF MD FILE.md` to `BRIEF.md`.~~ Done.
+5. **Approve the database deviation (D11).** Update brief §11 to remove "central database" from the exclusions, or record the product owner's written approval of this change.
+6. **Who may edit the shared action tracker?** Without authentication, anyone with the link can edit and reset it. Confirm this is acceptable for the demonstration audience, or add a simple access control (for example, keep Vercel deployment protection on).
+7. Confirm Neon region `ap-southeast-1` (Singapore) is acceptable for synthetic demo data, and whether a Malaysian region is needed for any future real data.
