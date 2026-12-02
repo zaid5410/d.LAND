@@ -10,7 +10,7 @@
 
 This document describes how the d.LAND MVP is put together: its layers, modules, data flow, decision engine, database, state handling, testing and deployment. Where the brief sets a requirement, this document follows it. Where the brief leaves a choice open, the choice is recorded here as a decision (see §14) and can be revisited.
 
-> **Deviation from the brief.** Brief §11 excludes a central database. At the product owner's request, this revision stores the synthetic parcel data and the action tracker in a Postgres database hosted on Neon (decision D11). Everything else in brief §11 still applies: no authentication, no live government data, no real approvals, no AI, no enterprise audit logs. The data stays synthetic. `BRIEF.md` should be updated to match, or this change approved in writing (§18).
+> **Deviation from the brief.** Brief §11 excludes a central database. At the product owner's request, this revision stores the synthetic parcel data and the action tracker in a Postgres database hosted on Neon (decision D11). Everything else in brief §11 still applies: no authentication, no live government data, no real approvals, no AI, no enterprise audit logs. The data stays synthetic. **Approved by the product owner on 2 December 2026** (§18, item 5). This approval amends brief §11 for this MVP; `BRIEF.md` is kept unchanged as the original brief.
 
 ---
 
@@ -584,7 +584,7 @@ Every route loads, filters work and appear in the URL, all `[id]` pages exist an
 | D8 | Gate 2 typed as a discriminated union with `not_assessed` | Makes "score overrides Gate 1" impossible to write, not just untested | Nullable score field |
 | D9 | Dependency-free SVG schematic map | No tiles, keys or authoritative-looking boundaries | Leaflet or Mapbox with base tiles |
 | D10 | Material trade-off rule (≤ 1 vs baseline ≥ 3) kept in config | Brief requires flagging trade-offs; the rule is explicit and adjustable | Not flagging; free-form judgement |
-| D11 | Store parcels and action tracker edits in Neon Postgres (**deviation from brief §11**) | Product owner request: shared, persistent action tracker edits, and a foundation for later phases | Keep the brief's JSON fixtures + `localStorage` design |
+| D11 | Store parcels and action tracker edits in Neon Postgres (**deviation from brief §11, approved 2 Dec 2026**) | Product owner request: shared, persistent action tracker edits, and a foundation for later phases | Keep the brief's JSON fixtures + `localStorage` design |
 | D12 | Plain SQL migrations and hand-written queries, no ORM | Small schema; SQL stays readable for reviewers; no extra runtime dependency. Domain types already exist in `lib/types.ts` | Drizzle ORM (a reasonable swap if the schema grows) |
 | D13 | Recommendations computed on every request, never stored | Results always match the current scoring version; no stale or contradictory copies | Storing results in a table, recomputed on change |
 | D14 | Neon branch per preview deployment; Postgres container in CI | PRs and tests never touch production data; no database secret needed in GitHub | One shared staging database |
@@ -616,7 +616,7 @@ Every route loads, filters work and appear in the URL, all `[id]` pages exist an
 - **Secrets:** the database connection strings are the only secrets. They live in Vercel environment variables and local `.env.local` files, never in Git, never in client code (`lib/db/` is `server-only`) and never in logs.
 - **Least privilege:** the app connects with a Neon role that can read and write data but cannot change the schema. Migrations use a separate owner role.
 - **SQL injection:** every query is parameterised. No SQL is built by joining strings.
-- **No authentication (open risk):** anyone with the link can edit and reset the action tracker. This is acceptable only because the data is synthetic and the demo is shared with a known group. Mitigations: server-side validation and length limits, the change log in `action_history`, the reset button, and the ability to re-seed. **Authentication must be added before any real data is stored** (§17, §18).
+- **No authentication (accepted risk, approved 2 Dec 2026):** anyone with the link can edit and reset the action tracker. This is acceptable only because the data is synthetic and the demo is shared with a known group. Mitigations: server-side validation and length limits, the change log in `action_history`, the reset button, and the ability to re-seed. **Authentication must be added before any real data is stored** (§17, §18).
 - No third-party runtime requests from the browser. A strict Content Security Policy (`default-src 'self'`) still works, because the browser only talks to the app's own server.
 - Coded rules are a **representation** of a proposed process, not legal authority. `/method` says so explicitly.
 
@@ -643,6 +643,6 @@ The design leaves clean seams for a later, separately approved phase:
 2. Confirm the action tracker's simulated `approvalStatus` values.
 3. Confirm the pinned Node.js LTS version when scaffolding, and record it in `.nvmrc`.
 4. ~~Rename `BRIEF MD FILE.md` to `BRIEF.md`.~~ Done.
-5. **Approve the database deviation (D11).** Update brief §11 to remove "central database" from the exclusions, or record the product owner's written approval of this change.
-6. **Who may edit the shared action tracker?** Without authentication, anyone with the link can edit and reset it. Confirm this is acceptable for the demonstration audience, or add a simple access control (for example, keep Vercel deployment protection on).
-7. Confirm Neon region `ap-southeast-1` (Singapore) is acceptable for synthetic demo data, and whether a Malaysian region is needed for any future real data.
+5. ~~Approve the database deviation (D11).~~ **Approved** by the product owner, 2 December 2026. The approval is recorded here; `BRIEF.md` is not edited.
+6. ~~Who may edit the shared action tracker?~~ **Approved** 2 December 2026: anyone with the link may edit and reset it during the synthetic-data demonstration. Authentication remains required before any real data is stored (§16).
+7. ~~Is Neon region `ap-southeast-1` (Singapore) acceptable?~~ **Approved** 2 December 2026 for synthetic demonstration data. Whether a Malaysian region is needed is revisited before any real data is stored.
