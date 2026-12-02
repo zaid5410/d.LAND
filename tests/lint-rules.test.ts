@@ -24,9 +24,13 @@ describe("layer rules: lib/ layers 1–3 stay pure", () => {
     expect(await restrictedImports("lib/decision-engine.ts", source)).toHaveLength(1);
   });
 
-  it("applies to nested files such as lib/config/scoring.ts", async () => {
-    const found = await restrictedImports("lib/config/scoring.ts", 'import React from "react";');
-    expect(found).toHaveLength(1);
+  it.each([
+    'import React from "react";',
+    'import { getParcels } from "../db/parcels";',
+    'import { sql } from "../db";',
+    'import { getParcels } from "../../lib/db/parcels";',
+  ])("nested lib/config/scoring.ts rejects %s", async (source) => {
+    expect(await restrictedImports("lib/config/scoring.ts", source)).toHaveLength(1);
   });
 
   it("allows imports between pure layers", async () => {
@@ -44,6 +48,8 @@ describe("layer rules: lib/db/ never imports the engine or view-model", () => {
     'import { applyFilters } from "@/lib/filters";',
     'import { defaultActions } from "../actions";',
     'import { formatRM } from "@/lib/format";',
+    'import { recommendParcel } from "../../lib/decision-engine";',
+    'import { SCORING_CONFIG } from "../config/scoring";',
   ])("lib/db/parcels.ts rejects %s", async (source) => {
     expect(await restrictedImports("lib/db/parcels.ts", source)).toHaveLength(1);
   });

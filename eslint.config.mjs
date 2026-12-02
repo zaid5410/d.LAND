@@ -7,8 +7,9 @@ const reactAndNext = {
   group: ["react", "react/**", "react-dom", "react-dom/**", "next", "next/**"],
   message: "lib/ layers 1–3 are pure: no React or Next.js (ARCHITECTURE.md §5).",
 };
+// Matches @/lib/db and relative paths at any depth (./db, ../db, ../../lib/db, ...).
 const dbLayer = {
-  group: ["@/lib/db", "@/lib/db/**", "**/lib/db", "**/lib/db/**", "./db", "./db/**"],
+  regex: "^(@/lib/|(\\.{1,2}/)+(lib/)?)db(/.*)?$",
   message: "Only routes may call lib/db/ (ARCHITECTURE.md §5).",
 };
 const dbDriver = {
@@ -16,7 +17,7 @@ const dbDriver = {
   message: "lib/ layers 1–3 are pure: database code belongs in lib/db/ (ARCHITECTURE.md §5).",
 };
 const engineOrViewModel = {
-  regex: "^(@/lib/|\\.\\./)(decision-engine|config|portfolio|filters|actions|format)(/.*)?$",
+  regex: "^(@/lib/|(\\.\\./)+(lib/)?)(decision-engine|config|portfolio|filters|actions|format)(/.*)?$",
   message:
     "lib/db/ may import types and validation only, never the engine or view-model (ARCHITECTURE.md §5).",
 };
