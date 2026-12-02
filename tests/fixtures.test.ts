@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import parcelsJson from "@/data/parcels.json";
 import type { Dimension, Parcel } from "@/lib/types";
 import { DIMENSIONS } from "@/lib/types";
+import { evaluateGate1 } from "@/lib/decision-engine";
 import { MALAYSIA_BOUNDS, validateParcels } from "@/lib/validation";
 
 // Ticket 3: the synthetic seed data (ARCHITECTURE.md §9.1).
@@ -202,9 +203,22 @@ describe("data/parcels.json: required cases visible in the data (§9.1)", () => 
 
 describe("data/parcels.json: checks switched on by later tickets", () => {
   // Ticket 5
-  it.todo("DL-WPK-002 is blocked at Gate 1: its repurpose option is restricted");
-  it.todo("legal fail: at least one option is restricted at Gate 1");
-  it.todo("unknown title: every option on DL-PNG-006 needs verification at Gate 1");
+  it("DL-WPK-002 is blocked at Gate 1: its repurpose option is restricted", () => {
+    const parcel = parcels.find((p) => p.id === "DL-WPK-002");
+    const repurpose = parcel?.options.filter((o) => o.pathway === "repurpose") ?? [];
+    expect(repurpose.length).toBeGreaterThan(0);
+    for (const o of repurpose) expect(evaluateGate1(o).status).toBe("restricted");
+  });
+
+  it("legal fail: at least one option is restricted at Gate 1", () => {
+    expect(options.some(({ option }) => evaluateGate1(option).status === "restricted")).toBe(true);
+  });
+
+  it("unknown title: every option on DL-PNG-006 needs verification at Gate 1", () => {
+    const parcel = parcels.find((p) => p.id === "DL-PNG-006");
+    expect(parcel?.options.length).toBeGreaterThan(0);
+    for (const o of parcel?.options ?? []) expect(evaluateGate1(o).status).toBe("verification_required");
+  });
 
   // Ticket 6: every required case found from recommendParcel() output
   it.todo("DL-SEL-001 suggests its repurpose option (79 · high) with no flags");
