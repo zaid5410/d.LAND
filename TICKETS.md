@@ -9,6 +9,22 @@ Tickets for building the MVP described in [`ARCHITECTURE.md`](./ARCHITECTURE.md)
 - `npm run lint`, `npm run typecheck` and `npm test` pass; new logic has unit tests.
 - No real data, no secrets in Git, no wording that implies approval ("approved", "recommended action", "savings", "live"), per §11.
 - Screen tickets: matches its artboard, works at 360 px and 1280 px, keyboard-operable, and has a Playwright journey test (§12.3).
+- **Reviewed by Sonnet** through the review loop below, with a final verdict of **Clean**, and every finding fixed or answered in the pull request.
+
+## Review loop (every ticket)
+
+Every ticket is built by one model and reviewed by a different one. **Sonnet is the reviewer.** The builder never reviews its own work.
+
+1. **Build.** The builder works on a branch named `ticket/<number>-<short-name>` and opens a pull request into `main` that names the ticket.
+2. **Review.** The builder runs the `ticket-reviewer` agent (`.claude/agents/ticket-reviewer.md`, pinned to Sonnet) with only the ticket number and branch name. The reviewer reads the ticket and the raw diff itself; it gets no summary from the builder, and it cannot edit files.
+3. **Record.** The builder posts the reviewer's findings, unchanged, as a comment on the pull request.
+4. **Fix.** The builder fixes each finding, or replies on the pull request explaining why it is not a problem.
+5. **Repeat.** Run the reviewer again on the updated branch. Repeat steps 2–4 until the verdict is **Clean**.
+6. **Merge.** Only when the verdict is Clean, CI passes and the definition of done is met. The owner gives the go-ahead to merge.
+
+The reviewer reports findings as **Blocking**, **Should fix** or **Minor**, each with the file, the line and a fix. A Clean verdict means no Blocking or Should-fix findings remain; Minor findings may be left with a reply.
+
+If the reviewer agent is unavailable, run the same review in a separate Claude Code session on Sonnet: give it the ticket text and the output of `git diff origin/main...HEAD`, and the instructions in `.claude/agents/ticket-reviewer.md`.
 
 | # | Ticket | Depends on |
 |---|---|---|
