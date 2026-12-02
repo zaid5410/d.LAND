@@ -1,15 +1,17 @@
 import { describe, expect, it } from "vitest";
 import parcelsJson from "@/data/parcels.json";
+import { evaluateGate1 } from "@/lib/decision-engine";
 import type { Dimension, Parcel } from "@/lib/types";
 import { DIMENSIONS } from "@/lib/types";
 import { MALAYSIA_BOUNDS, validateParcels } from "@/lib/validation";
 
 // Ticket 3: the synthetic seed data (ARCHITECTURE.md §9.1).
 //
-// Until the decision engine (tickets 5–6) exists, the required cases are
+// Until the decision engine is complete (ticket 6), most required cases are
 // checked against the data directly. The checks that need the engine are
-// listed as `it.todo` and are switched on as those tickets land. Ticket 6 is
-// not done until every required case below is found from the engine's output.
+// listed as `it.todo` and are switched on as those tickets land (ticket 5's
+// Gate 1 checks are on). Ticket 6 is not done until every required case below
+// is found from the engine's output.
 
 // validateParcels() types the data (JSON imports widen "retain" to string).
 const validation = validateParcels(parcelsJson);
@@ -202,9 +204,32 @@ describe("data/parcels.json: required cases visible in the data (§9.1)", () => 
 
 describe("data/parcels.json: checks switched on by later tickets", () => {
   // Ticket 5
-  it.todo("DL-WPK-002 is blocked at Gate 1: its repurpose option is restricted");
-  it.todo("legal fail: at least one option is restricted at Gate 1");
-  it.todo("unknown title: every option on DL-PNG-006 needs verification at Gate 1");
+  const gate1 = (parcelId: string, optionId: string) => {
+    const option = parcels.find((p) => p.id === parcelId)?.options.find((o) => o.id === optionId);
+    if (!option) throw new Error(`${optionId} is missing from ${parcelId}`);
+    return evaluateGate1(option);
+  };
+
+  it("DL-WPK-002 is blocked at Gate 1: its repurpose option is restricted", () => {
+    const result = gate1("DL-WPK-002", "DL-WPK-002-repurpose");
+    expect(result.status).toBe("restricted");
+    expect(result.blocking.map((c) => c.criterion)).toEqual(["Rights and encroachment"]);
+  });
+
+  it("legal fail: at least one option is restricted at Gate 1", () => {
+    expect(options.some(({ option }) => evaluateGate1(option).status === "restricted")).toBe(true);
+  });
+
+  it("unknown title: every option on DL-PNG-006 needs verification at Gate 1", () => {
+    const parcel = parcels.find((p) => p.id === "DL-PNG-006");
+    expect(parcel?.titleStatus).toBeNull();
+    expect(parcel!.options.length).toBeGreaterThan(0);
+    for (const option of parcel!.options) {
+      const result = evaluateGate1(option);
+      expect(result.status, option.id).toBe("verification_required");
+      expect(result.blocking.map((c) => c.criterion), option.id).toContain("Ownership");
+    }
+  });
 
   // Ticket 6: every required case found from recommendParcel() output
   it.todo("DL-SEL-001 suggests its repurpose option (79 · high) with no flags");
