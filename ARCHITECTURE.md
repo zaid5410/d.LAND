@@ -90,11 +90,12 @@ The browser never talks to the database. All queries run on the server, and the 
 | Client state | React state (optimistic updates in the action tracker) | The database is the source of truth |
 | Integration tests | Vitest against a real Postgres (service container in CI) | Covers `lib/db/` queries and Server Actions |
 | Unit tests | Vitest | Fast, TypeScript-native, no Babel setup |
+| Browser tests | Playwright (Chromium) | One journey test per screen, run in CI against a production build and a seeded test database (§12.3) |
 | Package manager | npm, lockfile committed | `npm ci` in CI and on Vercel |
-| Runtime | Node.js current Active LTS | Pinned in `.nvmrc` and `package.json#engines` |
+| Runtime | Node.js 22 LTS | Pinned in `.nvmrc` (`22`), `package.json#engines` (`22.x`) and the Vercel project's Node.js version setting (`22.x`), so local, CI and Vercel all use the same major version |
 | Hosting | Vercel, `main` = production, PRs = preview deployments | |
 
-`package.json` scripts: `dev`, `build`, `start`, `lint`, `typecheck` (`tsc --noEmit`), `test` (`vitest run`, unit tests), `test:db` (integration tests, needs `DATABASE_URL`), `db:migrate`, `db:seed` and `db:reset` (drop, migrate and seed; refuses to run against the production branch).
+`package.json` scripts: `dev`, `build`, `start`, `lint`, `typecheck` (`tsc --noEmit`), `test` (`vitest run`, unit tests), `test:db` (integration tests, needs `DATABASE_URL`), `test:e2e` (Playwright browser tests, needs a seeded database), `db:migrate`, `db:seed` and `db:reset` (drop, migrate and seed; refuses to run against the production branch).
 
 ---
 
@@ -142,6 +143,7 @@ The repository root is the Next.js application (the brief's `dland/` folder), so
 │  ├─ actions/page.tsx           # /actions          Action tracker
 │  ├─ actions/actions.ts         # Server Actions: updateAction, resetActions
 │  ├─ method/page.tsx            # /method           Method and limitations
+│  ├─ error.tsx                  # Data failed its checks, or the database is unreachable
 │  └─ not-found.tsx              # Unknown parcel IDs
 ├─ components/
 │  ├─ layout/                    # SyntheticBanner, SiteNav, PageHeader
@@ -179,8 +181,12 @@ The repository root is the Next.js application (the brief's `dland/` folder), so
 │  ├─ db/                        # Integration tests (npm run test:db), real Postgres
 │  │  ├─ parcels.test.ts         # Seed → read back → deep-equals parcels.json
 │  │  └─ actions.test.ts         # Update, reject invalid input, reset
+│  ├─ e2e/                       # Playwright browser tests (npm run test:e2e)
+│  │  ├─ overview.spec.ts, register.spec.ts, assessment.spec.ts,
+│  │  └─ scenarios.spec.ts, actions.spec.ts, method.spec.ts
 │  └─ helpers/builders.ts        # makeParcel(), makeOption() test builders
 ├─ .github/workflows/ci.yml
+├─ playwright.config.ts
 ├─ .nvmrc
 ├─ ARCHITECTURE.md
 ├─ BRIEF.md
@@ -531,17 +537,32 @@ Run against a real, disposable Postgres database, never against Neon production:
 | Reset | `action_rows` is empty and the defaults show again; one `reset` history entry |
 | Unknown parcel | `getParcel('DL-XXX-999')` returns `null` |
 
-### 12.3 Pipeline
-`.github/workflows/ci.yml` runs on pull requests and pushes to `main`, using the Node version from `.nvmrc`. It starts a Postgres 18 **service container**, so integration tests need no Neon account or secret in CI:
+### 12.3 Browser tests (Playwright)
+One journey test per screen, run against a production build (`npm run build && npm start`) connected to a freshly seeded test database:
+
+| Screen | The test proves |
+|---|---|
+| Overview | Applying a filter changes the URL and the metric tiles; map markers match the filtered parcels |
+| Land register | Search and filters narrow the table; the empty state appears and "clear filters" restores the list; selecting a row opens its evidence |
+| Assessment | `DL-SEL-001` shows a suggested option; `DL-WPK-002` shows the blocked state with its failed Gate 1 check; an unknown ID shows the not-found page |
+| Scenarios | Every option is compared with the retain baseline; blocked options are marked |
+| Action tracker | An edit is saved and survives a reload; an invalid edit shows a field error; reset (after confirming) restores the defaults |
+| Method | Weights and bands match `SCORING_CONFIG` |
+
+Every test also checks that the synthetic-data banner is visible. Tests run in Chromium at 1280 px, and the register and action tracker tests also at 360 px.
+
+### 12.4 Pipeline
+`.github/workflows/ci.yml` runs on pull requests and pushes to `main`, using the Node version from `.nvmrc`. It starts a Postgres 18 **service container**, so integration and browser tests need no Neon account or secret in CI:
 
 ```bash
 npm ci && npm run lint && npm run typecheck && npm test \
-  && npm run db:migrate && npm run test:db && npm run build
+  && npm run db:migrate && npm run test:db \
+  && npm run db:seed && npm run build && npm run test:e2e
 ```
 
 Branch protection on `main` requires CI to pass. Changes go through feature branches and pull requests.
 
-### 12.4 Manual demonstration check (on the preview or production URL)
+### 12.5 Manual demonstration check (on the preview or production URL)
 Every route loads, filters work and appear in the URL, all `[id]` pages exist and an unknown ID shows the not-found page, the action tracker can be edited, the edit survives a reload **and is visible from a second browser**, reset restores the defaults, the banner is visible everywhere, and the layout works at 360 px and 1280 px.
 
 ---
@@ -557,7 +578,7 @@ Every route loads, filters work and appear in the URL, all `[id]` pages exist an
 | Production (`main`) | `main` | Migrations run by a deploy step when `main` changes (below). Seeded once at launch with `db:seed --allow-production`. |
 | Preview (each PR) | One branch per preview, created by the Neon–Vercel integration from `main` | Starts as a copy of production; the PR's new migrations run against it. Deleted when the PR closes. |
 | Local development | `dev` | `npm run db:reset` (migrate + seed) whenever needed |
-| CI | Postgres service container | Created fresh on every run (§12.3) |
+| CI | Postgres service container | Created fresh on every run (§12.4) |
 
 - **Environment variables** (set in Vercel per environment, and in a local `.env.local` that is never committed):
   - `DATABASE_URL`: pooled connection, used by the app at runtime.
@@ -588,6 +609,8 @@ Every route loads, filters work and appear in the URL, all `[id]` pages exist an
 | D12 | Plain SQL migrations and hand-written queries, no ORM | Small schema; SQL stays readable for reviewers; no extra runtime dependency. Domain types already exist in `lib/types.ts` | Drizzle ORM (a reasonable swap if the schema grows) |
 | D13 | Recommendations computed on every request, never stored | Results always match the current scoring version; no stale or contradictory copies | Storing results in a table, recomputed on change |
 | D14 | Neon branch per preview deployment; Postgres container in CI | PRs and tests never touch production data; no database secret needed in GitHub | One shared staging database |
+| D15 | Playwright browser tests, one journey per screen, in CI | Screens now depend on a database and Server Actions, which unit tests cannot cover; catches broken screens before merge | Manual checks only (§12.5 is kept as a final demo check) |
+| D16 | Node.js 22 LTS pinned everywhere | Vercel was building with Node 26 because `engines` allowed any version from 22 up; one version avoids "works locally, fails on Vercel" | Floating `>=22` |
 
 ---
 
@@ -595,7 +618,7 @@ Every route loads, filters work and appear in the URL, all `[id]` pages exist an
 
 | Acceptance criterion | Where it is met |
 |---|---|
-| Builds and deploys to Vercel from GitHub | §12.3, §13 |
+| Builds and deploys to Vercel from GitHub | §12.4, §13 |
 | 12 labelled synthetic parcels can be browsed, searched and filtered | §9.1, `/land`, `lib/filters.ts` |
 | Dashboard metrics reconcile with the selection | `summarisePortfolio`, `portfolio.test.ts` |
 | Six-stage journey for a parcel | `/` → `/land` → `/assessment/[id]` → `/scenarios/[id]` → `/actions`, with `/method` |
@@ -604,7 +627,7 @@ Every route loads, filters work and appear in the URL, all `[id]` pages exist an
 | Scenario view with retain baseline; blocked options marked | §8.4, `/scenarios/[id]` |
 | Gate 3 responsibilities without implying approval | §8.6, D7 |
 | Action tracker edits and reset; limitations visible | §10.4, saved in the database (§9.2) |
-| Edge-case tests | §12.1, §12.2 |
+| Edge-case tests | §12.1, §12.2, §12.3 |
 | No confidential data, live integrations, AI output or approval claims | §1, §9, §11. The database (D11) holds synthetic data only. |
 | Method page shows weights, sources and oversight | `/method` renders `SCORING_CONFIG` directly |
 
@@ -639,9 +662,9 @@ The design leaves clean seams for a later, separately approved phase:
 
 ## 18. Open questions
 
-1. Confirm the proposed **material trade-off** rule (D10) and whether "conflicting evidence" needs an explicit field on `Evidence` or `Check` (the brief's type model has no field for it yet).
-2. Confirm the action tracker's simulated `approvalStatus` values.
-3. Confirm the pinned Node.js LTS version when scaffolding, and record it in `.nvmrc`.
+1. ~~Confirm the material trade-off rule (D10).~~ **Confirmed** 2 December 2026 as written (top option rates ≤ 1 where the baseline rates ≥ 3). No "conflicting evidence" field is added for the MVP; conflicting evidence is described in the check or rating `reason`.
+2. ~~Confirm the action tracker's `approvalStatus` values.~~ **Confirmed** 2 December 2026: `not_started`, `in_consultation`, `pending_approval`, `on_hold`. There is no `approved` value.
+3. ~~Confirm the Node.js version.~~ **Confirmed** 2 December 2026: Node.js 22 LTS (D16).
 4. ~~Rename `BRIEF MD FILE.md` to `BRIEF.md`.~~ Done.
 5. ~~Approve the database deviation (D11).~~ **Approved** by the product owner, 2 December 2026. The approval is recorded here; `BRIEF.md` is not edited.
 6. ~~Who may edit the shared action tracker?~~ **Approved** 2 December 2026: anyone with the link may edit and reset it during the synthetic-data demonstration. Authentication remains required before any real data is stored (§16).
