@@ -1,0 +1,580 @@
+import type {
+  ApprovalStatus,
+  Check,
+  CheckStatus,
+  Evidence,
+  FundingStatus,
+  LandOption,
+  Parcel,
+  Rating,
+  Utilisation,
+} from "./types";
+import { APPROVAL_STATUSES, DIMENSIONS, PATHWAYS } from "./types";
+
+// Hand-written, pure validators (ARCHITECTURE.md §9.4, D4).
+//
+// validateParcels() checks the seed file and every load from the database.
+// validateActionEdit() checks an action tracker edit before it is saved.
+// Neither has I/O, randomness or a clock: the same input gives the same result.
+
+// ---------------------------------------------------------------------------
+// Shared constants
+// ---------------------------------------------------------------------------
+
+/**
+ * Malaysia's bounding box, in degrees. Illustrative parcel locations must lie
+ * inside it. The database constraint (ticket 8) uses the same values.
+ */
+export const MALAYSIA_BOUNDS = {
+  minLat: 0.8,
+  maxLat: 7.4,
+  minLng: 99.6,
+  maxLng: 119.3,
+} as const;
+
+/** Longest allowed text in an action tracker field, in characters. */
+export const ACTION_TEXT_MAX = 500;
+
+const RATING_MAX = 5;
+
+const UTILISATIONS: readonly Utilisation[] = ["idle", "underutilised", "utilised", "unknown"];
+const CHECK_STATUSES: readonly CheckStatus[] = ["pass", "fail", "unknown", "not_applicable"];
+const FUNDING_STATUSES: readonly FundingStatus[] = ["identified", "unconfirmed", "not_required"];
+
+// Every field, in the order of the types. Fields outside these lists are
+// rejected, so a typo (for example `areaHA`) cannot pass unnoticed.
+const PARCEL_KEYS = [
+  "id",
+  "state",
+  "district",
+  "ministry",
+  "areaHa",
+  "utilisation",
+  "titleStatus",
+  "annualHoldingCostMyr",
+  "indicativeValueMyr",
+  "location",
+  "evidence",
+  "options",
+] as const satisfies readonly (keyof Parcel)[];
+const LOCATION_KEYS = ["lat", "lng"] as const;
+const EVIDENCE_KEYS = [
+  "id",
+  "description",
+  "source",
+  "asOf",
+  "synthetic",
+] as const satisfies readonly (keyof Evidence)[];
+const OPTION_KEYS = [
+  "id",
+  "pathway",
+  "checks",
+  "ratings",
+  "capitalCostMyr",
+  "annualNetCostMyr",
+  "fundingStatus",
+  "risks",
+  "nonMonetisedImpacts",
+  "leadAgency",
+  "consultedAgencies",
+  "requiredApprovals",
+  "nextAction",
+  "reviewDate",
+] as const satisfies readonly (keyof LandOption)[];
+const CHECK_KEYS = ["criterion", "status", "reason", "evidenceIds"] as const satisfies readonly (keyof Check)[];
+const RATING_KEYS = ["value", "reason", "evidenceIds"] as const satisfies readonly (keyof Rating)[];
+
+// ---------------------------------------------------------------------------
+// Small helpers
+// ---------------------------------------------------------------------------
+
+type Json = Record<string, unknown>;
+
+function isPlainObject(value: unknown): value is Json {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function describe(value: unknown): string {
+  if (value === null) return "null";
+  if (Array.isArray(value)) return "an array";
+  if (typeof value === "string") return JSON.stringify(value.length > 40 ? `${value.slice(0, 40)}…` : value);
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  return typeof value;
+}
+
+function listOf(values: readonly string[]): string {
+  return values.map((v) => `"${v}"`).join(", ");
+}
+
+function isLeapYear(year: number): boolean {
+  return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+}
+
+/** True for a real calendar date written as YYYY-MM-DD (for example 2026-12-02). */
+export function isIsoDate(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1) return false;
+  const daysInMonth = [31, isLeapYear(year) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  return day <= daysInMonth[month - 1]!;
+}
+
+/** Length in characters (Unicode code points), as Postgres `char_length` counts it. */
+function charLength(value: string): number {
+  return [...value].length;
+}
+
+// ---------------------------------------------------------------------------
+// validateParcels
+// ---------------------------------------------------------------------------
+
+export type IssueSeverity = "error" | "warning";
+
+export interface ValidationIssue {
+  /** Where the problem is, for example `parcels[3].options[1].checks[0].reason`. */
+  path: string;
+  message: string;
+  /** Errors make the data invalid. Warnings are reported but do not. */
+  severity: IssueSeverity;
+}
+
+export type ParcelValidationResult =
+  | { ok: true; data: Parcel[]; warnings: ValidationIssue[] }
+  /** Every error and warning found, in document order. */
+  | { ok: false; issues: ValidationIssue[] };
+
+/** Collects issues while walking the input. */
+class Issues {
+  readonly list: ValidationIssue[] = [];
+
+  error(path: string, message: string): void {
+    this.list.push({ path, message, severity: "error" });
+  }
+
+  warning(path: string, message: string): void {
+    this.list.push({ path, message, severity: "warning" });
+  }
+
+  /** Checks `value` is an object with exactly `keys`. Returns it, or null if it is not an object. */
+  object(value: unknown, path: string, keys: readonly string[]): Json | null {
+    if (!isPlainObject(value)) {
+      this.error(path, `must be an object, got ${describe(value)}`);
+      return null;
+    }
+    for (const key of keys) {
+      if (!Object.hasOwn(value, key)) this.error(`${path}.${key}`, "is required");
+    }
+    for (const key of Object.keys(value)) {
+      if (!keys.includes(key)) this.error(`${path}.${key}`, "is not a known field");
+    }
+    return value;
+  }
+
+  /** Returns the array, or an empty one after reporting an error. */
+  array(value: unknown, path: string): unknown[] {
+    if (value === undefined) return []; // already reported as missing
+    if (!Array.isArray(value)) {
+      this.error(path, `must be an array, got ${describe(value)}`);
+      return [];
+    }
+    return value;
+  }
+
+  /** A string with at least one non-space character. */
+  text(value: unknown, path: string): string | null {
+    if (value === undefined) return null;
+    if (typeof value !== "string") {
+      this.error(path, `must be text, got ${describe(value)}`);
+      return null;
+    }
+    if (value.trim() === "") {
+      this.error(path, "must not be empty");
+      return null;
+    }
+    return value;
+  }
+
+  /** Any string, including an empty one. */
+  anyText(value: unknown, path: string): string | null {
+    if (value === undefined) return null;
+    if (typeof value !== "string") {
+      this.error(path, `must be text, got ${describe(value)}`);
+      return null;
+    }
+    return value;
+  }
+
+  /** `null` (unknown) or non-empty text. Empty text is not a stand-in for unknown. */
+  nullableText(value: unknown, path: string): void {
+    if (value === null || value === undefined) return;
+    if (typeof value !== "string") {
+      this.error(path, `must be text or null, got ${describe(value)}`);
+    } else if (value.trim() === "") {
+      this.error(path, "must not be empty; use null when it is not known");
+    }
+  }
+
+  /** An array of non-empty strings. */
+  textList(value: unknown, path: string): void {
+    this.array(value, path).forEach((item, i) => this.text(item, `${path}[${i}]`));
+  }
+
+  /** `null`, or a finite number, optionally at least zero. */
+  nullableAmount(value: unknown, path: string, { signed }: { signed: boolean }): void {
+    if (value === null || value === undefined) return;
+    if (typeof value !== "number" || !Number.isFinite(value)) {
+      this.error(path, `must be a finite number or null, got ${describe(value)}`);
+    } else if (!signed && value < 0) {
+      this.error(path, `must not be negative, got ${value}`);
+    }
+  }
+
+  nullableDate(value: unknown, path: string): void {
+    if (value === null || value === undefined) return;
+    if (!isIsoDate(value)) {
+      this.error(path, `must be a calendar date written YYYY-MM-DD, or null, got ${describe(value)}`);
+    }
+  }
+
+  oneOf<T extends string>(value: unknown, path: string, allowed: readonly T[]): T | null {
+    if (value === undefined) return null;
+    if (typeof value === "string" && (allowed as readonly string[]).includes(value)) return value as T;
+    this.error(path, `must be one of ${listOf(allowed)}, got ${describe(value)}`);
+    return null;
+  }
+
+  /** Reports IDs that appear more than once. */
+  unique(ids: { id: string; path: string }[], what: string, scope: string): void {
+    const seen = new Map<string, string>();
+    for (const { id, path } of ids) {
+      const first = seen.get(id);
+      if (first === undefined) seen.set(id, path);
+      else this.error(path, `duplicate ${what} "${id}" ${scope} (first used at ${first})`);
+    }
+  }
+
+  /** `evidenceIds`: each refers to evidence on the same parcel, at most once. */
+  evidenceRefs(value: unknown, path: string, parcelEvidenceIds: ReadonlySet<string>): void {
+    const seen = new Set<string>();
+    this.array(value, path).forEach((ref, i) => {
+      const refPath = `${path}[${i}]`;
+      const id = this.text(ref, refPath);
+      if (id === null) return;
+      if (seen.has(id)) this.error(refPath, `lists evidence "${id}" more than once`);
+      seen.add(id);
+      if (!parcelEvidenceIds.has(id)) {
+        this.error(refPath, `refers to evidence "${id}", which is not on this parcel`);
+      }
+    });
+  }
+}
+
+function validateLocation(issues: Issues, value: unknown, path: string): void {
+  if (value === null || value === undefined) return;
+  const location = issues.object(value, path, LOCATION_KEYS);
+  if (!location) return;
+  const { minLat, maxLat, minLng, maxLng } = MALAYSIA_BOUNDS;
+  const ranges = { lat: [minLat, maxLat], lng: [minLng, maxLng] } as const;
+  for (const key of LOCATION_KEYS) {
+    const coordinate = location[key];
+    const [min, max] = ranges[key];
+    if (coordinate === undefined) continue;
+    if (typeof coordinate !== "number" || !Number.isFinite(coordinate)) {
+      issues.error(`${path}.${key}`, `must be a finite number, got ${describe(coordinate)}`);
+    } else if (coordinate < min || coordinate > max) {
+      issues.error(`${path}.${key}`, `${coordinate} is outside Malaysia (${key} ${min} to ${max})`);
+    }
+  }
+}
+
+/** Validates one parcel's evidence and returns the IDs that checks and ratings may cite. */
+function validateEvidence(issues: Issues, value: unknown, path: string): Set<string> {
+  const ids: { id: string; path: string }[] = [];
+  issues.array(value, path).forEach((item, i) => {
+    const itemPath = `${path}[${i}]`;
+    const evidence = issues.object(item, itemPath, EVIDENCE_KEYS);
+    if (!evidence) return;
+    const id = issues.text(evidence.id, `${itemPath}.id`);
+    if (id !== null) ids.push({ id, path: `${itemPath}.id` });
+    issues.text(evidence.description, `${itemPath}.description`);
+    issues.text(evidence.source, `${itemPath}.source`);
+    issues.nullableDate(evidence.asOf, `${itemPath}.asOf`);
+    if (evidence.synthetic !== undefined && evidence.synthetic !== true) {
+      issues.error(
+        `${itemPath}.synthetic`,
+        `must be true: this demonstration holds synthetic data only, got ${describe(evidence.synthetic)}`,
+      );
+    }
+  });
+  issues.unique(ids, "evidence ID", "on this parcel");
+  return new Set(ids.map((entry) => entry.id));
+}
+
+function validateCheck(issues: Issues, value: unknown, path: string, evidenceIds: ReadonlySet<string>): void {
+  const check = issues.object(value, path, CHECK_KEYS);
+  if (!check) return;
+  issues.text(check.criterion, `${path}.criterion`);
+  const status = issues.oneOf(check.status, `${path}.status`, CHECK_STATUSES);
+  const reason = issues.anyText(check.reason, `${path}.reason`);
+  if ((status === "fail" || status === "not_applicable") && reason !== null && reason.trim() === "") {
+    issues.error(`${path}.reason`, `must explain why the check is "${status}"`);
+  }
+  issues.evidenceRefs(check.evidenceIds, `${path}.evidenceIds`, evidenceIds);
+}
+
+function validateRatings(issues: Issues, value: unknown, path: string, evidenceIds: ReadonlySet<string>): void {
+  // All five dimensions must be present: a missing rating is `value: null`, not an absent key.
+  const ratings = issues.object(value, path, DIMENSIONS);
+  if (!ratings) return;
+  for (const dimension of DIMENSIONS) {
+    const ratingPath = `${path}.${dimension}`;
+    if (ratings[dimension] === undefined) continue;
+    const rating = issues.object(ratings[dimension], ratingPath, RATING_KEYS);
+    if (!rating) continue;
+    const ratingValue = rating.value;
+    if (
+      ratingValue !== null &&
+      ratingValue !== undefined &&
+      !(Number.isInteger(ratingValue) && (ratingValue as number) >= 0 && (ratingValue as number) <= RATING_MAX)
+    ) {
+      issues.error(
+        `${ratingPath}.value`,
+        `must be a whole number from 0 to ${RATING_MAX}, or null when unknown, got ${describe(ratingValue)}`,
+      );
+    }
+    issues.anyText(rating.reason, `${ratingPath}.reason`);
+    issues.evidenceRefs(rating.evidenceIds, `${ratingPath}.evidenceIds`, evidenceIds);
+  }
+}
+
+function validateOption(issues: Issues, value: unknown, path: string, evidenceIds: ReadonlySet<string>): Json | null {
+  const option = issues.object(value, path, OPTION_KEYS);
+  if (!option) return null;
+  issues.text(option.id, `${path}.id`);
+  if (option.pathway === "further_review") {
+    issues.error(`${path}.pathway`, `"further_review" is an engine outcome, not an option; use one of ${listOf(PATHWAYS)}`);
+  } else {
+    issues.oneOf(option.pathway, `${path}.pathway`, PATHWAYS);
+  }
+  issues.array(option.checks, `${path}.checks`).forEach((check, i) =>
+    validateCheck(issues, check, `${path}.checks[${i}]`, evidenceIds),
+  );
+  validateRatings(issues, option.ratings, `${path}.ratings`, evidenceIds);
+  issues.nullableAmount(option.capitalCostMyr, `${path}.capitalCostMyr`, { signed: false });
+  // A negative annual net cost is a net income, so it is allowed.
+  issues.nullableAmount(option.annualNetCostMyr, `${path}.annualNetCostMyr`, { signed: true });
+  issues.oneOf(option.fundingStatus, `${path}.fundingStatus`, FUNDING_STATUSES);
+  issues.textList(option.risks, `${path}.risks`);
+  issues.textList(option.nonMonetisedImpacts, `${path}.nonMonetisedImpacts`);
+  issues.nullableText(option.leadAgency, `${path}.leadAgency`);
+  issues.textList(option.consultedAgencies, `${path}.consultedAgencies`);
+  issues.textList(option.requiredApprovals, `${path}.requiredApprovals`);
+  issues.text(option.nextAction, `${path}.nextAction`);
+  issues.nullableDate(option.reviewDate, `${path}.reviewDate`);
+  return option;
+}
+
+function validateParcel(issues: Issues, value: unknown, path: string): string | null {
+  const parcel = issues.object(value, path, PARCEL_KEYS);
+  if (!parcel) return null;
+  const id = issues.text(parcel.id, `${path}.id`);
+  issues.text(parcel.state, `${path}.state`);
+  issues.text(parcel.district, `${path}.district`);
+  issues.text(parcel.ministry, `${path}.ministry`);
+
+  const area = parcel.areaHa;
+  if (area !== undefined && (typeof area !== "number" || !Number.isFinite(area) || area <= 0)) {
+    issues.error(`${path}.areaHa`, `must be a finite number greater than 0, got ${describe(area)}`);
+  }
+  issues.oneOf(parcel.utilisation, `${path}.utilisation`, UTILISATIONS);
+  issues.nullableText(parcel.titleStatus, `${path}.titleStatus`);
+  issues.nullableAmount(parcel.annualHoldingCostMyr, `${path}.annualHoldingCostMyr`, { signed: false });
+  issues.nullableAmount(parcel.indicativeValueMyr, `${path}.indicativeValueMyr`, { signed: false });
+  validateLocation(issues, parcel.location, `${path}.location`);
+
+  const evidenceIds = validateEvidence(issues, parcel.evidence, `${path}.evidence`);
+
+  const optionIds: { id: string; path: string }[] = [];
+  let hasRetain = false;
+  issues.array(parcel.options, `${path}.options`).forEach((item, i) => {
+    const optionPath = `${path}.options[${i}]`;
+    const option = validateOption(issues, item, optionPath, evidenceIds);
+    if (!option) return;
+    if (typeof option.id === "string" && option.id.trim() !== "") {
+      optionIds.push({ id: option.id, path: `${optionPath}.id` });
+    }
+    if (option.pathway === "retain") hasRetain = true;
+  });
+  issues.unique(optionIds, "option ID", "on this parcel");
+
+  if (Array.isArray(parcel.options) && !hasRetain) {
+    issues.warning(
+      `${path}.options`,
+      "has no retain option, so other options cannot be compared with the status quo (no_baseline)",
+    );
+  }
+  return id === null ? null : id;
+}
+
+/**
+ * Checks parcel data against every rule in ARCHITECTURE.md §9.4.
+ *
+ * Returns the data, typed, only when there are no errors. Warnings (a parcel
+ * with no retain option) do not stop the data being used, but are returned so
+ * the seed script can print them. On failure, every error and warning found is
+ * listed, so a broken file can be fixed in one pass.
+ */
+export function validateParcels(input: unknown): ParcelValidationResult {
+  const issues = new Issues();
+  if (!Array.isArray(input)) {
+    issues.error("parcels", `must be an array of parcels, got ${describe(input)}`);
+    return { ok: false, issues: issues.list };
+  }
+
+  const parcelIds: { id: string; path: string }[] = [];
+  input.forEach((item, i) => {
+    const path = `parcels[${i}]`;
+    const id = validateParcel(issues, item, path);
+    if (id !== null) parcelIds.push({ id, path: `${path}.id` });
+  });
+  issues.unique(parcelIds, "parcel ID", "in the data");
+
+  if (issues.list.some((issue) => issue.severity === "error")) {
+    return { ok: false, issues: issues.list };
+  }
+  // Every field and value has been checked above, and unknown fields were
+  // rejected, so the input now matches the Parcel type exactly.
+  return { ok: true, data: input as Parcel[], warnings: issues.list };
+}
+
+// ---------------------------------------------------------------------------
+// validateActionEdit
+// ---------------------------------------------------------------------------
+
+/** An action tracker edit, as the editor form submits it (§10.4). */
+export interface ActionEdit {
+  parcelId: string;
+  responsibleAgency: string;
+  nextAction: string;
+  approvalStatus: ApprovalStatus;
+  /** ISO date (YYYY-MM-DD), or null if none is set. */
+  dueDate: string | null;
+  reviewTrigger: string;
+  /** The row version the edit was made from, for the conflict check. 0 for a default row. */
+  version: number;
+}
+
+export type ActionEditField = keyof ActionEdit;
+
+/** One message per field, for the form. `form` is for problems that belong to no single field. */
+export type ActionEditErrors = Partial<Record<ActionEditField | "form", string>>;
+
+export type ActionEditResult = { ok: true; data: ActionEdit } | { ok: false; errors: ActionEditErrors };
+
+const ACTION_EDIT_KEYS = [
+  "parcelId",
+  "responsibleAgency",
+  "nextAction",
+  "approvalStatus",
+  "dueDate",
+  "reviewTrigger",
+  "version",
+] as const satisfies readonly ActionEditField[];
+
+const ACTION_TEXT_FIELDS = [
+  ["responsibleAgency", "Responsible agency"],
+  ["nextAction", "Next action"],
+  ["reviewTrigger", "Review trigger"],
+] as const satisfies readonly (readonly [ActionEditField, string])[];
+
+const APPROVAL_STATUS_LABELS: Record<ApprovalStatus, string> = {
+  not_started: "Not started",
+  in_consultation: "In consultation",
+  pending_approval: "Pending approval",
+  on_hold: "On hold",
+};
+
+/**
+ * Checks an action tracker edit before it is saved (§9.4, §10.4).
+ *
+ * `knownParcelIds` are the parcels that exist; the caller loads them, so this
+ * function stays pure. Text fields are trimmed, and the trimmed values are
+ * returned. A blank `dueDate` (an empty date input) means no due date.
+ * Errors are short, field-level messages for the editor form.
+ */
+export function validateActionEdit(
+  input: unknown,
+  knownParcelIds: ReadonlySet<string> | readonly string[],
+): ActionEditResult {
+  if (!isPlainObject(input)) {
+    return { ok: false, errors: { form: "The edit could not be read. Reload the page and try again." } };
+  }
+
+  const errors: ActionEditErrors = {};
+  const unknown = Object.keys(input).filter((key) => !(ACTION_EDIT_KEYS as readonly string[]).includes(key));
+  if (unknown.length > 0) {
+    errors.form = `The edit has fields this form does not accept: ${unknown.join(", ")}.`;
+  }
+
+  const known = knownParcelIds instanceof Set ? knownParcelIds : new Set(knownParcelIds);
+  const { parcelId } = input;
+  if (typeof parcelId !== "string" || !known.has(parcelId)) {
+    errors.parcelId = "This parcel does not exist. Reload the page to see the current list.";
+  }
+
+  const text: Partial<Record<ActionEditField, string>> = {};
+  for (const [field, label] of ACTION_TEXT_FIELDS) {
+    const value = input[field];
+    if (typeof value !== "string" || value.trim() === "") {
+      errors[field] = `${label} is required.`;
+      continue;
+    }
+    const trimmed = value.trim();
+    const length = charLength(trimmed);
+    if (length > ACTION_TEXT_MAX) {
+      errors[field] = `${label} must be ${ACTION_TEXT_MAX} characters or fewer (it has ${length}).`;
+      continue;
+    }
+    text[field] = trimmed;
+  }
+
+  const { approvalStatus } = input;
+  if (typeof approvalStatus !== "string" || !(APPROVAL_STATUSES as readonly string[]).includes(approvalStatus)) {
+    // There is deliberately no "approved" status (D7).
+    const choices = APPROVAL_STATUSES.map((s) => APPROVAL_STATUS_LABELS[s]).join(", ");
+    errors.approvalStatus = `Choose one of: ${choices}.`;
+  }
+
+  let dueDate: string | null = null;
+  const rawDueDate = input.dueDate;
+  const trimmedDueDate = typeof rawDueDate === "string" ? rawDueDate.trim() : rawDueDate;
+  if (isIsoDate(trimmedDueDate)) {
+    dueDate = trimmedDueDate;
+  } else if (trimmedDueDate !== null && trimmedDueDate !== "") {
+    // Anything else, including a missing field, is an error.
+    errors.dueDate = "Enter a real date as YYYY-MM-DD, or leave it blank.";
+  }
+
+  const { version } = input;
+  if (typeof version !== "number" || !Number.isSafeInteger(version) || version < 0) {
+    errors.version = "The edit is missing its row version. Reload the page and try again.";
+  }
+
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
+  return {
+    ok: true,
+    data: {
+      parcelId: parcelId as string,
+      responsibleAgency: text.responsibleAgency!,
+      nextAction: text.nextAction!,
+      approvalStatus: approvalStatus as ApprovalStatus,
+      dueDate,
+      reviewTrigger: text.reviewTrigger!,
+      version: version as number,
+    },
+  };
+}
