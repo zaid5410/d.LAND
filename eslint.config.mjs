@@ -13,7 +13,7 @@ const dbLayer = {
   message: "Only routes may call lib/db/ (ARCHITECTURE.md §5).",
 };
 const dbDriver = {
-  group: ["@neondatabase/serverless", "server-only"],
+  group: ["pg", "pg/**", "server-only"],
   message: "lib/ layers 1–3 are pure: database code belongs in lib/db/ (ARCHITECTURE.md §5).",
 };
 const engineOrViewModel = {
