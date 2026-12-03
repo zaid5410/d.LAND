@@ -2,58 +2,129 @@
 
 *Right Land. Right Use. Right Public Value.*
 
-Clickable front-end mockup of the d.LAND MVP described in [`BRIEF.md`](./BRIEF.md) and [`ARCHITECTURE.md`](./ARCHITECTURE.md).
+A working prototype of the d.LAND MVP described in [`BRIEF.md`](./BRIEF.md) and [`ARCHITECTURE.md`](./ARCHITECTURE.md): a decision-support tool that screens 12 synthetic federal land parcels through three gates and suggests options for human review.
 
 > **Synthetic demonstration data — not for official decisions.** Every parcel, valuation, score and agency action is invented for demonstration. Nothing here is an official record or an approval.
 
-## Status
+- **Production:** https://dland-sooty.vercel.app
+- **Repository:** https://github.com/zaid5410/d.LAND
 
-This phase contains **the screens only**:
+## Screens
 
 | Route | Screen |
 | --- | --- |
-| `/` | Portfolio overview |
-| `/land` | Land register: search, filters, a selected parcel's evidence, and an in-page empty state when no parcels match (ticket 15) |
-| `/assessment/[id]` | Decision matrix for any of the 12 parcels: Gates 1–3 per option, an option picker and the decision summary, computed by the engine (ticket 16). For example `/assessment/DL-SEL-001` (suggested option) and `/assessment/DL-WPK-002` (options blocked at Gate 1) |
-| `/scenarios/[id]` | Scenario comparison for any of the 12 parcels: every option against the retain baseline, with indicative / modelled costs, funding, risks and non-monetised impacts, and a column toggle (ticket 17). For example `/scenarios/DL-SEL-001` |
-| `/actions` | Action tracker: one row per parcel, edited inline and saved for everyone using the demo, with a conflict check on stale edits and a reset with confirmation (ticket 18) |
-| `/method` | Method and limitations |
+| `/` | Portfolio overview: figures, schematic map, pathway breakdown and risk flags for the filtered parcels |
+| `/land` | Land register: search, filters, a selected parcel's facts and evidence, and an empty state when nothing matches |
+| `/assessment/[id]` | Decision matrix: Gates 1–3 for each option, an option picker and the decision summary. For example `/assessment/DL-SEL-001` (an option suggested for review) and `/assessment/DL-WPK-002` (options blocked at Gate 1) |
+| `/scenarios/[id]` | Scenario comparison: every option against the retain baseline, with indicative / modelled costs, funding, risks and non-monetised impacts |
+| `/actions` | Action tracker: one row per parcel, edited inline and saved for everyone using the demo, with a reset to the defaults |
+| `/method` | Method and limitations, rendered from the scoring configuration |
 
-Navigation, filters, option switching, the column toggle, action editing and reset all work, and every screen except `/method` is computed from the database by the decision engine. `/method` still shows values written by hand in `lib/mock-data.ts` until ticket 19 builds it from the scoring configuration.
+Filters live in the URL, so a filtered view can be shared or reloaded. Every screen except `/method` is computed per request from the database by the decision engine (`lib/decision-engine.ts`); nothing it suggests is stored.
 
-## Run locally
+## Run locally (from a clean clone)
 
-Requires Node.js 22 or later (see `.nvmrc`).
+You need Node.js 22 (see `.nvmrc`; `nvm use` picks it up) and access to the Neon project `d.LAND`.
 
-```bash
-npm ci
-npm run dev
-```
+1. Install dependencies:
 
-Then open http://localhost:3000.
+   ```bash
+   npm ci
+   ```
 
-## Checks
+2. Create `.env.local` from the template. It is ignored by Git; never commit it.
 
-```bash
-npm run lint
-npm run typecheck
-npm run build
-```
+   ```bash
+   cp .env.example .env.local
+   ```
 
-## Database scripts
+   Fill it in from the Neon console, using the **`dev` branch** (never `main`, which is production):
 
-Set `DATABASE_URL_UNPOOLED` (the owner role's direct connection) in `.env.local` first, and `DATABASE_URL` (the app role's pooled connection) for the app itself; see `.env.example`. For local development use the Neon `dev` branch, or a local Postgres.
+   | Variable | Value |
+   | --- | --- |
+   | `DATABASE_URL_UNPOOLED` | The `dev` branch's **direct** connection string (no `-pooler` in the host) for the owner role. Used by the database scripts. |
+   | `DATABASE_URL` | The `dev` branch's **pooled** connection string. Used by the app. |
+   | `DATABASE_APP_USER`, `DATABASE_APP_PASSWORD` | `dland_web` and its password, so the app logs in with its least-privilege role instead of the owner in `DATABASE_URL`. Set both or neither. |
 
-```bash
-npm run db:migrate   # apply pending migrations
-npm run db:seed      # validate data/parcels.json, then replace all parcel data and clear saved action edits
-npm run db:reset     # drop the d.LAND tables, migrate, seed
-npm run db:check     # connect as the app does; fail unless the role has the dland_app rights only
-```
+3. Create the tables and load the 12 synthetic parcels into `dev`:
+
+   ```bash
+   npm run db:reset
+   ```
+
+4. Start the app and open http://localhost:3000:
+
+   ```bash
+   npm run dev
+   ```
+
+`npm run db:check` confirms the app's login works and has the `dland_app` rights only.
+
+**Without Neon:** any Postgres 16+ works. Point both URLs at it, run `npm run db:migrate`, create a login role in `dland_app` (for example `CREATE ROLE dland_local_web LOGIN PASSWORD '…' IN ROLE dland_app;`), set `DATABASE_APP_USER` / `DATABASE_APP_PASSWORD` to it, then run `npm run db:seed`. CI does the same; see `.github/workflows/ci.yml`.
+
+## Scripts
+
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Development server on port 3000 |
+| `npm run build` | Production build |
+| `npm start` | Serves the production build |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | Generates route types, then `tsc --noEmit` |
+| `npm test` | Unit tests (Vitest); no database needed |
+| `npm run test:db` | Integration tests against a real, disposable Postgres (below) |
+| `npm run test:e2e` | Playwright browser tests (below) |
+| `npm run db:migrate` | Applies pending migrations in `db/migrations/` |
+| `npm run db:seed` | Validates `data/parcels.json`, then replaces all parcel data and clears saved action tracker edits |
+| `npm run db:reset` | Drops the d.LAND tables, migrates and seeds |
+| `npm run db:check` | Connects as the app does; fails unless its role has the `dland_app` rights only |
+| `npm run check:bundle` | After a build, fails if a connection string or database password reached any file sent to browsers |
+
+The database scripts read `.env.local` when it exists; variables already set in the environment win.
 
 A seed also deletes the saved action tracker edits and their `update` entries in the change log (`reset` entries are kept). `db:reset` drops **every** table, view, sequence and function in the `public` schema that the connected role owns, not only d.LAND's, so point it only at a database used for d.LAND.
 
 `db:seed` and `db:reset` refuse to run against production unless `--allow-production` is passed (`npm run db:seed -- --allow-production`). Production is the Neon `main` branch, recognised by its endpoint `ep-raspy-thunder-biixn2ri` (recorded in `scripts/lib/guard.ts`). Other Neon branches (`dev`, previews) and a local or CI Postgres are not production.
+
+## Testing
+
+Every pull request runs the full chain in CI (`.github/workflows/ci.yml`): lint, typecheck, unit tests, migrations, integration tests, seed, `db:check`, build, `check:bundle` and the browser tests, against a fresh Postgres container. Run the same locally:
+
+```bash
+npm run lint
+```
+
+```bash
+npm run typecheck
+```
+
+```bash
+npm test
+```
+
+**Integration tests** create and drop their own databases and roles, so they need a disposable Postgres and refuse to run against Neon. Point `DATABASE_URL_UNPOOLED` and `DATABASE_URL` at a local Postgres database that has been migrated (`npm run db:migrate`), and leave `DATABASE_APP_USER` / `DATABASE_APP_PASSWORD` unset (move a Neon `.env.local` aside while they run):
+
+```bash
+DATABASE_URL=postgresql://postgres:postgres@localhost:5432/dland DATABASE_URL_UNPOOLED=postgresql://postgres:postgres@localhost:5432/dland npm run test:db
+```
+
+**Browser tests** run in Chromium against a production build. They change the shared action tracker rows, so run them against a freshly seeded local or `dev` database, never production. Install the browser once, seed, then run them (the first run builds the app):
+
+```bash
+npx playwright install chromium
+```
+
+```bash
+npm run db:seed
+```
+
+```bash
+npm run test:e2e
+```
+
+There is one journey test per screen in `tests/e2e/`, plus `smoke.spec.ts` (every route, the banner, the Content Security Policy and the not-found pages) and `accessibility.spec.ts` (WCAG 2.2 AA rules with axe, one `<h1>` per page, and a keyboard walk-through of every screen with a visible focus ring on every stop). They run at 1280 px, and the register, action tracker, method and accessibility tests also at 360 px.
+
+Before a demonstration, run the manual check in ARCHITECTURE.md §12.5 on the production URL.
 
 ## Deployment
 
@@ -70,9 +141,6 @@ Environment variables in Vercel (production and preview; never in Git):
 | `DATABASE_APP_USER` | Set by hand: `dland_web` | The app's least-privilege login role |
 | `DATABASE_APP_PASSWORD` | Set by hand (sensitive) | Its password |
 
-- Repository: https://github.com/zaid5410/d.LAND
-- Production URL: https://dland-sooty.vercel.app
-
 ## Stack
 
-Next.js (App Router) · TypeScript (strict) · Tailwind CSS · npm.
+Next.js (App Router) · TypeScript (strict) · Tailwind CSS · Postgres (Neon) with `pg` · Vitest · Playwright · npm.
