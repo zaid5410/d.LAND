@@ -448,6 +448,12 @@ describe("validateActionEdit", () => {
     });
   });
 
+  it.each(["responsibleAgency", "nextAction", "reviewTrigger"])("rejects a NUL character in %s", (field) => {
+    expect(editErrors(validEdit({ [field]: "Site\u0000 visit" }))).toEqual({
+      [field]: expect.stringMatching(/cannot be saved/),
+    });
+  });
+
   it("checks the length after trimming", () => {
     const padded = `  ${"x".repeat(ACTION_TEXT_MAX)}  `;
     expect(validateActionEdit(validEdit({ reviewTrigger: padded }), PARCEL_IDS).ok).toBe(true);

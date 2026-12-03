@@ -534,6 +534,11 @@ export function validateActionEdit(
       continue;
     }
     const trimmed = value.trim();
+    if (trimmed.includes("\u0000")) {
+      // Postgres cannot store a NUL character in text, so it would fail on save.
+      errors[field] = `${label} contains a character that cannot be saved. Remove it and try again.`;
+      continue;
+    }
     const length = charLength(trimmed);
     if (length > ACTION_TEXT_MAX) {
       errors[field] = `${label} must be ${ACTION_TEXT_MAX} characters or fewer (it has ${length}).`;

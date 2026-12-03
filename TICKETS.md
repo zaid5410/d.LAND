@@ -235,7 +235,7 @@ If the reviewer agent is unavailable, run the same review in a separate Claude C
 - Integration tests in `tests/db/` for every row of the §12.2 table.
 
 **Acceptance criteria**
-- [ ] Seed → `getParcels()` deep-equals `parcels.json` (nulls, array order and negative net costs preserved).
+- [ ] Seed → `getParcels()` deep-equals `parcels.json` in parcel ID order (§9.5), with nulls, array order within each parcel and negative net costs preserved.
 - [ ] An out-of-date `version` is rejected; a reset empties `action_rows`.
 - [ ] `getParcel('DL-XXX-999')` returns `null`.
 - [ ] Importing `lib/db/` from a client component fails the build.

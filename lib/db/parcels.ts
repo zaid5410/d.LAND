@@ -1,0 +1,322 @@
+import "server-only";
+import { DIMENSIONS, type Check, type Dimension, type Evidence, type LandOption, type Parcel, type Rating } from "../types";
+import { validateParcels, type ValidationIssue } from "../validation";
+import { isLookupId, withTransaction, type Queryable } from "./client";
+
+// Loading parcels (ARCHITECTURE.md §9.5).
+//
+// Reads every parcel table, assembles `Parcel` objects in a stable order
+// (parcel ID, then `sort_order`, then `position`), validates them with
+// validateParcels(), and deep-freezes the result. Invalid data throws with
+// every issue listed: it is never shown as if it were valid.
+//
+// All reads for one call happen in one read-only REPEATABLE READ transaction,
+// so a seed running at the same time is seen either entirely or not at all.
+
+export class ParcelDataError extends Error {
+  override name = "ParcelDataError";
+  constructor(readonly issues: readonly ValidationIssue[]) {
+    const errors = issues.filter((issue) => issue.severity === "error");
+    super(
+      `The parcel data in the database failed its checks (${errors.length} ${errors.length === 1 ? "error" : "errors"}):\n` +
+        errors.map((issue) => `- ${issue.path}: ${issue.message}`).join("\n"),
+    );
+  }
+}
+
+/** All parcels, ordered by parcel ID. */
+export async function getParcels(): Promise<readonly Parcel[]> {
+  const parcels = await withTransaction((client) => loadParcels(client, null), READ_SNAPSHOT);
+  return deepFreeze(checked(parcels));
+}
+
+/** One parcel, or `null` if there is no parcel with this ID. */
+export async function getParcel(id: string): Promise<Parcel | null> {
+  if (!isLookupId(id)) return null;
+  const parcels = await withTransaction((client) => loadParcels(client, id), READ_SNAPSHOT);
+  if (parcels.length === 0) return null;
+  return deepFreeze(checked(parcels))[0] ?? null;
+}
+
+const READ_SNAPSHOT = "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY" as const;
+
+function checked(parcels: Parcel[]): Parcel[] {
+  const result = validateParcels(parcels);
+  if (!result.ok) throw new ParcelDataError(result.issues);
+  return result.data;
+}
+
+// ---------------------------------------------------------------------------
+// Queries
+// ---------------------------------------------------------------------------
+//
+// Every query takes the same one parameter: a parcel ID, or NULL for all
+// parcels. Numbers are cast to float8 so `pg` returns JavaScript numbers (it
+// returns `numeric` as strings), and dates are formatted as YYYY-MM-DD text so
+// no time zone is involved. IDs sort with the "C" collation, so the order does
+// not depend on the server's locale.
+
+const WHERE_PARCEL = "($1::text IS NULL OR parcel_id = $1::text)";
+
+interface ParcelRow {
+  id: string;
+  state: string;
+  district: string;
+  ministry: string;
+  area_ha: number;
+  utilisation: Parcel["utilisation"];
+  title_status: string | null;
+  annual_holding_cost_myr: number | null;
+  indicative_value_myr: number | null;
+  lat: number | null;
+  lng: number | null;
+}
+
+interface EvidenceRow {
+  parcel_id: string;
+  id: string;
+  description: string;
+  source: string;
+  as_of: string | null;
+  synthetic: boolean;
+}
+
+interface OptionRow {
+  parcel_id: string;
+  id: string;
+  pathway: LandOption["pathway"];
+  capital_cost_myr: number | null;
+  annual_net_cost_myr: number | null;
+  funding_status: LandOption["fundingStatus"];
+  risks: string[];
+  non_monetised_impacts: string[];
+  lead_agency: string | null;
+  consulted_agencies: string[];
+  required_approvals: string[];
+  next_action: string;
+  review_date: string | null;
+}
+
+interface CheckRow {
+  parcel_id: string;
+  option_id: string;
+  position: number;
+  criterion: string;
+  status: Check["status"];
+  reason: string;
+}
+
+interface RatingRow {
+  parcel_id: string;
+  option_id: string;
+  dimension: Dimension;
+  value: Rating["value"];
+  reason: string;
+}
+
+interface CheckEvidenceRow {
+  parcel_id: string;
+  option_id: string;
+  check_position: number;
+  evidence_id: string;
+}
+
+interface RatingEvidenceRow {
+  parcel_id: string;
+  option_id: string;
+  dimension: Dimension;
+  evidence_id: string;
+}
+
+async function rows<Row>(client: Queryable, sql: string, parcelId: string | null): Promise<Row[]> {
+  const result = await client.query(sql, [parcelId]);
+  return result.rows as Row[];
+}
+
+async function loadParcels(client: Queryable, parcelId: string | null): Promise<Parcel[]> {
+  // One connection runs queries one at a time, so these are sequential.
+  const parcels = await rows<ParcelRow>(
+    client,
+    `SELECT id, state, district, ministry, area_ha::float8 AS area_ha, utilisation, title_status,
+            annual_holding_cost_myr::float8 AS annual_holding_cost_myr,
+            indicative_value_myr::float8 AS indicative_value_myr,
+            lat::float8 AS lat, lng::float8 AS lng
+       FROM parcels
+      WHERE ($1::text IS NULL OR id = $1::text)
+      ORDER BY id COLLATE "C"`,
+    parcelId,
+  );
+  if (parcels.length === 0) return [];
+
+  const evidence = await rows<EvidenceRow>(
+    client,
+    `SELECT parcel_id, id, description, source, to_char(as_of, 'YYYY-MM-DD') AS as_of, synthetic
+       FROM evidence WHERE ${WHERE_PARCEL}
+      ORDER BY parcel_id COLLATE "C", sort_order`,
+    parcelId,
+  );
+  const options = await rows<OptionRow>(
+    client,
+    `SELECT parcel_id, id, pathway, capital_cost_myr::float8 AS capital_cost_myr,
+            annual_net_cost_myr::float8 AS annual_net_cost_myr, funding_status, risks,
+            non_monetised_impacts, lead_agency, consulted_agencies, required_approvals, next_action,
+            to_char(review_date, 'YYYY-MM-DD') AS review_date
+       FROM options WHERE ${WHERE_PARCEL}
+      ORDER BY parcel_id COLLATE "C", sort_order`,
+    parcelId,
+  );
+  const checks = await rows<CheckRow>(
+    client,
+    `SELECT parcel_id, option_id, position, criterion, status, reason
+       FROM option_checks WHERE ${WHERE_PARCEL}
+      ORDER BY parcel_id COLLATE "C", option_id COLLATE "C", position`,
+    parcelId,
+  );
+  const ratings = await rows<RatingRow>(
+    client,
+    `SELECT parcel_id, option_id, dimension, value, reason
+       FROM option_ratings WHERE ${WHERE_PARCEL}
+      ORDER BY parcel_id COLLATE "C", option_id COLLATE "C", dimension COLLATE "C"`,
+    parcelId,
+  );
+  const checkEvidence = await rows<CheckEvidenceRow>(
+    client,
+    `SELECT parcel_id, option_id, check_position, evidence_id
+       FROM check_evidence WHERE ${WHERE_PARCEL}
+      ORDER BY parcel_id COLLATE "C", option_id COLLATE "C", check_position, position`,
+    parcelId,
+  );
+  const ratingEvidence = await rows<RatingEvidenceRow>(
+    client,
+    `SELECT parcel_id, option_id, dimension, evidence_id
+       FROM rating_evidence WHERE ${WHERE_PARCEL}
+      ORDER BY parcel_id COLLATE "C", option_id COLLATE "C", dimension COLLATE "C", position`,
+    parcelId,
+  );
+
+  return assemble({ parcels, evidence, options, checks, ratings, checkEvidence, ratingEvidence });
+}
+
+// ---------------------------------------------------------------------------
+// Assembly (rows → Parcel objects)
+// ---------------------------------------------------------------------------
+
+interface Tables {
+  parcels: ParcelRow[];
+  evidence: EvidenceRow[];
+  options: OptionRow[];
+  checks: CheckRow[];
+  ratings: RatingRow[];
+  checkEvidence: CheckEvidenceRow[];
+  ratingEvidence: RatingEvidenceRow[];
+}
+
+function key(...parts: (string | number)[]): string {
+  return JSON.stringify(parts);
+}
+
+function push<T>(map: Map<string, T[]>, k: string, value: T): void {
+  const list = map.get(k);
+  if (list) list.push(value);
+  else map.set(k, [value]);
+}
+
+/**
+ * Builds Parcel objects from rows that are already sorted. Rows are only
+ * regrouped, never reordered, so array order is the stored order. Anything
+ * missing (for example a rating row) is left out, and validateParcels()
+ * reports it.
+ */
+function assemble(t: Tables): Parcel[] {
+  const evidenceByParcel = new Map<string, Evidence[]>();
+  for (const row of t.evidence) {
+    push(evidenceByParcel, row.parcel_id, {
+      id: row.id,
+      description: row.description,
+      source: row.source,
+      asOf: row.as_of,
+      // The column is constrained to true; a false value would fail validation.
+      synthetic: row.synthetic as true,
+    });
+  }
+
+  const evidenceIdsByCheck = new Map<string, string[]>();
+  for (const row of t.checkEvidence) {
+    push(evidenceIdsByCheck, key(row.parcel_id, row.option_id, row.check_position), row.evidence_id);
+  }
+  const checksByOption = new Map<string, Check[]>();
+  for (const row of t.checks) {
+    push(checksByOption, key(row.parcel_id, row.option_id), {
+      criterion: row.criterion,
+      status: row.status,
+      reason: row.reason,
+      evidenceIds: evidenceIdsByCheck.get(key(row.parcel_id, row.option_id, row.position)) ?? [],
+    });
+  }
+
+  const evidenceIdsByRating = new Map<string, string[]>();
+  for (const row of t.ratingEvidence) {
+    push(evidenceIdsByRating, key(row.parcel_id, row.option_id, row.dimension), row.evidence_id);
+  }
+  const ratingsByOption = new Map<string, Partial<Record<Dimension, Rating>>>();
+  for (const row of t.ratings) {
+    const optionKey = key(row.parcel_id, row.option_id);
+    const ratings = ratingsByOption.get(optionKey) ?? {};
+    ratings[row.dimension] = {
+      value: row.value,
+      reason: row.reason,
+      evidenceIds: evidenceIdsByRating.get(key(row.parcel_id, row.option_id, row.dimension)) ?? [],
+    };
+    ratingsByOption.set(optionKey, ratings);
+  }
+
+  const optionsByParcel = new Map<string, LandOption[]>();
+  for (const row of t.options) {
+    const optionKey = key(row.parcel_id, row.id);
+    const stored = ratingsByOption.get(optionKey) ?? {};
+    // Dimensions in their canonical order; a missing one stays absent.
+    const ratings = Object.fromEntries(
+      DIMENSIONS.filter((dimension) => stored[dimension] !== undefined).map((dimension) => [dimension, stored[dimension]]),
+    ) as Record<Dimension, Rating>;
+    push(optionsByParcel, row.parcel_id, {
+      id: row.id,
+      pathway: row.pathway,
+      checks: checksByOption.get(optionKey) ?? [],
+      ratings,
+      capitalCostMyr: row.capital_cost_myr,
+      annualNetCostMyr: row.annual_net_cost_myr,
+      fundingStatus: row.funding_status,
+      risks: row.risks,
+      nonMonetisedImpacts: row.non_monetised_impacts,
+      leadAgency: row.lead_agency,
+      consultedAgencies: row.consulted_agencies,
+      requiredApprovals: row.required_approvals,
+      nextAction: row.next_action,
+      reviewDate: row.review_date,
+    });
+  }
+
+  return t.parcels.map((row) => ({
+    id: row.id,
+    state: row.state,
+    district: row.district,
+    ministry: row.ministry,
+    areaHa: row.area_ha,
+    utilisation: row.utilisation,
+    titleStatus: row.title_status,
+    annualHoldingCostMyr: row.annual_holding_cost_myr,
+    indicativeValueMyr: row.indicative_value_myr,
+    location: row.lat === null || row.lng === null ? null : { lat: row.lat, lng: row.lng },
+    evidence: evidenceByParcel.get(row.id) ?? [],
+    options: optionsByParcel.get(row.id) ?? [],
+  }));
+}
+
+/** Freezes `value` and everything inside it, so nothing downstream can change it. */
+export function deepFreeze<T>(value: T): T {
+  if (value !== null && typeof value === "object" && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const child of Object.values(value)) deepFreeze(child);
+  }
+  return value;
+}
