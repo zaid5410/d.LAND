@@ -53,6 +53,12 @@ describe("appDatabaseUrl", () => {
         appDatabaseUrl({ DATABASE_URL: OWNER_URL, DATABASE_APP_USER: "dland_web", DATABASE_APP_PASSWORD: "a@b:c/d#e" }),
       );
       expect(decodeURIComponent(result.password)).toBe("a@b:c/d#e");
+      // A literal "%" must survive pg's percent-decoding unchanged.
+      const percent = new URL(
+        appDatabaseUrl({ DATABASE_URL: OWNER_URL, DATABASE_APP_USER: "web%41", DATABASE_APP_PASSWORD: "pw%41%zz" }),
+      );
+      expect(decodeURIComponent(percent.password)).toBe("pw%41%zz");
+      expect(decodeURIComponent(percent.username)).toBe("web%41");
       expect(result.host).toBe("ep-preview-333333-pooler.ap-southeast-1.aws.neon.tech");
     });
 

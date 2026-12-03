@@ -46,9 +46,10 @@ export function appDatabaseUrl(env: Readonly<Record<string, string | undefined>>
       "Set both DATABASE_APP_USER and DATABASE_APP_PASSWORD, or neither. Only one of them is set.",
     );
   }
-  // The URL setters percent-encode reserved characters, which `pg` decodes.
-  url.username = user;
-  url.password = password;
+  // `pg` percent-decodes the user and password. The URL setters leave a
+  // literal `%` alone, so encode both fully first (`%41` must stay `%41`).
+  url.username = encodeURIComponent(user);
+  url.password = encodeURIComponent(password);
   return url.toString();
 }
 
