@@ -5,17 +5,17 @@
 //
 // A Neon connection string names the branch's compute endpoint
 // (`ep-…`), not the branch, so production is recognised by its endpoint ID.
-// The guard fails closed: until PRODUCTION_NEON_ENDPOINT is filled in
-// (ticket 11), EVERY Neon database is treated as production. Databases that
+// If PRODUCTION_NEON_ENDPOINT is ever set back to null, the guard fails
+// closed: EVERY Neon database is then treated as production. Databases that
 // are not on Neon (a local or CI Postgres) are never production.
 
 /**
- * The compute endpoint ID of the Neon `main` branch, for example
- * `ep-cool-darkness-123456`. Not a secret: it is part of the host name and
- * gives no access without a password. Set in ticket 11, once the Neon project
- * exists. While it is `null`, every Neon database counts as production.
+ * The compute endpoint ID of the Neon `main` branch (project `d.LAND`),
+ * recorded in ticket 11. Not a secret: it is part of the host name and gives
+ * no access without a password. If it is `null`, every Neon database counts
+ * as production.
  */
-export const PRODUCTION_NEON_ENDPOINT: string | null = null;
+export const PRODUCTION_NEON_ENDPOINT: string | null = "ep-raspy-thunder-biixn2ri";
 
 export const ALLOW_PRODUCTION_FLAG = "--allow-production";
 
@@ -81,10 +81,15 @@ export function classifyTarget(connectionString: string, productionEndpoint: str
       kind: "production",
       endpoint,
       reason:
-        "every Neon database counts as production until PRODUCTION_NEON_ENDPOINT in scripts/lib/guard.ts is set in ticket 11",
+        "PRODUCTION_NEON_ENDPOINT in scripts/lib/guard.ts is not set, so every Neon database counts as production",
     };
   }
-  if (endpoint === productionEndpoint.toLowerCase()) {
+  // Neon also serves an endpoint under per-compute names such as
+  // `ep-cool-darkness-123456-dl1(-pooler)`, so any `<endpoint>-…` label is the
+  // same endpoint. Endpoint IDs end in a random suffix, so no other endpoint
+  // can start with the production ID followed by a hyphen.
+  const production = productionEndpoint.toLowerCase();
+  if (endpoint === production || endpoint.startsWith(`${production}-`)) {
     return { kind: "production", endpoint, reason: "this is the Neon main (production) branch" };
   }
   return { kind: "neon", endpoint };

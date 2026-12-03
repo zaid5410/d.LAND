@@ -30,6 +30,52 @@ describe("appDatabaseUrl", () => {
     expect((error as Error).message).toMatch(message);
     expect((error as Error).message).not.toContain(SECRET);
   });
+
+  // Ticket 11: on Vercel the Neon integration sets DATABASE_URL to the owner
+  // role, and the app logs in as its own role on the same host (§13, §16).
+  describe("with DATABASE_APP_USER and DATABASE_APP_PASSWORD", () => {
+    const OWNER_URL = `postgresql://neondb_owner:${SECRET}@ep-preview-333333-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require`;
+
+    it("keeps the host, database and options but logs in as the app role", () => {
+      const result = new URL(
+        appDatabaseUrl({ DATABASE_URL: OWNER_URL, DATABASE_APP_USER: " dland_web ", DATABASE_APP_PASSWORD: "app-pw\n" }),
+      );
+      expect(result.username).toBe("dland_web");
+      expect(result.password).toBe("app-pw");
+      expect(result.host).toBe("ep-preview-333333-pooler.ap-southeast-1.aws.neon.tech");
+      expect(result.pathname).toBe("/neondb");
+      expect(result.searchParams.get("sslmode")).toBe("require");
+      expect(result.toString()).not.toContain(SECRET);
+    });
+
+    it("percent-encodes reserved characters in the password", () => {
+      const result = new URL(
+        appDatabaseUrl({ DATABASE_URL: OWNER_URL, DATABASE_APP_USER: "dland_web", DATABASE_APP_PASSWORD: "a@b:c/d#e" }),
+      );
+      expect(decodeURIComponent(result.password)).toBe("a@b:c/d#e");
+      expect(result.host).toBe("ep-preview-333333-pooler.ap-southeast-1.aws.neon.tech");
+    });
+
+    it("leaves DATABASE_URL unchanged when both are unset or blank", () => {
+      expect(appDatabaseUrl({ DATABASE_URL: OWNER_URL, DATABASE_APP_USER: " ", DATABASE_APP_PASSWORD: "" })).toBe(OWNER_URL);
+    });
+
+    it.each([
+      ["only the user", { DATABASE_APP_USER: "dland_web" }],
+      ["only the password", { DATABASE_APP_PASSWORD: "app-pw" }],
+    ])("rejects %s, without echoing anything secret", (_name, extra) => {
+      let error: unknown;
+      try {
+        appDatabaseUrl({ DATABASE_URL: OWNER_URL, ...extra });
+      } catch (e) {
+        error = e;
+      }
+      expect(error).toBeInstanceOf(DatabaseConfigError);
+      expect((error as Error).message).toMatch(/both DATABASE_APP_USER and DATABASE_APP_PASSWORD/);
+      expect((error as Error).message).not.toContain(SECRET);
+      expect((error as Error).message).not.toContain("app-pw");
+    });
+  });
 });
 
 describe("isLookupId", () => {

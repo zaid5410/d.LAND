@@ -7,12 +7,21 @@ import { Pool, type PoolClient, type QueryResultRow } from "pg";
 // DATABASE_URL: the pooled connection string of a role in `dland_app`, which
 // can read and write data but not change the schema. Nothing in this module
 // prints the connection string, which is a secret.
+//
+// On Vercel the Neon integration fills DATABASE_URL with the owner role for
+// every branch, and each preview has its own host. So there the app's login
+// role comes from DATABASE_APP_USER and DATABASE_APP_PASSWORD, and replaces
+// the user and password in DATABASE_URL (ARCHITECTURE.md §13, §16).
 
 export class DatabaseConfigError extends Error {
   override name = "DatabaseConfigError";
 }
 
-/** Reads and checks DATABASE_URL, without ever echoing its value. */
+/**
+ * Reads and checks DATABASE_URL, without ever echoing its value. If
+ * DATABASE_APP_USER and DATABASE_APP_PASSWORD are set, returns DATABASE_URL
+ * with its user and password replaced by them; setting only one is an error.
+ */
 export function appDatabaseUrl(env: Readonly<Record<string, string | undefined>> = process.env): string {
   const value = env.DATABASE_URL?.trim();
   if (!value) {
@@ -29,7 +38,18 @@ export function appDatabaseUrl(env: Readonly<Record<string, string | undefined>>
   if (url.protocol !== "postgres:" && url.protocol !== "postgresql:") {
     throw new DatabaseConfigError("DATABASE_URL must start with postgresql:// or postgres://.");
   }
-  return value;
+  const user = env.DATABASE_APP_USER?.trim();
+  const password = env.DATABASE_APP_PASSWORD?.trim();
+  if (!user && !password) return value;
+  if (!user || !password) {
+    throw new DatabaseConfigError(
+      "Set both DATABASE_APP_USER and DATABASE_APP_PASSWORD, or neither. Only one of them is set.",
+    );
+  }
+  // The URL setters percent-encode reserved characters, which `pg` decodes.
+  url.username = user;
+  url.password = password;
+  return url.toString();
 }
 
 // Kept on globalThis so that `next dev` hot reloads reuse one pool instead of
