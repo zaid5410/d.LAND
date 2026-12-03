@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, formatHectares, formatMyr, formatPercent, NOT_RECORDED } from "@/lib/format";
+import { formatDate, formatHectares, formatHectaresNumber, formatMyr, formatPercent, NOT_RECORDED } from "@/lib/format";
 
 // Ticket 7: display formatting (ARCHITECTURE.md §11).
 
-const formatters = { formatMyr, formatHectares, formatPercent, formatDate } as const;
+const formatters = { formatMyr, formatHectares, formatHectaresNumber, formatPercent, formatDate } as const;
 
 describe("missing values", () => {
   it.each(Object.entries(formatters))("%s shows 'Not recorded' for null and undefined", (_name, format) => {
@@ -11,7 +11,7 @@ describe("missing values", () => {
     expect(format(undefined)).toBe(NOT_RECORDED);
   });
 
-  it.each([formatMyr, formatHectares, formatPercent])("%o shows 'Not recorded' for NaN and Infinity", (format) => {
+  it.each([formatMyr, formatHectares, formatHectaresNumber, formatPercent])("%o shows 'Not recorded' for NaN and Infinity", (format) => {
     expect(format(Number.NaN)).toBe(NOT_RECORDED);
     expect(format(Number.POSITIVE_INFINITY)).toBe(NOT_RECORDED);
   });
@@ -91,5 +91,14 @@ describe("formatDate", () => {
 
   it.each(["2026-02-30", "02/12/2026", "2026-12-02T00:00:00Z", ""])("rejects %j", (value) => {
     expect(() => formatDate(value)).toThrow(RangeError);
+  });
+});
+
+describe("formatHectaresNumber", () => {
+  it("shows one decimal place without the unit", () => {
+    expect(formatHectaresNumber(4.2)).toBe("4.2");
+    expect(formatHectaresNumber(22)).toBe("22.0");
+    expect(formatHectaresNumber(1234.56)).toBe("1,234.6");
+    expect(formatHectaresNumber(0)).toBe("0.0");
   });
 });

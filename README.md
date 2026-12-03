@@ -13,8 +13,7 @@ This phase contains **the screens only**:
 | Route | Screen |
 | --- | --- |
 | `/` | Portfolio overview |
-| `/land` | Land register with a parcel selected |
-| `/land/no-results` | Land register, empty search state |
+| `/land` | Land register: search, filters, a selected parcel's evidence, and an in-page empty state when no parcels match (ticket 15) |
 | `/assessment/DL-SEL-001` | Decision matrix: favourable parcel (Gates 1–3) |
 | `/assessment/DL-WPK-002` | Decision matrix: high score blocked at Gate 1 |
 | `/scenarios/DL-SEL-001` | Scenario comparison against the retain baseline |
