@@ -44,7 +44,7 @@ If the reviewer agent is unavailable, run the same review in a separate Claude C
 | 10 | Server-only data access layer | 8, 9 |
 | 11 | Neon and Vercel environments | 8, 9 |
 | 12 | CI pipeline, Playwright setup and branch protection | 1, 8, 9 |
-| 13 | App shell: banner, error pages, mockup clean-up, security headers | 10 |
+| 13 | App shell: banner, error pages, mockup clean-up, security headers | 10, 12 |
 | 14 | Overview screen, including map positions | 7, 10, 13 |
 | 15 | Land register screen | 7, 10, 13 |
 | 16 | Assessment screen | 6, 10, 13 |
@@ -195,6 +195,7 @@ If the reviewer agent is unavailable, run the same review in a separate Claude C
 - `db/migrations/0001_init.sql`: `parcels`, `evidence`, `options`, `option_checks`, `option_ratings`, `check_evidence`, `rating_evidence`, `action_rows`, `action_history`, with every constraint in §9.2 (enum checks, ranges, both-or-neither lat/lng, `synthetic` must be true, `ON DELETE CASCADE`, composite evidence keys).
 - `scripts/migrate.ts` (`npm run db:migrate`): applies pending files in order, each in a transaction, recorded in `schema_migrations`. Uses `DATABASE_URL_UNPOOLED`.
 - Two database roles (§16): an owner role for migrations, and an app role that can read and write data but not change the schema.
+- **Open question for the owner, settle before building:** `@neondatabase/serverless` connects over HTTP/WebSocket, which the plain Postgres 18 container used in CI (§12.4) does not serve. Decide how scripts and tests connect outside Neon, for example a standard Postgres driver for scripts and tests, or a Neon-compatible proxy in the CI job.
 
 **Acceptance criteria**
 - [ ] Migrations apply to an empty database; running them again changes nothing.
@@ -269,13 +270,13 @@ If the reviewer agent is unavailable, run the same review in a separate Claude C
 **Goal.** Every PR is checked automatically before it can merge.
 
 **Scope**
-- `.github/workflows/ci.yml` on PRs and pushes to `main`, Node from `.nvmrc`, Postgres 18 service container, running the §12.4 command chain.
+- `.github/workflows/ci.yml` on PRs and pushes to `main`, Node from `.nvmrc`, Postgres 18 service container, running the §12.4 command chain, plus `npx playwright install --with-deps chromium` before `test:e2e`. CI sets both `DATABASE_URL` and `DATABASE_URL_UNPOOLED` to the Postgres service container (no secrets).
 - `playwright.config.ts` (Chromium; 1280 px default, 360 px project for the register and action tracker) that builds, starts the app against the seeded CI database, and runs `tests/e2e/`. One smoke test that loads `/` and checks that the banner shows the exact text "Synthetic demonstration data — not for official decisions." (already in `app/layout.tsx`). The smoke test runs in both the 1280 px and 360 px projects until tickets 15 and 18 add their journeys.
 - A first integration test, `tests/db/smoke.test.ts`: after `db:migrate`, every §9.2 table exists, and running migrations a second time changes nothing. Ticket 12 is built before ticket 10, so without it `npm run test:db` would find no test files and fail CI. Do not set `passWithNoTests`: an empty `tests/db/` should stay a failure. Ticket 10 adds the full §12.2 integration tests alongside it.
 - Branch protection on `main`: CI must pass; changes come through pull requests. The owner sets this in GitHub (Settings → Rules → Rulesets), because the build session cannot change repository settings. A ruleset that already requires pull requests only needs the CI status check added.
 
 **Acceptance criteria**
-- [ ] A PR that breaks a unit, integration or browser test cannot be merged. For integration tests this is shown with the smoke test; ticket 10's tests are covered by the same CI step when they land.
+- [ ] A PR that breaks a unit, integration or browser test cannot be merged. The owner confirms this after adding the CI check to the ruleset, because the build session cannot read or change repository settings. For integration tests this is shown with the smoke test; ticket 10's tests are covered by the same CI step when they land.
 - [ ] CI needs no secrets.
 
 **Architecture:** §12.3, §12.4, D14, D15.
