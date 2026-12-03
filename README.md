@@ -19,7 +19,7 @@ This phase contains **the screens only**:
 | `/actions` | Action tracker: one row per parcel, edited inline and saved for everyone using the demo, with a conflict check on stale edits and a reset with confirmation (ticket 18) |
 | `/method` | Method and limitations |
 
-Navigation and links work. Filters, option switching, editing and reset are **shown but not functional yet**, and the display values are written by hand in `lib/mock-data.ts`. The next phase adds the typed fixtures, validation, the decision engine and unit tests set out in `ARCHITECTURE.md`, and replaces the hand-written values with computed ones.
+Navigation, filters, option switching, the column toggle, action editing and reset all work, and every screen except `/method` is computed from the database by the decision engine. `/method` still shows values written by hand in `lib/mock-data.ts` until ticket 19 builds it from the scoring configuration.
 
 ## Run locally
 
