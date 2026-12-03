@@ -83,7 +83,7 @@ The browser never talks to the database. All queries run on the server, and the 
 | UI | React Server Components by default; client components only where interaction is needed | |
 | Styling | Tailwind CSS | Design tokens in the Tailwind theme (§11) |
 | Database | PostgreSQL 18 on Neon (serverless), project `d.LAND`, region `ap-southeast-1` | Branches per environment (§13) |
-| Database driver | `@neondatabase/serverless` (HTTP and WebSocket driver) | Suited to short-lived Vercel functions; parameterised queries only |
+| Database driver | `pg` (node-postgres), standard Postgres protocol over TLS | One driver for the app, scripts and tests, so integration tests in CI run the same driver as production against a plain Postgres container (D17); parameterised queries only |
 | Migrations | Plain, numbered SQL files in `db/migrations/`, applied by `scripts/migrate.ts` | Applied migrations tracked in a `schema_migrations` table (D12) |
 | Seed data | Typed JSON fixture (`data/parcels.json`), synthetic only | Validated, then loaded into the database by `scripts/seed.ts` |
 | Writes | Next.js Server Actions | Action tracker only; validated on the server before saving |
@@ -95,7 +95,7 @@ The browser never talks to the database. All queries run on the server, and the 
 | Runtime | Node.js 22 LTS | Pinned in `.nvmrc` (`22`), `package.json#engines` (`22.x`) and the Vercel project's Node.js version setting (`22.x`), so local, CI and Vercel all use the same major version |
 | Hosting | Vercel, `main` = production, PRs = preview deployments | |
 
-`package.json` scripts: `dev`, `build`, `start`, `lint`, `typecheck` (`tsc --noEmit`), `test` (`vitest run`, unit tests), `test:db` (integration tests, needs `DATABASE_URL`), `test:e2e` (Playwright browser tests, needs a seeded database), `db:migrate`, `db:seed` and `db:reset` (drop, migrate and seed; refuses to run against the production branch).
+`package.json` scripts: `dev`, `build`, `start`, `lint`, `typecheck` (`tsc --noEmit`), `test` (`vitest run`, unit tests), `test:db` (integration tests; needs `DATABASE_URL_UNPOOLED` or `DATABASE_URL` pointing at a disposable Postgres server where it may create databases, and refuses Neon hosts), `test:e2e` (Playwright browser tests, needs a seeded database), `db:migrate`, `db:seed` and `db:reset` (drop, migrate and seed; refuses to run against the production branch).
 
 ---
 
@@ -165,7 +165,7 @@ The repository root is the Next.js application (the brief's `dland/` folder), so
 │  ├─ types.ts                   # Domain types from brief §6 + derived result types
 │  ├─ validation.ts              # validateParcels(): ValidationIssue[]
 │  ├─ db/                        # server-only persistence layer
-│  │  ├─ client.ts               # Neon connection from DATABASE_URL
+│  │  ├─ client.ts               # pg connection pool from DATABASE_URL
 │  │  ├─ parcels.ts              # getParcels(), getParcel(id): rows → validated Parcel objects
 │  │  └─ actions.ts              # getActionRows(), updateActionRow(), resetActionRows()
 │  ├─ config/scoring.ts          # SCORING_CONFIG (versioned weights, bands)
@@ -464,7 +464,9 @@ Design rules:
 - Whether all five rating dimensions are present is checked by validation on load (§9.4), because a row-count rule is awkward to express as a constraint.
 
 ### 9.3 Migrations and seeding
-- **Migrations** are forward-only, numbered SQL files (`db/migrations/0001_init.sql`, …). `npm run db:migrate` applies any not yet listed in `schema_migrations`, each in its own transaction. A merged migration is never edited; a change needs a new file.
+- **Migrations** are forward-only, numbered SQL files (`db/migrations/0001_init.sql`, …). `npm run db:migrate` applies any not yet listed in `schema_migrations`, each in its own transaction, over the direct connection `DATABASE_URL_UNPOOLED`. A merged migration is never edited; a change needs a new file. `schema_migrations` stores a checksum of each file, and the runner stops before applying anything if an applied file has changed. A Postgres advisory lock makes two runs at once (for example two builds) apply each migration exactly once.
+- **Array order** in `parcels.json` (evidence, options, checks and the evidence IDs each check or rating cites) is kept in `sort_order` / `position` columns, so data reads back in the order it was seeded.
+- **Roles:** migration `0002_app_role.sql` creates `dland_app`, a role that cannot log in, with read access to parcel data and write access to the action tracker only (§16). Each new migration grants `dland_app` exactly what it needs on the tables it adds.
 - **Seeding** (`npm run db:seed`) reads `data/parcels.json`, runs `validateParcels()`, and stops with every issue listed if the data is invalid. If it is valid, it replaces all parcel data in **one transaction**, so a failed seed leaves the previous data untouched. Seeding also clears `action_rows`, because saved edits may refer to parcels that changed.
 - **Safety:** `db:seed` and `db:reset` refuse to run against the production branch unless `--allow-production` is passed. Production is seeded once at launch, and again only deliberately.
 
@@ -664,6 +666,7 @@ Every route loads, filters work and appear in the URL, all `[id]` pages exist an
 | D14 | Neon branch per preview deployment; Postgres container in CI | PRs and tests never touch production data; no database secret needed in GitHub | One shared staging database |
 | D15 | Playwright browser tests, one journey per screen, in CI | Screens now depend on a database and Server Actions, which unit tests cannot cover; catches broken screens before merge | Manual checks only (§12.5 is kept as a final demo check) |
 | D16 | Node.js 22 LTS pinned everywhere | Vercel was building with Node 26 because `engines` allowed any version from 22 up; one version avoids "works locally, fails on Vercel" | Floating `>=22` |
+| D17 | `pg` (node-postgres) instead of `@neondatabase/serverless` (decided 3 Dec 2026, ticket 8) | The Neon driver speaks HTTP/WebSocket, which the plain Postgres container in CI (§12.4) does not serve. With `pg` everywhere, migrations, seeding, integration tests and the app use one driver, and CI needs no proxy. Neon accepts standard Postgres connections, and pooled connections suit Vercel functions | `pg` for scripts and tests only (tests would not cover the app's driver); the Neon driver with a WebSocket proxy in CI (more moving parts) |
 
 ---
 
@@ -690,7 +693,7 @@ Every route loads, filters work and appear in the URL, all `[id]` pages exist an
 
 - Synthetic data only. No real identifiers, coordinates, valuations or official records in the repository, the database or the deployment.
 - **Secrets:** the database connection strings are the only secrets. They live in Vercel environment variables and local `.env.local` files, never in Git, never in client code (`lib/db/` is `server-only`) and never in logs.
-- **Least privilege:** the app connects with a Neon role that can read and write data but cannot change the schema. Migrations use a separate owner role.
+- **Least privilege:** two database roles. The **owner** role owns every table and runs migrations and seeding (`DATABASE_URL_UNPOOLED`). The app's login role (`DATABASE_URL`) is a member of **`dland_app`** (created by `0002_app_role.sql`): it can read parcel data, save and clear `action_rows`, and append to `action_history`, but cannot change parcel data, rewrite the change log, read `schema_migrations` or change the schema. The login role and its password are created per environment outside Git (Neon console in ticket 11; the test setup in CI), then granted `dland_app`.
 - **SQL injection:** every query is parameterised. No SQL is built by joining strings.
 - **No authentication (accepted risk, approved 2 Dec 2026):** anyone with the link can edit and reset the action tracker. This is acceptable only because the data is synthetic and the demo is shared with a known group. Mitigations: server-side validation and length limits, the change log in `action_history`, the reset button, and the ability to re-seed. **Authentication must be added before any real data is stored** (§17, §18).
 - No third-party runtime requests from the browser. A strict Content Security Policy (`default-src 'self'`) still works, because the browser only talks to the app's own server.

@@ -11,13 +11,13 @@
     "test": "vitest run --project unit",
     "test:db": "vitest run --project db",
     "test:e2e": "node -e \"console.error('test:e2e is not implemented yet: added in ticket 12.'); process.exit(1)\"",
-    "db:migrate": "node -e \"console.error('db:migrate is not implemented yet: added in ticket 8.'); process.exit(1)\"",
+    "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "node -e \"console.error('db:seed is not implemented yet: added in ticket 9.'); process.exit(1)\"",
     "db:reset": "node -e \"console.error('db:reset is not implemented yet: added in ticket 9.'); process.exit(1)\""
   },
   "dependencies": {
-    "@neondatabase/serverless": "^1.2.2",
     "next": "16.4.6",
+    "pg": "^8.23.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "server-only": "^0.0.1"
@@ -26,6 +26,7 @@
     "@playwright/test": "^1.65.2",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^22.20.7",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",

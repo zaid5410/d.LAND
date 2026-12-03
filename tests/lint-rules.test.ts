@@ -18,7 +18,7 @@ describe("layer rules: lib/ layers 1–3 stay pure", () => {
     'import { notFound } from "next/navigation";',
     'import { getParcels } from "@/lib/db/parcels";',
     'import { getParcels } from "./db/parcels";',
-    'import { neon } from "@neondatabase/serverless";',
+    'import { Pool } from "pg";',
     'import "server-only";',
   ])("lib/decision-engine.ts rejects %s", async (source) => {
     expect(await restrictedImports("lib/decision-engine.ts", source)).toHaveLength(1);
@@ -58,10 +58,10 @@ describe("layer rules: lib/db/ never imports the engine or view-model", () => {
   it("allows types, validation, other lib/db modules and the driver", async () => {
     const source = [
       'import "server-only";',
-      'import { neon } from "@neondatabase/serverless";',
+      'import { Pool } from "pg";',
       'import type { Parcel } from "@/lib/types";',
       'import { validateParcels } from "../validation";',
-      'import { sql } from "./client";',
+      'import { db } from "./client";',
     ].join("\n");
     expect(await restrictedImports("lib/db/parcels.ts", source)).toEqual([]);
   });

@@ -195,7 +195,7 @@ If the reviewer agent is unavailable, run the same review in a separate Claude C
 - `db/migrations/0001_init.sql`: `parcels`, `evidence`, `options`, `option_checks`, `option_ratings`, `check_evidence`, `rating_evidence`, `action_rows`, `action_history`, with every constraint in §9.2 (enum checks, ranges, both-or-neither lat/lng, `synthetic` must be true, `ON DELETE CASCADE`, composite evidence keys).
 - `scripts/migrate.ts` (`npm run db:migrate`): applies pending files in order, each in a transaction, recorded in `schema_migrations`. Uses `DATABASE_URL_UNPOOLED`.
 - Two database roles (§16): an owner role for migrations, and an app role that can read and write data but not change the schema.
-- **Open question for the owner, settle before building:** `@neondatabase/serverless` connects over HTTP/WebSocket, which the plain Postgres 18 container used in CI (§12.4) does not serve. Decide how scripts and tests connect outside Neon, for example a standard Postgres driver for scripts and tests, or a Neon-compatible proxy in the CI job.
+- ~~**Open question for the owner, settle before building:** `@neondatabase/serverless` connects over HTTP/WebSocket, which the plain Postgres 18 container used in CI (§12.4) does not serve. Decide how scripts and tests connect outside Neon, for example a standard Postgres driver for scripts and tests, or a Neon-compatible proxy in the CI job.~~ **Settled** 3 December 2026: the standard `pg` driver for the app, scripts and tests; `@neondatabase/serverless` is removed (D17).
 
 **Acceptance criteria**
 - [ ] Migrations apply to an empty database; running them again changes nothing.
@@ -229,7 +229,7 @@ If the reviewer agent is unavailable, run the same review in a separate Claude C
 **Goal.** The only code that talks to the database.
 
 **Scope**
-- `lib/db/client.ts` (Neon connection from `DATABASE_URL`), `lib/db/parcels.ts` (`getParcels()`, `getParcel(id)`), `lib/db/actions.ts` (`getActionRows()`, `updateActionRow()` with `version` check and history entry in one transaction, `resetActionRows()` with one `reset` history entry).
+- `lib/db/client.ts` (`pg` connection pool from `DATABASE_URL`, D17), `lib/db/parcels.ts` (`getParcels()`, `getParcel(id)`), `lib/db/actions.ts` (`getActionRows()`, `updateActionRow()` with `version` check and history entry in one transaction, `resetActionRows()` with one `reset` history entry).
 - Every module starts with `import 'server-only'`. Parameterised queries only.
 - Loaded parcels are assembled in a stable order, validated with `validateParcels()`, and deep-frozen; invalid data throws with every issue listed (§9.5).
 - Integration tests in `tests/db/` for every row of the §12.2 table.
