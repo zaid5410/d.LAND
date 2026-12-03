@@ -42,6 +42,20 @@ npm run typecheck
 npm run build
 ```
 
+## Database scripts
+
+Set `DATABASE_URL_UNPOOLED` (the owner role's direct connection) in `.env.local` first; see `.env.example`.
+
+```bash
+npm run db:migrate   # apply pending migrations
+npm run db:seed      # validate data/parcels.json, then replace all parcel data and clear saved action edits
+npm run db:reset     # drop the d.LAND tables, migrate, seed
+```
+
+A seed also deletes the saved action tracker edits and their `update` entries in the change log (`reset` entries are kept). `db:reset` drops **every** table, view, sequence and function in the `public` schema that the connected role owns, not only d.LAND's, so point it only at a database used for d.LAND.
+
+`db:seed` and `db:reset` refuse to run against production unless `--allow-production` is passed (`npm run db:seed -- --allow-production`). Until the production endpoint is recorded in `scripts/lib/guard.ts` (ticket 11), every Neon database counts as production. A local or CI Postgres never does.
+
 ## Deployment
 
 Deployed on Vercel from the `main` branch using the standard Next.js preset. No environment variables are needed. Every page is prerendered as static HTML.

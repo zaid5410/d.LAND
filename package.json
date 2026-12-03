@@ -12,8 +12,8 @@
     "test:db": "vitest run --project db",
     "test:e2e": "node -e \"console.error('test:e2e is not implemented yet: added in ticket 12.'); process.exit(1)\"",
     "db:migrate": "tsx scripts/migrate.ts",
-    "db:seed": "node -e \"console.error('db:seed is not implemented yet: added in ticket 9.'); process.exit(1)\"",
-    "db:reset": "node -e \"console.error('db:reset is not implemented yet: added in ticket 9.'); process.exit(1)\""
+    "db:seed": "tsx scripts/seed.ts",
+    "db:reset": "tsx scripts/reset.ts"
   },
   "dependencies": {
     "next": "16.4.6",

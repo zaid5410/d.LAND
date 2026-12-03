@@ -253,6 +253,7 @@ If the reviewer agent is unavailable, run the same review in a separate Claude C
 - Install the Neon–Vercel integration so each preview deployment gets its own branch from `main`, deleted when the PR closes. It sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED` for production and previews.
 - Vercel build command: `npm run db:migrate && npm run build`.
 - Use the app role (ticket 8) in `DATABASE_URL` and the owner role in `DATABASE_URL_UNPOOLED`.
+- Record the `main` branch's compute endpoint ID (`ep-…`) in `PRODUCTION_NEON_ENDPOINT` (`scripts/lib/guard.ts`), and remove the unit test that expects it to be unset, so `db:reset` works on `dev` without `--allow-production`.
 - Migrate and seed production once, deliberately, with `--allow-production`.
 - Confirm point-in-time restore is available on the `main` branch.
 

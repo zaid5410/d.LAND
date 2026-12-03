@@ -160,7 +160,9 @@ The repository root is the Next.js application (the brief's `dland/` folder), so
 │  └─ migrations/                # 0001_init.sql, 0002_….sql (forward-only, numbered)
 ├─ scripts/
 │  ├─ migrate.ts                 # Applies pending migrations (npm run db:migrate)
-│  └─ seed.ts                    # Validates parcels.json, then loads it (npm run db:seed)
+│  ├─ seed.ts                    # Validates parcels.json, then loads it (npm run db:seed)
+│  ├─ reset.ts                   # Drop, migrate, seed (npm run db:reset)
+│  └─ lib/                       # env, migrations, seed, reset, guard (production check)
 ├─ lib/
 │  ├─ types.ts                   # Domain types from brief §6 + derived result types
 │  ├─ validation.ts              # validateParcels(): ValidationIssue[]
@@ -468,7 +470,9 @@ Design rules:
 - **Array order** in `parcels.json` (evidence, options, checks and the evidence IDs each check or rating cites) is kept in `sort_order` / `position` columns, so data reads back in the order it was seeded.
 - **Roles:** migration `0002_app_role.sql` creates `dland_app`, a role that cannot log in, with read access to parcel data and write access to the action tracker only (§16). Each new migration grants `dland_app` exactly what it needs on the tables it adds.
 - **Seeding** (`npm run db:seed`) reads `data/parcels.json`, runs `validateParcels()`, and stops with every issue listed if the data is invalid. If it is valid, it replaces all parcel data in **one transaction**, so a failed seed leaves the previous data untouched. Seeding also clears `action_rows`, because saved edits may refer to parcels that changed.
-- **Safety:** `db:seed` and `db:reset` refuse to run against the production branch unless `--allow-production` is passed. Production is seeded once at launch, and again only deliberately.
+- **Seeding mechanics:** rows are written with one parameterised statement per table (`jsonb_to_recordset`), so a seed over the network to Neon takes a few round trips, not hundreds. The seed takes the same advisory lock as migrations, so a seed never runs at the same time as a migration or another seed on the same database.
+- **Reset** (`npm run db:reset`) validates the fixture first, then drops every table, view, sequence and function in `public` that the owner role owns (including `schema_migrations`), migrates and seeds. It never drops the schema itself or any role: `dland_app` is shared across the cluster, and re-running `0002_app_role.sql` grants it access to the new tables.
+- **Safety:** `db:seed` and `db:reset` refuse to run against the production branch unless `--allow-production` is passed. A Neon connection string names the branch's compute endpoint (`ep-…`), not the branch, so the guard recognises production by its endpoint ID, recorded in `PRODUCTION_NEON_ENDPOINT` (`scripts/lib/guard.ts`; not a secret). It fails closed: until ticket 11 records that ID, every Neon host (any host name with a `neon` label, trailing dot ignored) counts as production. Query parameters that could redirect the connection (`host`, `hostaddr`, `service`, `options=endpoint=…`) are refused. A host that is not on Neon (local or CI Postgres) is never production. Production is seeded once at launch, and again only deliberately.
 
 ### 9.4 Validation (`lib/validation.ts`)
 `validateParcels(input: unknown): { ok: true; data: Parcel[]; warnings: ValidationIssue[] } | { ok: false; issues: ValidationIssue[] }`, hand-written with no runtime dependency. Each `ValidationIssue` has a `path` (for example `parcels[3].options[1].checks[0].reason`), a `message` and a `severity` (`error` or `warning`); warnings do not make the data invalid. Fields that are not part of the types are rejected, so a typo cannot pass unnoticed. Rules:
