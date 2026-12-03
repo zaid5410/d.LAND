@@ -68,8 +68,10 @@ export function classifyTarget(connectionString: string, productionEndpoint: str
       );
     }
   }
-  const host = url.hostname.toLowerCase();
-  if (host !== "neon.tech" && !host.endsWith(".neon.tech")) return { kind: "local" };
+  // A fully qualified name may end in a dot (`….neon.tech.`); DNS ignores it, so must we.
+  const host = url.hostname.toLowerCase().replace(/\.+$/, "");
+  // Fail closed: any host with a `neon` label counts as Neon, not only `*.neon.tech`.
+  if (!host.split(".").includes("neon")) return { kind: "local" };
 
   // `ep-cool-darkness-123456.ap-southeast-1.aws.neon.tech`, or the pooled
   // `ep-cool-darkness-123456-pooler.…`: the endpoint is the first label.

@@ -44,13 +44,27 @@ describe("classifyTarget", () => {
   it("treats hosts that are not Neon as local, whatever the endpoint setting", () => {
     expect(classifyTarget(LOCAL, null)).toEqual({ kind: "local" });
     expect(classifyTarget(CI, "ep-prod-main-111111")).toEqual({ kind: "local" });
-    // A look-alike host is not Neon.
-    expect(classifyTarget("postgresql://u:p@neon.tech.example.com/db", null)).toEqual({ kind: "local" });
+    // A look-alike with a `neon` label is treated as Neon: the guard fails closed.
+    expect(classifyTarget("postgresql://u:p@neon.tech.example.com/db", null).kind).toBe("production");
   });
 
   it("fails closed: with no production endpoint configured, every Neon host is production", () => {
     expect(classifyTarget(NEON_DEV, null).kind).toBe("production");
     expect(classifyTarget(NEON_PROD, null).kind).toBe("production");
+  });
+
+  it("is not fooled by a trailing dot on the host name", () => {
+    const fqdn = NEON_PROD.replace(".neon.tech/", ".neon.tech./");
+    expect(new URL(fqdn).hostname).toMatch(/\.$/);
+    expect(classifyTarget(fqdn, null).kind).toBe("production");
+    expect(classifyTarget(fqdn, "ep-prod-main-111111").kind).toBe("production");
+    expect(classifyTarget(NEON_PROD.replace(".neon.tech/", ".neon.tech../"), "ep-prod-main-111111").kind).toBe("production");
+  });
+
+  it("treats any host with a neon label as Neon, failing closed", () => {
+    expect(classifyTarget("postgresql://u:p@ep-x.us-east-2.aws.neon.build/db", null).kind).toBe("production");
+    expect(classifyTarget("postgresql://u:p@ep-x.neon.example.org/db", null).kind).toBe("production");
+    expect(classifyTarget("postgresql://u:p@neonatal-db.example.org/db", null)).toEqual({ kind: "local" });
   });
 
   it("recognises the production endpoint, pooled or direct, in any letter case", () => {
