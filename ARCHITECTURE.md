@@ -459,7 +459,7 @@ The schema mirrors the domain model in brief §6. Tables are normalised, so the 
 
 Design rules:
 - **Null means unknown** carries through to the database: missing facts are `NULL`, never `0` or an empty string.
-- All child tables use `ON DELETE CASCADE` from `parcels`, so re-seeding cannot leave orphaned rows.
+- All child tables use `ON DELETE CASCADE` from `parcels`, so re-seeding cannot leave orphaned rows. This includes `action_history`: a re-seed deletes the `update` entries of every parcel it replaces, together with their saved `action_rows` (§9.3). The change log is a demo aid, not a record to keep (§16); `reset` entries have no parcel and are kept.
 - **No derived data is stored.** There are no score, band, gate or recommendation columns (principle "Store facts, compute decisions").
 - Whether all five rating dimensions are present is checked by validation on load (§9.4), because a row-count rule is awkward to express as a constraint.
 

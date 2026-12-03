@@ -38,7 +38,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON action_rows TO dland_app;
 GRANT SELECT, INSERT ON action_history TO dland_app;
 
 -- `action_history.id` is an identity column, so inserting a row draws from its sequence.
-GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO dland_app;
+GRANT USAGE ON SEQUENCE action_history_id_seq TO dland_app;
 
 -- The app never reads or writes the migration log.
 REVOKE ALL ON schema_migrations FROM dland_app;
