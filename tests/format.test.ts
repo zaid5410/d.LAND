@@ -1,0 +1,95 @@
+import { describe, expect, it } from "vitest";
+import { formatDate, formatHectares, formatMyr, formatPercent, NOT_RECORDED } from "@/lib/format";
+
+// Ticket 7: display formatting (ARCHITECTURE.md §11).
+
+const formatters = { formatMyr, formatHectares, formatPercent, formatDate } as const;
+
+describe("missing values", () => {
+  it.each(Object.entries(formatters))("%s shows 'Not recorded' for null and undefined", (_name, format) => {
+    expect(format(null)).toBe(NOT_RECORDED);
+    expect(format(undefined)).toBe(NOT_RECORDED);
+  });
+
+  it.each([formatMyr, formatHectares, formatPercent])("%o shows 'Not recorded' for NaN and Infinity", (format) => {
+    expect(format(Number.NaN)).toBe(NOT_RECORDED);
+    expect(format(Number.POSITIVE_INFINITY)).toBe(NOT_RECORDED);
+  });
+
+  it.each(Object.entries(formatters))("%s never renders 0 or a bare dash for a missing value", (_name, format) => {
+    for (const value of [null, undefined]) {
+      const text = format(value);
+      expect(text).not.toMatch(/^\s*[-–—]?\s*$/);
+      expect(text).not.toMatch(/\d/);
+    }
+  });
+
+  it("still shows a real zero as zero", () => {
+    expect(formatMyr(0)).toBe("RM 0");
+    expect(formatHectares(0)).toBe("0.0 ha");
+    expect(formatPercent(0)).toBe("0%");
+  });
+});
+
+describe("formatMyr", () => {
+  it("formats whole ringgit with thousands separators", () => {
+    expect(formatMyr(1_234_567)).toBe("RM 1,234,567");
+    expect(formatMyr(86_000)).toBe("RM 86,000");
+    expect(formatMyr(999)).toBe("RM 999");
+  });
+
+  it("rounds to whole ringgit", () => {
+    expect(formatMyr(1234.5)).toBe("RM 1,235");
+    expect(formatMyr(1234.4)).toBe("RM 1,234");
+  });
+
+  it("puts the sign before RM for negative amounts, and never shows -RM 0", () => {
+    expect(formatMyr(-12_000)).toBe("-RM 12,000");
+    expect(formatMyr(-0.4)).toBe("RM 0");
+  });
+});
+
+describe("formatHectares", () => {
+  it("shows one decimal place", () => {
+    expect(formatHectares(12.5)).toBe("12.5 ha");
+    expect(formatHectares(22)).toBe("22.0 ha");
+    expect(formatHectares(0.94)).toBe("0.9 ha");
+    expect(formatHectares(1234.56)).toBe("1,234.6 ha");
+    expect(formatHectares(66.50000000000001)).toBe("66.5 ha");
+  });
+});
+
+describe("formatPercent", () => {
+  it("formats a percentage value", () => {
+    expect(formatPercent(25)).toBe("25%");
+    expect(formatPercent(12.5)).toBe("13%");
+    expect(formatPercent(12.5, 1)).toBe("12.5%");
+    expect(formatPercent(100)).toBe("100%");
+    expect(formatPercent(-5)).toBe("-5%");
+  });
+});
+
+describe("formatDate", () => {
+  it("formats ISO dates as en-GB day, short month and year", () => {
+    expect(formatDate("2026-12-02")).toBe("2 Dec 2026");
+    expect(formatDate("2027-01-15")).toBe("15 Jan 2027");
+    expect(formatDate("2028-02-29")).toBe("29 Feb 2028");
+  });
+
+  it("uses three-letter months on every runtime, including Sep", () => {
+    expect(formatDate("2026-09-04")).toBe("4 Sep 2026");
+    const months = Array.from({ length: 12 }, (_, i) => formatDate(`2027-${String(i + 1).padStart(2, "0")}-01`));
+    expect(months.map((d) => d.split(" ")[1])).toEqual([
+      "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    ]);
+  });
+
+  it("is not shifted by the time zone at the start or end of a year", () => {
+    expect(formatDate("2027-01-01")).toBe("1 Jan 2027");
+    expect(formatDate("2027-12-31")).toBe("31 Dec 2027");
+  });
+
+  it.each(["2026-02-30", "02/12/2026", "2026-12-02T00:00:00Z", ""])("rejects %j", (value) => {
+    expect(() => formatDate(value)).toThrow(RangeError);
+  });
+});

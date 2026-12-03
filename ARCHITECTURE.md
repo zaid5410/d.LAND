@@ -108,7 +108,8 @@ The browser never talks to the database. All queries run on the server, and the 
  │ 4. Components        components/**                           │  Presentational + a few client islands
  ├──────────────────────────────────────────────────────────────┤
  │ 3. View-model        lib/portfolio.ts, lib/filters.ts,       │  Aggregation, filtering, formatting
- │                      lib/format.ts                           │
+ │                      lib/format.ts, lib/actions.ts,          │  Default actions, map projection
+ │                      lib/map.ts                              │
  ├──────────────────────────────────────────────────────────────┤
  │ 2. Domain engine     lib/decision-engine.ts                  │  Gates 1–3, scoring, recommendation
  │                      lib/config/scoring.ts                   │  Versioned weights and bands
@@ -172,7 +173,8 @@ The repository root is the Next.js application (the brief's `dland/` folder), so
 │  ├─ portfolio.ts               # summarisePortfolio(parcels, filters)
 │  ├─ filters.ts                 # Filter types, parse/serialise URL params, applyFilters
 │  ├─ actions.ts                 # Pure: default action rows from Gate 3, merge with saved edits
-│  └─ format.ts                  # RM, hectares, dates (en-GB), percentages
+│  ├─ format.ts                  # RM, hectares, dates (en-GB), percentages
+│  └─ map.ts                     # Schematic map projection: lat/lng → SVG (§10.5)
 ├─ tests/
 │  ├─ decision-engine.test.ts
 │  ├─ portfolio.test.ts
@@ -532,7 +534,7 @@ All figures come from the filtered parcel data loaded from the database. None ar
 - **Shared, not private**: edits are saved centrally and **everyone using the demo sees them**. The page says so, and says that edits are not linked to any person and are not an official record.
 
 ### 10.5 Schematic map
-A dependency-free SVG component (`SchematicMap`) draws a simplified outline of Peninsular Malaysia and Borneo, with parcel markers placed by a linear projection of the illustrative lat/lng. Markers are coloured by utilisation (and have a text label for each, so colour is not the only cue). It has no tiles, no external requests and no boundaries. It always carries the caption "Schematic, illustrative locations — not parcel boundaries." Parcels with `location: null` are listed beside the map as "location not recorded".
+A dependency-free SVG component (`SchematicMap`) draws a simplified outline of Peninsular Malaysia and Borneo, with parcel markers placed by a linear projection of the illustrative lat/lng. The projection is the pure helper `projectParcels` in `lib/map.ts`: one linear projection for Peninsular Malaysia and one for Sabah and Sarawak, so every point inside the validation bounding box lands inside the drawing. Markers are coloured by utilisation (and have a text label for each, so colour is not the only cue). It has no tiles, no external requests and no boundaries. It always carries the caption "Schematic, illustrative locations — not parcel boundaries." Parcels with `location: null` are listed beside the map as "location not recorded".
 
 ---
 
