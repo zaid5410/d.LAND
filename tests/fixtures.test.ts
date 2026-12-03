@@ -1,16 +1,15 @@
 import { describe, expect, it } from "vitest";
 import parcelsJson from "@/data/parcels.json";
 import type { Dimension, Parcel } from "@/lib/types";
-import { DIMENSIONS } from "@/lib/types";
-import { evaluateGate1 } from "@/lib/decision-engine";
+import { DIMENSIONS, PATHWAYS } from "@/lib/types";
+import { evaluateGate1, recommendParcel } from "@/lib/decision-engine";
 import { MALAYSIA_BOUNDS, validateParcels } from "@/lib/validation";
 
 // Ticket 3: the synthetic seed data (ARCHITECTURE.md §9.1).
 //
-// Until the decision engine (tickets 5–6) exists, the required cases are
-// checked against the data directly. The checks that need the engine are
-// listed as `it.todo` and are switched on as those tickets land. Ticket 6 is
-// not done until every required case below is found from the engine's output.
+// The first two groups check the data itself. The last group finds every
+// required case from the decision engine's output: Gate 1 (ticket 5) and
+// recommendParcel() (ticket 6).
 
 // validateParcels() types the data (JSON imports widen "retain" to string).
 const validation = validateParcels(parcelsJson);
@@ -35,25 +34,11 @@ type Option = Parcel["options"][number];
 const rawTotal = (o: Option) =>
   DIMENSIONS.reduce((sum, d) => sum + ((o.ratings[d].value ?? 0) * WEIGHTS[d]) / 5, 0);
 
-/**
- * Options that would pass Gate 1 and get a complete Gate 2 score (§8.2–8.3):
- * at least one check, none fail or unknown, and no null rating. A stand-in
- * until the engine exists; ticket 6 replaces these checks with engine output.
- */
-const fullyScored = (p: Parcel) =>
-  p.options.filter(
-    (o) =>
-      o.checks.length > 0 &&
-      o.checks.every((c) => c.status === "pass" || c.status === "not_applicable") &&
-      DIMENSIONS.every((d) => o.ratings[d].value !== null),
-  );
-
-/** Fully scored options sharing the highest total. */
-const topOptions = (p: Parcel) => {
-  const scored = fullyScored(p);
-  if (scored.length === 0) return [];
-  const best = Math.max(...scored.map(rawTotal));
-  return scored.filter((o) => rawTotal(o) === best);
+const recommendations = parcels.map((p) => recommendParcel(p));
+const recommendationFor = (id: string) => {
+  const r = recommendations.find((rec) => rec.parcelId === id);
+  if (!r) throw new Error(`No parcel ${id}`);
+  return r;
 };
 
 describe("data/parcels.json: shape and labelling", () => {
@@ -182,23 +167,6 @@ describe("data/parcels.json: required cases visible in the data (§9.1)", () => 
     const highest = [...parcel!.options].sort((a, b) => rawTotal(b) - rawTotal(a))[0]!;
     expect(highest.checks.some((c) => c.status === "fail")).toBe(true);
   });
-
-  it("complete competing options: a parcel with two or more eligible, fully scored options", () => {
-    expect(parcels.some((p) => fullyScored(p).length >= 2)).toBe(true);
-  });
-
-  it("tie: a parcel whose two top eligible options have equal scores", () => {
-    expect(parcels.some((p) => topOptions(p).length >= 2)).toBe(true);
-  });
-
-  it("strategic retention: a parcel whose single top eligible option is retain", () => {
-    expect(
-      parcels.some((p) => {
-        const top = topOptions(p);
-        return top.length === 1 && top[0]!.pathway === "retain" && rawTotal(top[0]!) >= 50;
-      }),
-    ).toBe(true);
-  });
 });
 
 describe("data/parcels.json: checks switched on by later tickets", () => {
@@ -221,12 +189,97 @@ describe("data/parcels.json: checks switched on by later tickets", () => {
   });
 
   // Ticket 6: every required case found from recommendParcel() output
-  it.todo("DL-SEL-001 suggests its repurpose option (79 · high) with no flags");
-  it.todo("strategic retention: a parcel whose outcome is retain");
-  it.todo("complete competing options: a parcel with two or more eligible, fully scored options");
-  it.todo("tie: a parcel with two top options on equal scores and the tie flag");
-  it.todo("flood-risk uncertainty: a parcel flagged missing_evidence for sustainability");
-  it.todo("favourable score blocked by law: DL-WPK-002's highest-rated option is restricted");
-  it.todo("community space, green space and housing cases are found from engine output");
-  it.todo("no parcel carries the no_baseline flag");
+  it("DL-SEL-001 suggests its repurpose option (79 · high) with no flags", () => {
+    const r = recommendationFor("DL-SEL-001");
+    expect(r.outcome).toBe("repurpose");
+    expect(r.suggestedOptionIds).toEqual(["DL-SEL-001-repurpose"]);
+    expect(r.flags).toEqual([]);
+    const top = r.assessments.find((a) => a.optionId === "DL-SEL-001-repurpose");
+    expect(top?.gate2).toMatchObject({ status: "complete", score: 79, band: "high" });
+  });
+
+  it("strategic retention: a parcel whose outcome is retain", () => {
+    expect(recommendations.some((r) => r.outcome === "retain" && r.flags.length === 0)).toBe(true);
+  });
+
+  it("complete competing options: a parcel with two or more eligible, fully scored options", () => {
+    const fullyScored = (r: (typeof recommendations)[number]) =>
+      r.assessments.filter((a) => a.gate1.status === "eligible" && a.gate2.status === "complete");
+    expect(recommendations.some((r) => fullyScored(r).length >= 2)).toBe(true);
+  });
+
+  it("tie: a parcel with two top options on equal scores and the tie flag", () => {
+    const tied = recommendations.filter((r) => r.flags.includes("tie"));
+    expect(tied.length).toBeGreaterThan(0);
+    for (const r of tied) {
+      expect(r.outcome).toBe("further_review");
+      expect(r.suggestedOptionIds.length).toBeGreaterThanOrEqual(2);
+      const scores = r.suggestedOptionIds.map((id) => {
+        const gate2 = r.assessments.find((a) => a.optionId === id)?.gate2;
+        return gate2?.status === "complete" ? gate2.score : null;
+      });
+      expect(new Set(scores).size, r.parcelId).toBe(1);
+      expect(scores[0], r.parcelId).not.toBeNull();
+    }
+  });
+
+  it("flood-risk uncertainty: a parcel flagged missing_evidence for sustainability", () => {
+    expect(
+      recommendations.some(
+        (r) =>
+          r.outcome === "further_review" &&
+          r.flags.includes("missing_evidence") &&
+          r.missingEvidence.some((m) => m.dimension === "sustainability"),
+      ),
+    ).toBe(true);
+  });
+
+  it("favourable score blocked by law: DL-WPK-002's highest-rated option is restricted", () => {
+    // Raw weighted rating total, ignoring Gate 1, is used only to find the
+    // option; the engine never shows a score for it.
+    const parcel = parcels.find((p) => p.id === "DL-WPK-002")!;
+    const highest = [...parcel.options].sort((a, b) => rawTotal(b) - rawTotal(a))[0]!;
+    const r = recommendationFor("DL-WPK-002");
+    const assessment = r.assessments.find((a) => a.optionId === highest.id)!;
+    expect(assessment.gate1.status).toBe("restricted");
+    expect(assessment.gate2.status).toBe("not_assessed");
+    expect(r.suggestedOptionIds).not.toContain(highest.id);
+    expect(r.blockingChecks.some((b) => b.optionId === highest.id && b.check.status === "fail")).toBe(true);
+    expect(r.outcome).toBe("further_review");
+  });
+
+  it("community space, green space and housing cases are found from engine output", () => {
+    const scored = recommendations.flatMap((r) =>
+      r.assessments.filter((a) => a.pathway === "repurpose" && a.gate2.status === "complete"),
+    );
+    const contribution = (a: (typeof scored)[number], d: Dimension) =>
+      a.gate2.status === "complete" ? a.gate2.contributions.find((c) => c.dimension === d) : undefined;
+
+    // Community space: an eligible, scored repurpose option with strong social benefit.
+    expect(scored.some((a) => (contribution(a, "socialBenefit")?.rating ?? 0) >= 4)).toBe(true);
+
+    // Green space: an eligible, scored repurpose option with high sustainability and flood uncertainty.
+    expect(
+      scored.some((a) => {
+        const c = contribution(a, "sustainability");
+        return (c?.rating ?? 0) >= 4 && /flood/i.test(c?.reason ?? "");
+      }),
+    ).toBe(true);
+
+    // Housing / encroachment: a rights-and-encroachment check blocking an option.
+    expect(
+      recommendations.some((r) => r.blockingChecks.some((b) => /encroachment/i.test(b.check.criterion))),
+    ).toBe(true);
+  });
+
+  it("no parcel carries the no_baseline flag", () => {
+    for (const r of recommendations) expect(r.flags, r.parcelId).not.toContain("no_baseline");
+  });
+
+  it("every recommendation carries the scoring version and never an approved state", () => {
+    for (const r of recommendations) {
+      expect(r.scoringVersion).toBe("2026-12-demo-1");
+      expect([...PATHWAYS, "further_review"]).toContain(r.outcome);
+    }
+  });
 });

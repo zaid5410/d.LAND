@@ -351,7 +351,9 @@ evaluateGate2(option, gate1):
 **Exact arithmetic.** With weights 25/20/20/20/15 and integer ratings 0–5, every contribution (5r, 4r, 4r, 4r, 3r) is an integer. Scores are therefore exact integers from 0 to 100, and tie detection uses plain `===` with no floating-point tolerance. The engine still asserts `Number.isInteger(score)`, so a future weight change that breaks this will be caught: a non-integer score **throws an error** naming the config version and option. It is never rounded.
 
 ### 8.4 Baseline comparison
-For each non-retain option, `vsBaseline` gives the difference against the parcel's `retain` option (the status quo): score difference (only when both scores are complete), capital cost, annual net cost, funding status, and both options' risks and non-monetised impacts side by side. Non-monetised impacts are listed separately and are never converted into money. Cost figures are labelled **indicative / modelled**, never "savings".
+For each non-retain option, `vsBaseline` gives the difference against the parcel's `retain` option (the status quo): score difference (only when both scores are complete), capital cost, annual net cost, funding status, and both options' risks and non-monetised impacts side by side. Non-monetised impacts are listed separately and are never converted into money. Cost figures are labelled **indicative / modelled**, never "savings"; the label is the exported constant `COST_BASIS_LABEL`. A blocked or incomplete option (or baseline) still shows its costs, funding, risks and impacts, with a `null` score and no score difference.
+
+The baseline is the parcel's first `retain` option in source order. `vsBaseline` is `null` for that option itself.
 
 If a parcel has no `retain` option, the recommendation gets the `no_baseline` flag and validation emits a warning. The fixtures are expected to include one for every parcel.
 
@@ -370,12 +372,34 @@ else:
     if material trade-off  → flags += material_trade_off
     outcome = (no flags) ? top[0].pathway : further_review
     suggestedOptionIds = top IDs (shown "for review" even when the outcome is further_review)
+if no retain option: flags += no_baseline (so the outcome is further_review)
 ```
 
-- **Material trade-off** (proposed rule, set in config): the top option rates ≤ 1 on any dimension where the baseline rates ≥ 3. The weighted total can hide a serious weakness, so it is surfaced instead of averaged away.
+- `suggestedOptionIds` is empty under `no_eligible_options` and `missing_evidence`: nothing is suggested until every eligible option can be compared.
+- **Low score** uses the configured moderate band (`top score < bands.moderate`, 50 today).
+- `blockingChecks` lists the blocking checks of **every** option blocked at Gate 1, even when another option is eligible. `missingEvidence` lists the missing dimensions of eligible options.
+- Flags appear in the order of the `ReviewFlag` type.
+
+- **Material trade-off** (proposed rule, set in config): the top option rates ≤ 1 on any dimension where the baseline rates ≥ 3. The weighted total can hide a serious weakness, so it is surfaced instead of averaged away. Every top option is checked, including each side of a tie. Raw ratings are compared even when the baseline is blocked at Gate 1; a `null` rating on either side never triggers the flag; there is no check without a baseline, and retain is never compared with itself.
 - **Strategic retention** is preserved: if `retain` is the top eligible option, the outcome is `retain` with its rationale. It is not treated as a failure to activate.
 - The engine never auto-selects through a tie, never turns a score into an action, and never produces an "approved" state.
-- `rationale[]` is assembled from fixed templates and fixture reason strings (for example "Option *Lease/shared use* restricted: *Encroachment* = fail — …"). It is deterministic text, not generated prose.
+- `rationale[]` is assembled from fixed templates and fixture reason strings. It is deterministic text, not generated prose. Order: one outcome line, then one line per option in source order, then one line per flag. Pathways and dimensions use `PATHWAY_LABELS` and `DIMENSION_LABELS`; when two options share a pathway, the option ID is added. The templates:
+
+| Line | Template |
+|---|---|
+| Outcome: suggested | Option *Repurpose* suggested for review: highest complete score among eligible options (*79*, *high*). Not an approval. |
+| Outcome: retain | Retain (status quo) has the highest complete score among eligible options (*81*, *high*); strategic retention is kept. |
+| Outcome: further review | Further review: no option can be suggested yet. |
+| Scored option | Option *Repurpose*: eligible for comparative appraisal; scores *79* (*high*)[, *30 points* above / below retain (baseline) \| , level with retain (baseline)]. |
+| Restricted | Option *Consider disposal* restricted: *criterion* = fail — *reason* (one line per blocking check) |
+| Needs verification | Option *Lease / shared use* needs verification: *criterion* = unknown — *reason*; or …: no Gate 1 checks recorded. |
+| Incomplete | Option *Repurpose* cannot be scored: no rating for *Sustainability*. |
+| `no_eligible_options` | No option passed Gate 1. |
+| `missing_evidence` | Eligible options cannot be compared until missing ratings are recorded. |
+| `tie` | Options *Repurpose* and *Lease / shared use* tie on *72*; the engine does not choose between tied options. |
+| `low_score` | Top score *46* is below *50* (*low*). |
+| `material_trade_off` | Material trade-off: Option *Repurpose* rates *1* on *Readiness*, where retain (baseline) rates *4*. (one line per dimension) |
+| `no_baseline` | No retain option to compare against. |
 
 ### 8.6 Gate 3: authorisation
 Gate 3 maps the option's responsibility fields into `Gate3Result` and always attaches the advisory notice. The wording is the exported constant `ADVISORY_NOTICE` in `lib/decision-engine.ts`; screens and `/method` render that constant rather than repeating the text. Approval status and edits to the next action live in the action tracker (§10), not in the engine.
@@ -391,6 +415,8 @@ Gate 3 maps the option's responsibility fields into `Gate3Result` and always att
 | `recommendParcel(parcel, config?)` | `Parcel → ParcelRecommendation` |
 | `scoreBand(score, config?)` | `number → ScoreBand` |
 | `ADVISORY_NOTICE` | Constant: the Gate 3 advisory wording |
+| `COST_BASIS_LABEL` | Constant: "Indicative / modelled", the label for every cost figure |
+| `PATHWAY_LABELS`, `DIMENSION_LABELS` | Constants: display names used in rationale text |
 
 ---
 
