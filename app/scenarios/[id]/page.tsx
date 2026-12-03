@@ -5,7 +5,6 @@ import { ButtonLink, Card, TableScroll } from "@/components/ui";
 import { getParcel } from "@/lib/db/parcels";
 import { SCENARIO_ROWS } from "@/lib/mock-data";
 
-
 export async function generateMetadata({ params }: PageProps<"/scenarios/[id]">): Promise<Metadata> {
   const { id } = await params;
   return { title: `Scenario comparison ${id}` };
