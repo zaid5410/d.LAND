@@ -1,0 +1,103 @@
+import "server-only";
+import { Pool, type PoolClient, type QueryResultRow } from "pg";
+
+// The database connection for the app (ARCHITECTURE.md §5, §16, D17).
+//
+// One `pg` connection pool per server process, created on first use from
+// DATABASE_URL: the pooled connection string of a role in `dland_app`, which
+// can read and write data but not change the schema. Nothing in this module
+// prints the connection string, which is a secret.
+
+export class DatabaseConfigError extends Error {
+  override name = "DatabaseConfigError";
+}
+
+/** Reads and checks DATABASE_URL, without ever echoing its value. */
+export function appDatabaseUrl(env: Readonly<Record<string, string | undefined>> = process.env): string {
+  const value = env.DATABASE_URL?.trim();
+  if (!value) {
+    throw new DatabaseConfigError(
+      "DATABASE_URL is not set. Set it to the app role's pooled connection string (see .env.example).",
+    );
+  }
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new DatabaseConfigError("DATABASE_URL is not a valid URL. Expected postgresql://user:password@host/database.");
+  }
+  if (url.protocol !== "postgres:" && url.protocol !== "postgresql:") {
+    throw new DatabaseConfigError("DATABASE_URL must start with postgresql:// or postgres://.");
+  }
+  return value;
+}
+
+// Kept on globalThis so that `next dev` hot reloads reuse one pool instead of
+// opening a new one on every edit.
+const holder = globalThis as typeof globalThis & { __dlandPool?: Pool };
+
+/** The shared pool, created on first use. */
+export function getPool(): Pool {
+  if (!holder.__dlandPool) {
+    const pool = new Pool({
+      connectionString: appDatabaseUrl(),
+      application_name: "dland-app",
+      // Small: Vercel runs many function instances, and Neon's pooler sits behind them.
+      max: 5,
+      idleTimeoutMillis: 10_000,
+      connectionTimeoutMillis: 10_000,
+    });
+    // An idle client can lose its connection (for example when Neon suspends
+    // the compute). Without a listener that error would crash the process.
+    pool.on("error", (error) => {
+      console.error(`d.LAND database pool: an idle connection failed: ${error.message}`);
+    });
+    holder.__dlandPool = pool;
+  }
+  return holder.__dlandPool;
+}
+
+/** Closes the pool. The next query opens a new one. For tests and shutdown. */
+export async function closePool(): Promise<void> {
+  const pool = holder.__dlandPool;
+  holder.__dlandPool = undefined;
+  await pool?.end();
+}
+
+export type Queryable = Pick<PoolClient, "query">;
+
+/** Runs a parameterised query on the pool. */
+export async function query<Row extends QueryResultRow>(text: string, values: readonly unknown[] = []): Promise<Row[]> {
+  const result = await getPool().query<Row>(text, values as unknown[]);
+  return result.rows;
+}
+
+/**
+ * Runs `work` in one transaction on one pooled connection. Commits if it
+ * returns, rolls back if it throws (and rethrows). `begin` sets the isolation
+ * level, for example "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY".
+ */
+export async function withTransaction<T>(
+  work: (client: Queryable) => Promise<T>,
+  begin: "BEGIN" | "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY" = "BEGIN",
+): Promise<T> {
+  const client = await getPool().connect();
+  let broken = false;
+  try {
+    await client.query(begin);
+    const result = await work(client);
+    await client.query("COMMIT");
+    return result;
+  } catch (error) {
+    try {
+      await client.query("ROLLBACK");
+    } catch {
+      // The connection is unusable; discard it rather than return it to the pool.
+      // The original error is the one that matters, so it is rethrown below.
+      broken = true;
+    }
+    throw error;
+  } finally {
+    client.release(broken);
+  }
+}

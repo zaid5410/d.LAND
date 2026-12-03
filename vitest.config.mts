@@ -8,7 +8,14 @@ const root = fileURLToPath(new URL(".", import.meta.url));
 // - db:   integration tests against a real Postgres in tests/db/** (npm run test:db)
 export default defineConfig({
   resolve: {
-    alias: { "@": root },
+    alias: {
+      "@": root,
+      // `server-only` throws outside a React Server Components build. Next.js
+      // handles it itself; tests run lib/db/ directly in Node, so they get an
+      // empty module. tests/server-only.test.ts checks every lib/db/ file still
+      // imports it.
+      "server-only": `${root}tests/helpers/server-only.ts`,
+    },
   },
   test: {
     projects: [
