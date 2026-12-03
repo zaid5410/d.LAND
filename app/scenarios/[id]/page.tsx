@@ -1,14 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Breadcrumb, ButtonLink, Card, Main, Stepper, TableScroll } from "@/components/ui";
+import { Breadcrumb, Main, Stepper } from "@/components/layout";
+import { ButtonLink, Card, TableScroll } from "@/components/ui";
+import { getParcel } from "@/lib/db/parcels";
 import { SCENARIO_ROWS } from "@/lib/mock-data";
 
-export const dynamicParams = false;
-
-// The mockup has one worked scenario comparison.
-export function generateStaticParams() {
-  return [{ id: "DL-SEL-001" }];
-}
 
 export async function generateMetadata({ params }: PageProps<"/scenarios/[id]">): Promise<Metadata> {
   const { id } = await params;
@@ -35,7 +31,13 @@ const COLS = [
 ];
 
 export default async function ScenariosPage({ params }: PageProps<"/scenarios/[id]">) {
-  const { id } = await params;
+  const { id: requestedId } = await params;
+  // Unknown parcel IDs show the not-found page (ARCHITECTURE.md §10.1).
+  const parcel = await getParcel(requestedId);
+  if (!parcel) notFound();
+  // Until ticket 17 builds this screen from the engine, the body is the
+  // mockup's one worked comparison, for DL-SEL-001.
+  const id = parcel.id;
   if (id !== "DL-SEL-001") notFound();
 
   return (

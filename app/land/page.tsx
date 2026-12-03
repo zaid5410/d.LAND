@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FilterBar } from "@/components/filter-bar";
-import { ButtonLink, Card, Main, PageTitle, Pill, Stepper, TableScroll } from "@/components/ui";
+import { Main, PageHeader, Stepper } from "@/components/layout";
+import { ButtonLink, Card, Pill, TableScroll } from "@/components/ui";
 import { EVIDENCE_SEL_001, PARCELS, UTILISATION_TONE } from "@/lib/mock-data";
 
 export const metadata: Metadata = { title: "Land register" };
@@ -20,7 +21,7 @@ export default function LandRegisterPage() {
     <>
       <Stepper states={["done", "current", "todo", "todo", "todo", "todo"]} />
       <Main>
-        <PageTitle
+        <PageHeader
           title="Land register"
           intro="Search and filter synthetic parcels. Select a parcel to review its evidence, sources and verification status."
         />
@@ -28,11 +29,6 @@ export default function LandRegisterPage() {
           idPrefix="r"
           withSearch
           countText="12 of 12 parcels"
-          extra={
-            <Link href="/land/no-results" className="text-sm font-semibold">
-              Preview a search with no matches
-            </Link>
-          }
         />
 
         <div className="flex flex-wrap items-start gap-6">

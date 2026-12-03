@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { ClearFiltersLink, FilterBar } from "@/components/filter-bar";
 import { SchematicMap } from "@/components/schematic-map";
-import { ButtonLink, Card, Main, PageTitle, Pill, Stepper } from "@/components/ui";
+import { Main, PageHeader, Stepper } from "@/components/layout";
+import { ButtonLink, Card, Pill } from "@/components/ui";
 import { PATHWAY_BREAKDOWN, RISK_FLAGS, TILES } from "@/lib/mock-data";
 
 export default function OverviewPage() {
@@ -9,7 +10,7 @@ export default function OverviewPage() {
     <>
       <Stepper states={["current", "todo", "todo", "todo", "todo", "todo"]} />
       <Main>
-        <PageTitle
+        <PageHeader
           title="Federal land portfolio overview"
           intro={
             <>

@@ -1,13 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Breadcrumb, ButtonLink, Card, Main, Pill, Stepper, TableScroll } from "@/components/ui";
+import { Breadcrumb, Main, Stepper } from "@/components/layout";
+import { ButtonLink, Card, Pill, TableScroll } from "@/components/ui";
+import { getParcel } from "@/lib/db/parcels";
 import { ASSESSMENTS, CHECK_TONE, type Assessment } from "@/lib/mock-data";
-
-export const dynamicParams = false;
-
-export function generateStaticParams() {
-  return Object.keys(ASSESSMENTS).map((id) => ({ id }));
-}
 
 export async function generateMetadata({ params }: PageProps<"/assessment/[id]">): Promise<Metadata> {
   const { id } = await params;
@@ -16,7 +12,12 @@ export async function generateMetadata({ params }: PageProps<"/assessment/[id]">
 
 export default async function AssessmentPage({ params }: PageProps<"/assessment/[id]">) {
   const { id } = await params;
-  const a = ASSESSMENTS[id];
+  // Unknown parcel IDs show the not-found page (ARCHITECTURE.md §10.1).
+  const parcel = await getParcel(id);
+  if (!parcel) notFound();
+  // Until ticket 16 builds this screen from the engine, the body is the
+  // mockup's worked example, which exists for two parcels only.
+  const a = ASSESSMENTS[parcel.id];
   if (!a) notFound();
 
   return (

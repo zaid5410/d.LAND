@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Card, Field, inputCls, Main, PageTitle, Pill, Stepper, TableScroll } from "@/components/ui";
+import { Main, PageHeader, Stepper } from "@/components/layout";
+import { Card, Field, inputCls, Pill, TableScroll } from "@/components/ui";
 import { ACTIONS, STATUS_TONE } from "@/lib/mock-data";
 
 export const metadata: Metadata = { title: "Action tracker" };
@@ -12,18 +13,13 @@ export default function ActionsPage() {
     <>
       <Stepper states={["done", "done", "done", "done", "current", "current"]} />
       <Main>
-        <PageTitle
+        <PageHeader
           title="Action tracker"
           intro="Simulated next actions, responsibilities and review triggers for each parcel. No real approval is recorded here."
-          action={
-            <button type="button" disabled className="min-h-11 cursor-not-allowed rounded-lg border border-red bg-white px-4 py-2.5 text-[15px] font-semibold text-red opacity-70">
-              Reset demo data
-            </button>
-          }
         />
         <div role="note" className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-[10px] bg-info-soft px-4 py-3 text-sm text-info-ink">
           <strong>Stored in this browser only.</strong>
-          <span>Edits will not be shared with other users and are not an audit trail. In this mockup, editing and reset are shown but not yet active.</span>
+          <span>Edits will not be shared with other users and are not an audit trail.</span>
         </div>
 
         <Card aria-label="Actions" className="overflow-hidden">
@@ -92,15 +88,6 @@ export default function ActionsPage() {
                           <Field id="a-trig" label="Review trigger" className="col-span-full">
                             <input id="a-trig" type="text" defaultValue={first.trigger} className={`${inputCls} text-sm`} />
                           </Field>
-                          <div className="col-span-full flex flex-wrap gap-2.5">
-                            <button type="button" disabled className="min-h-11 cursor-not-allowed rounded-lg bg-teal px-[18px] py-2.5 text-[15px] font-semibold text-white opacity-70">
-                              Save in this browser
-                            </button>
-                            <button type="button" disabled className="min-h-11 cursor-not-allowed rounded-lg border border-field bg-white px-[18px] py-2.5 text-[15px] font-semibold text-body opacity-70">
-                              Cancel
-                            </button>
-                            <span className="self-center text-[13px] text-subtle">Saving is not active in this mockup.</span>
-                          </div>
                         </form>
                       </td>
                     </tr>

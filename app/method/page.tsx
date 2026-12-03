@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Card, Main, Pill, TableScroll } from "@/components/ui";
+import { Main } from "@/components/layout";
+import { Card, Pill, TableScroll } from "@/components/ui";
 import { LESSONS, WEIGHTS } from "@/lib/mock-data";
 
 export const metadata: Metadata = { title: "Method and limits" };
