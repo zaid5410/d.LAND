@@ -44,7 +44,7 @@ npm run build
 
 ## Database scripts
 
-Set `DATABASE_URL_UNPOOLED` (the owner role's direct connection) in `.env.local` first; see `.env.example`.
+Set `DATABASE_URL_UNPOOLED` (the owner role's direct connection) in `.env.local` first, and `DATABASE_URL` (the app role's pooled connection) for the app itself; see `.env.example`. For local development use the Neon `dev` branch, or a local Postgres.
 
 ```bash
 npm run db:migrate   # apply pending migrations
@@ -54,14 +54,25 @@ npm run db:reset     # drop the d.LAND tables, migrate, seed
 
 A seed also deletes the saved action tracker edits and their `update` entries in the change log (`reset` entries are kept). `db:reset` drops **every** table, view, sequence and function in the `public` schema that the connected role owns, not only d.LAND's, so point it only at a database used for d.LAND.
 
-`db:seed` and `db:reset` refuse to run against production unless `--allow-production` is passed (`npm run db:seed -- --allow-production`). Until the production endpoint is recorded in `scripts/lib/guard.ts` (ticket 11), every Neon database counts as production. A local or CI Postgres never does.
+`db:seed` and `db:reset` refuse to run against production unless `--allow-production` is passed (`npm run db:seed -- --allow-production`). Production is the Neon `main` branch, recognised by its endpoint `ep-raspy-thunder-biixn2ri` (recorded in `scripts/lib/guard.ts`). Other Neon branches (`dev`, previews) and a local or CI Postgres are not production.
 
 ## Deployment
 
-Deployed on Vercel from the `main` branch using the standard Next.js preset. No environment variables are needed. Every page is prerendered as static HTML.
+Deployed on Vercel (project `dland`) from the `main` branch using the Next.js preset. Every pull request gets a preview deployment. The build command, set in `vercel.json`, is `npm run db:migrate && npm run build`, so each deployment migrates its own database branch first.
+
+Database: Neon project `d.LAND` (`ap-southeast-1`). Production uses the `main` branch; each preview gets its own branch copied from `main` by the Neon–Vercel integration and deleted when the PR closes; local development uses `dev`.
+
+Environment variables in Vercel (production and preview; never in Git):
+
+| Variable | Set by | Used for |
+|---|---|---|
+| `DATABASE_URL` | Neon–Vercel integration (owner role, pooled) | The app's host; its user and password are replaced by the two below |
+| `DATABASE_URL_UNPOOLED` | Neon–Vercel integration (owner role, direct) | `db:migrate` during the build |
+| `DATABASE_APP_USER` | Set by hand: `dland_web` | The app's least-privilege login role |
+| `DATABASE_APP_PASSWORD` | Set by hand (sensitive) | Its password |
 
 - Repository: https://github.com/zaid5410/d.LAND
-- Production URL: *to be recorded once the Vercel project is created*
+- Production URL: https://dland-sooty.vercel.app
 
 ## Stack
 
