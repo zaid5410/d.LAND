@@ -89,10 +89,20 @@ describe("classifyTarget", () => {
     expect(classifyTarget(NEON_DEV, "ep-prod-main-111111")).toEqual({ kind: "neon", endpoint: "ep-dev-branch-222222" });
   });
 
-  it("is fail-closed in the committed code until ticket 11 sets the endpoint", () => {
-    // Remove this test in ticket 11, when PRODUCTION_NEON_ENDPOINT is filled in.
-    expect(PRODUCTION_NEON_ENDPOINT).toBeNull();
-    expect(classifyTarget(NEON_DEV).kind).toBe("production");
+  it("treats per-compute host names of the production endpoint as production", () => {
+    for (const host of ["ep-prod-main-111111-dl1", "ep-prod-main-111111-dl1-pooler"]) {
+      const url = `postgresql://owner:secret@${host}.ap-southeast-1.aws.neon.tech/neondb`;
+      expect(classifyTarget(url, "ep-prod-main-111111").kind, host).toBe("production");
+    }
+    // A different endpoint whose ID merely shares a prefix is not production.
+    expect(classifyTarget("postgresql://o:s@ep-prod-main-1111112.x.neon.tech/db", "ep-prod-main-111111").kind).toBe("neon");
+  });
+
+  it("records the Neon main branch's endpoint in the committed code (ticket 11)", () => {
+    expect(PRODUCTION_NEON_ENDPOINT).toBe("ep-raspy-thunder-biixn2ri");
+    const main = "postgresql://owner:secret@ep-raspy-thunder-biixn2ri.c-5.ap-southeast-1.aws.neon.tech/neondb";
+    expect(classifyTarget(main).kind).toBe("production");
+    expect(classifyTarget(NEON_DEV).kind).toBe("neon");
   });
 });
 
@@ -124,12 +134,15 @@ describe("assertMayModify", () => {
 });
 
 describe("db:seed and db:reset refuse production from the command line", () => {
-  // Spawns the real scripts. The guard runs before any connection is made, so
-  // these need no database: the Neon host here is never contacted.
+  // Spawns the real scripts against the committed PRODUCTION_NEON_ENDPOINT
+  // (the Neon main branch). The guard runs before any connection is made, so
+  // these need no database: the host here is never contacted, and the
+  // password is made up.
+  const REAL_PROD = "postgresql://owner:s3cret-pw@ep-raspy-thunder-biixn2ri.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=require";
   for (const script of ["scripts/seed.ts", "scripts/reset.ts"]) {
     it(`${script} exits with an error, without printing the connection string`, async () => {
       const result = await run(process.execPath, ["--import", "tsx", script], {
-        env: { ...process.env, DATABASE_URL_UNPOOLED: NEON_PROD },
+        env: { ...process.env, DATABASE_URL_UNPOOLED: REAL_PROD },
       }).then(
         () => ({ code: 0, stderr: "", stdout: "" }),
         (e: { code: number; stderr: string; stdout: string }) => e,
