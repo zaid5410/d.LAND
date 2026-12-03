@@ -83,6 +83,8 @@ export function clientFiles(nextDir: string): string[] {
   walk(path.join(nextDir, "static"), () => true);
   // Prerendered HTML, RSC payloads and their headers. Server-only JavaScript
   // is not sent to browsers and is not scanned.
+  // The app uses the App Router only, so there is no `server/pages` output; if
+  // Pages Router routes are ever added, scan `server/pages` too.
   walk(path.join(nextDir, "server", "app"), (file) => /\.(html|rsc|body|meta|txt)$/.test(file));
   return files;
 }

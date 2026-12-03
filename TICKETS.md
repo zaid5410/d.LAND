@@ -252,7 +252,7 @@ If the reviewer agent is unavailable, run the same review in a separate Claude C
 - Neon project `d.LAND` (`ap-southeast-1`): `main` (production) and `dev` (local development) branches.
 - Install the Neon–Vercel integration so each preview deployment gets its own branch from `main`, deleted when the PR closes. It sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED` for production and previews.
 - Vercel build command: `npm run db:migrate && npm run build`.
-- Use the app role (ticket 8) in `DATABASE_URL` and the owner role in `DATABASE_URL_UNPOOLED`.
+- The app connects as the app role (ticket 8) and migrations as the owner role (`DATABASE_URL_UNPOOLED`). The integration puts the owner role in both variables, so on Vercel the app role's login (`dland_web`) comes from `DATABASE_APP_USER` and `DATABASE_APP_PASSWORD`, which replace the user and password in `DATABASE_URL` (§13). *(Changed while building, 3 Dec 2026.)*
 - Record the `main` branch's compute endpoint ID (`ep-…`) in `PRODUCTION_NEON_ENDPOINT` (`scripts/lib/guard.ts`), and remove the unit test that expects it to be unset, so `db:reset` works on `dev` without `--allow-production`.
 - Migrate and seed production once, deliberately, with `--allow-production`.
 - Confirm point-in-time restore is available on the `main` branch.
