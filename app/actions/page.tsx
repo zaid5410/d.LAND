@@ -1,14 +1,25 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
+import { ActionTracker } from "@/components/actions/action-tracker";
+import { ResetButton } from "@/components/actions/reset-button";
 import { Main, PageHeader, Stepper } from "@/components/layout";
-import { Card, Field, inputCls, Pill, TableScroll } from "@/components/ui";
-import { ACTIONS, STATUS_TONE } from "@/lib/mock-data";
+import { Card } from "@/components/ui";
+import { buildTrackerRows, editedSummary } from "@/lib/action-tracker";
+import { getActionRows } from "@/lib/db/actions";
+import { getParcels } from "@/lib/db/parcels";
 
 export const metadata: Metadata = { title: "Action tracker" };
 
-const td = "px-3 py-3";
+// Action tracker (ticket 18; ARCHITECTURE.md §10.4). The server shows each
+// parcel's saved row, or its computed default; edits and resets go through
+// the Server Actions in ./actions.ts, which refresh this page.
 
-export default function ActionsPage() {
-  const [first, ...rest] = ACTIONS;
+export default async function ActionsPage() {
+  // Read the database per request, never at build time (§10.1).
+  await connection();
+  const [parcels, saved] = await Promise.all([getParcels(), getActionRows()]);
+  const rows = buildTrackerRows(parcels, saved);
+
   return (
     <>
       <Stepper states={["done", "done", "done", "done", "current", "current"]} />
@@ -16,98 +27,18 @@ export default function ActionsPage() {
         <PageHeader
           title="Action tracker"
           intro="Simulated next actions, responsibilities and review triggers for each parcel. No real approval is recorded here."
+          action={<ResetButton />}
         />
         <div role="note" className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-[10px] bg-info-soft px-4 py-3 text-sm text-info-ink">
-          <strong>Stored in this browser only.</strong>
-          <span>Edits will not be shared with other users and are not an audit trail.</span>
+          <strong>Shared with everyone using this demo.</strong>
+          <span>
+            Saved edits are visible to all users, are not linked to any person and are not an official record.{" "}
+            <span data-testid="edited-summary">{editedSummary(rows)}</span>.
+          </span>
         </div>
 
         <Card aria-label="Actions" className="overflow-hidden">
-          <TableScroll label="Action table, scrolls sideways on small screens">
-            <table className="w-full min-w-[1060px] border-collapse text-sm">
-              <caption className="px-4 py-3.5 text-left text-[13px] text-subtle">
-                12 parcels · approval status is simulated and never shows “approved”
-              </caption>
-              <thead>
-                <tr className="bg-canvas text-left text-body">
-                  <th scope="col" className="px-4 py-2.5 font-semibold">Parcel</th>
-                  <th scope="col" className="px-3 py-2.5 font-semibold">Pathway</th>
-                  <th scope="col" className="px-3 py-2.5 font-semibold">Responsible agency</th>
-                  <th scope="col" className="px-3 py-2.5 font-semibold">Next action</th>
-                  <th scope="col" className="px-3 py-2.5 font-semibold">Status</th>
-                  <th scope="col" className="px-3 py-2.5 font-semibold">Due</th>
-                  <th scope="col" className="px-3 py-2.5 font-semibold">Review trigger</th>
-                  <th scope="col" className="px-4 py-2.5 font-semibold"><span className="sr-only">Edit</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                {first && (
-                  <>
-                    <tr className="border-t border-line-soft bg-teal-wash align-top">
-                      <th scope="row" className="whitespace-nowrap px-4 py-3 text-left">
-                        <div className="flex flex-col gap-1">
-                          <span>{first.id}</span>
-                          <span className="text-[11px] font-bold text-teal-ink">Edited locally</span>
-                        </div>
-                      </th>
-                      <td className={td}>{first.path}</td>
-                      <td className={td}>{first.agency}</td>
-                      <td className={td}>{first.next}</td>
-                      <td className={td}><Pill tone={STATUS_TONE[first.status]}>{first.status}</Pill></td>
-                      <td className={`${td} whitespace-nowrap`}>{first.due}</td>
-                      <td className={td}>{first.trigger}</td>
-                      <td className="px-4 py-3 text-[13px] font-semibold text-teal-ink">Editing</td>
-                    </tr>
-                    <tr className="bg-[#f0f9f7]">
-                      <td colSpan={8} className="px-4 pb-4">
-                        <form
-                          aria-label={`Edit action for ${first.id}`}
-                          className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] items-end gap-x-4 gap-y-3.5 rounded-[10px] border border-teal bg-white p-4"
-                        >
-                          <Field id="a-agency" label="Responsible agency">
-                            <select id="a-agency" defaultValue={first.agency} className={`${inputCls} text-sm`}>
-                              <option>{first.agency}</option>
-                              <option>JKPTG</option>
-                              <option>MOF</option>
-                            </select>
-                          </Field>
-                          <Field id="a-status" label="Approval status (simulated)">
-                            <select id="a-status" defaultValue="In consultation" className={`${inputCls} text-sm`}>
-                              <option>Not started</option>
-                              <option>In consultation</option>
-                              <option>Pending approval</option>
-                              <option>On hold</option>
-                            </select>
-                          </Field>
-                          <Field id="a-due" label="Due date">
-                            <input id="a-due" type="date" defaultValue="2027-01-15" className={`${inputCls} text-sm`} />
-                          </Field>
-                          <Field id="a-next" label="Next action" className="col-span-full">
-                            <input id="a-next" type="text" defaultValue={first.next} className={`${inputCls} text-sm`} />
-                          </Field>
-                          <Field id="a-trig" label="Review trigger" className="col-span-full">
-                            <input id="a-trig" type="text" defaultValue={first.trigger} className={`${inputCls} text-sm`} />
-                          </Field>
-                        </form>
-                      </td>
-                    </tr>
-                  </>
-                )}
-                {rest.map((r) => (
-                  <tr key={r.id} className="border-t border-line-soft align-top">
-                    <th scope="row" className="whitespace-nowrap px-4 py-3 text-left">{r.id}</th>
-                    <td className={td}>{r.path}</td>
-                    <td className={td}>{r.agency}</td>
-                    <td className={td}>{r.next}</td>
-                    <td className={td}><Pill tone={STATUS_TONE[r.status]}>{r.status}</Pill></td>
-                    <td className={`${td} whitespace-nowrap`}>{r.due}</td>
-                    <td className={td}>{r.trigger}</td>
-                    <td className="px-4 py-3" />
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </TableScroll>
+          <ActionTracker rows={rows} />
         </Card>
       </Main>
     </>

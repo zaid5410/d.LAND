@@ -1,35 +1,8 @@
-import type { Tone } from "@/components/ui";
-
 /**
  * Static display data for the clickable mockup. Everything here is synthetic.
  * In the back-end phase these values will be derived from data/parcels.json by
  * the decision engine (see ARCHITECTURE.md) instead of being written by hand.
  */
-
-/* ---------- Actions ---------- */
-
-export type ApprovalStatus = "Not started" | "In consultation" | "Pending approval" | "On hold";
-export const STATUS_TONE: Record<ApprovalStatus, Tone> = {
-  "Not started": "neutral",
-  "In consultation": "info",
-  "Pending approval": "pass",
-  "On hold": "warn",
-};
-
-export const ACTIONS: { id: string; path: string; agency: string; next: string; status: ApprovalStatus; due: string; trigger: string }[] = [
-  { id: "DL-SEL-001", path: "Repurpose", agency: "KPM Development Division", next: "Prepare joint site validation note with JKPTG", status: "In consultation", due: "15 Jan 2027", trigger: "Funding not confirmed by 31 Mar 2027" },
-  { id: "DL-WPK-002", path: "Further review", agency: "KPKT Development Division", next: "Commission occupancy and rights study", status: "On hold", due: "28 Feb 2027", trigger: "Rights study completed" },
-  { id: "DL-KDH-003", path: "Further review", agency: "KPM Development Division", next: "Obtain flood resilience assessment", status: "Not started", due: "31 Jan 2027", trigger: "Flood assessment received" },
-  { id: "DL-JHR-004", path: "Retain", agency: "MINDEF Development Division", next: "Record strategic retention justification", status: "Not started", due: "31 Mar 2027", trigger: "Change in defence requirement" },
-  { id: "DL-PRK-005", path: "Lease / shared use", agency: "KKM Development Division", next: "Draft shared-use terms with JKPTG", status: "In consultation", due: "28 Feb 2027", trigger: "Operator interest confirmed" },
-  { id: "DL-PNG-006", path: "Further review", agency: "MOT Development Division", next: "Request title search from JKPTG", status: "Not started", due: "15 Jan 2027", trigger: "Title status confirmed" },
-  { id: "DL-PHG-007", path: "Further review", agency: "KPKM Development Division", next: "Convene review panel on tied options", status: "Not started", due: "31 Jan 2027", trigger: "Panel view recorded" },
-  { id: "DL-NSN-008", path: "Consider disposal", agency: "KDN Development Division", next: "Request JPPH valuation advice", status: "Pending approval", due: "31 Mar 2027", trigger: "Valuation advice received" },
-  { id: "DL-MLK-009", path: "Retain", agency: "MOF", next: "Confirm continued operational use", status: "Not started", due: "30 Jun 2027", trigger: "Change in office demand" },
-  { id: "DL-SBH-010", path: "Further review", agency: "KPM Development Division", next: "Arrange site validation visit", status: "Not started", due: "15 Feb 2027", trigger: "Utilisation confirmed" },
-  { id: "DL-SWK-011", path: "Repurpose", agency: "KKM Development Division", next: "Prepare clinic concept and cost note", status: "In consultation", due: "31 Mar 2027", trigger: "Funding decision made" },
-  { id: "DL-TRG-012", path: "Further review", agency: "KBS Development Division", next: "Gather missing demand evidence", status: "Not started", due: "28 Feb 2027", trigger: "New evidence changes score" },
-];
 
 /* ---------- Method ---------- */
 

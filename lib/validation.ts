@@ -491,7 +491,8 @@ const ACTION_TEXT_FIELDS = [
   ["reviewTrigger", "Review trigger"],
 ] as const satisfies readonly (readonly [ActionEditField, string])[];
 
-const APPROVAL_STATUS_LABELS: Record<ApprovalStatus, string> = {
+/** Display names for approval statuses (simulated). There is no "approved" (D7). */
+export const APPROVAL_STATUS_LABELS: Readonly<Record<ApprovalStatus, string>> = {
   not_started: "Not started",
   in_consultation: "In consultation",
   pending_approval: "Pending approval",
