@@ -47,32 +47,6 @@ export const PARCELS: ParcelRow[] = [
 export const STATES = [...new Set(PARCELS.map((p) => p.state))].sort();
 export const MINISTRIES = [...new Set(PARCELS.map((p) => p.ministry))].sort();
 
-export const TILES = [
-  { label: "Synthetic parcels", value: "12", note: "All filters cleared" },
-  { label: "Total area", value: "66.5 ha", note: "Sum of 12 parcels" },
-  { label: "Annual holding cost", value: "RM 705,000", note: "9 of 12 recorded · 3 not recorded" },
-  { label: "Ready for review", value: "6", note: "Single eligible top option" },
-  { label: "Further review", value: "6", note: "Blocked, missing, tied or low" },
-  { label: "Gate 1 issues", value: "3", note: "1 restricted · 2 need verification" },
-];
-
-export const PATHWAY_BREAKDOWN = [
-  { label: "Retain", count: 2, color: "bg-navy" },
-  { label: "Repurpose", count: 2, color: "bg-teal" },
-  { label: "Lease / shared use", count: 1, color: "bg-lease" },
-  { label: "Consider disposal", count: 1, color: "bg-idle" },
-  { label: "Further review", count: 6, color: "bg-unknown" },
-];
-
-export const RISK_FLAGS: { kind: string; tone: Tone; id: string; text: string; href: string; link: string }[] = [
-  { kind: "Blocked at Gate 1", tone: "fail", id: "DL-WPK-002", text: "Kuala Lumpur · housing option fails the rights and encroachment check despite scoring 85.", href: "/assessment/DL-WPK-002", link: "View assessment" },
-  { kind: "Verification required", tone: "warn", id: "DL-PNG-006", text: "Pulau Pinang · title status not recorded; ownership check unresolved.", href: "/land", link: "View register" },
-  { kind: "Verification required", tone: "warn", id: "DL-SBH-010", text: "Sabah · observed utilisation unknown; site validation pending.", href: "/land", link: "View register" },
-  { kind: "Missing evidence", tone: "info", id: "DL-KDH-003", text: "Kedah · flood resilience rating unknown for the green space option.", href: "/land", link: "View register" },
-  { kind: "Tied scores", tone: "info", id: "DL-PHG-007", text: "Pahang · repurpose and lease/shared use both score 72; not auto-selected.", href: "/land", link: "View register" },
-  { kind: "Low score", tone: "info", id: "DL-TRG-012", text: "Terengganu · best eligible option scores 46 (low band).", href: "/land", link: "View register" },
-];
-
 export const EVIDENCE_SEL_001 = [
   { id: "E1", title: "Title search extract", source: "JKPTG land record (simulated)", date: "12 Sep 2026" },
   { id: "E2", title: "Local plan zoning extract", source: "Local authority plan (simulated)", date: "1 Jul 2026" },

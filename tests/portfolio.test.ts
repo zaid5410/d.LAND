@@ -155,8 +155,30 @@ describe("summarisePortfolio: risk flags", () => {
     expect(summary.riskFlags.byFlag.no_baseline).toBe(0);
     expect(summary.riskFlags.restrictedParcels).toBe(1);
     expect(summary.riskFlags.verificationRequiredParcels).toBe(1);
+    expect(summary.riskFlags.gate1IssueParcels).toBe(2);
     expect(summary.pathwayBreakdown.further_review).toBe(2);
     expect(summary.readinessCount).toBe(0);
+  });
+});
+
+describe("summarisePortfolio: gate 1 issues", () => {
+  it("counts a parcel that is both restricted and needs verification once", () => {
+    const both = makeParcel({
+      options: [
+        makeOption({ id: "R" }),
+        makeOption({ id: "F", pathway: "repurpose", checks: [makeCheck({ status: "fail" })] }),
+        makeOption({ id: "U", pathway: "lease_shared", checks: [makeCheck({ status: "unknown" })] }),
+      ],
+    });
+    const { riskFlags } = summarisePortfolio([both, makeParcel({ id: "DL-TST-002" })], EMPTY_FILTERS);
+    expect(riskFlags.restrictedParcels).toBe(1);
+    expect(riskFlags.verificationRequiredParcels).toBe(1);
+    expect(riskFlags.gate1IssueParcels).toBe(1);
+  });
+
+  it("matches the fixture: 3 restricted, 3 need verification, 5 parcels in all", () => {
+    const { riskFlags } = summarisePortfolio(parcels, EMPTY_FILTERS);
+    expect(riskFlags).toMatchObject({ restrictedParcels: 3, verificationRequiredParcels: 3, gate1IssueParcels: 5 });
   });
 });
 

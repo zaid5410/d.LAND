@@ -10,7 +10,10 @@ interface Props {
   extra?: React.ReactNode;
 }
 
-/** Mockup filter bar: controls render with the right labels but do not filter yet. */
+/**
+ * Mockup filter bar, used only by /land until ticket 15 moves it to the real
+ * `components/register/filter-bar.tsx`. Its controls do not filter yet.
+ */
 export function FilterBar({ idPrefix, withSearch, values = {}, countText, extra }: Props) {
   const active = (v?: string) => (v ? `${inputCls} border-teal` : inputCls);
   return (

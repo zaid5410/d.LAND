@@ -172,7 +172,8 @@ The repository root is the Next.js application (the brief's `dland/` folder), so
 │  │  └─ actions.ts              # getActionRows(), updateActionRow(), resetActionRows()
 │  ├─ config/scoring.ts          # SCORING_CONFIG (versioned weights, bands)
 │  ├─ decision-engine.ts         # evaluateGate1/2/3, assessOption, recommendParcel
-│  ├─ portfolio.ts               # summarisePortfolio(parcels, filters)
+│  ├─ portfolio.ts               # summarisePortfolio(parcels, filters), summariseRows(rows)
+│  ├─ overview.ts                # Overview data: per-parcel rows, risk-flag text, tile text
 │  ├─ filters.ts                 # Filter types, parse/serialise URL params, applyFilters
 │  ├─ actions.ts                 # Pure: default action rows from Gate 3, merge with saved edits
 │  ├─ format.ts                  # RM, hectares, dates (en-GB), percentages
@@ -529,7 +530,9 @@ Action tracker edits are validated by a second pure function, `validateActionEdi
 - `annualHoldingCost: { totalMyr, knownCount, missingCount }`. The missing count is always shown ("RM x across 9 of 11 parcels; 2 not recorded").
 - `readinessCount`: parcels whose outcome is not `further_review`
 - `pathwayBreakdown: Record<Pathway | 'further_review', number>`, which always sums to `parcelCount` (tested)
-- `riskFlags`: counts by `ReviewFlag`, plus parcels with `restricted` or `verification_required` options
+- `riskFlags`: counts by `ReviewFlag`, plus parcels with `restricted` or `verification_required` options, and `gate1IssueParcels`, the parcels with either (a parcel with both counts once)
+
+The Overview runs the engine on the server and passes one small serialisable row per parcel (`buildOverviewParcels` in `lib/overview.ts`) to the client, which filters the rows and summarises them with `summariseRows`, the same function `summarisePortfolio` uses. Risk-flag sentences are built from each parcel's engine result and the data's own reason strings.
 
 All figures come from the filtered parcel data loaded from the database. None are copied from slides or national statistics.
 
@@ -545,7 +548,7 @@ All figures come from the filtered parcel data loaded from the database. None ar
 - **Shared, not private**: edits are saved centrally and **everyone using the demo sees them**. The page says so, and says that edits are not linked to any person and are not an official record.
 
 ### 10.5 Schematic map
-A dependency-free SVG component (`SchematicMap`) draws a simplified outline of Peninsular Malaysia and Borneo, with parcel markers placed by a linear projection of the illustrative lat/lng. The projection is the pure helper `projectParcels` in `lib/map.ts`: one linear projection for Peninsular Malaysia and one for Sabah and Sarawak, so every point inside the validation bounding box lands inside the drawing. Markers are coloured by utilisation (and have a text label for each, so colour is not the only cue). It has no tiles, no external requests and no boundaries. It always carries the caption "Schematic, illustrative locations — not parcel boundaries." Parcels with `location: null` are listed beside the map as "location not recorded".
+A dependency-free SVG component (`SchematicMap`) draws a simplified outline of Peninsular Malaysia and Borneo, with parcel markers placed by a linear projection of the illustrative lat/lng. The projection is the pure helper `projectParcels` in `lib/map.ts`: one linear projection for Peninsular Malaysia and one for Sabah and Sarawak, so every point inside the validation bounding box lands inside the drawing. Markers are coloured by utilisation (and have a text label for each, so colour is not the only cue). It has no tiles, no external requests and no boundaries. It always carries the caption "Schematic, illustrative locations — not parcel boundaries." Parcels with `location: null` are listed beside the map as "location not recorded". Each marker carries a number, keyed below the map, and markers that would overlap are moved apart (`spreadPoints`) so no number is hidden.
 
 ---
 
