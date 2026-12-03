@@ -16,7 +16,7 @@ This phase contains **the screens only**:
 | `/land` | Land register: search, filters, a selected parcel's evidence, and an in-page empty state when no parcels match (ticket 15) |
 | `/assessment/[id]` | Decision matrix for any of the 12 parcels: Gates 1–3 per option, an option picker and the decision summary, computed by the engine (ticket 16). For example `/assessment/DL-SEL-001` (suggested option) and `/assessment/DL-WPK-002` (options blocked at Gate 1) |
 | `/scenarios/[id]` | Scenario comparison for any of the 12 parcels: every option against the retain baseline, with indicative / modelled costs, funding, risks and non-monetised impacts, and a column toggle (ticket 17). For example `/scenarios/DL-SEL-001` |
-| `/actions` | Action tracker |
+| `/actions` | Action tracker: one row per parcel, edited inline and saved for everyone using the demo, with a conflict check on stale edits and a reset with confirmation (ticket 18) |
 | `/method` | Method and limitations |
 
 Navigation and links work. Filters, option switching, editing and reset are **shown but not functional yet**, and the display values are written by hand in `lib/mock-data.ts`. The next phase adds the typed fixtures, validation, the decision engine and unit tests set out in `ARCHITECTURE.md`, and replaces the hand-written values with computed ones.

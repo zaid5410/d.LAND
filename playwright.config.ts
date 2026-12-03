@@ -24,17 +24,31 @@ export default defineConfig({
   },
   projects: [
     {
-      // Every journey test runs at 1280 px.
+      // Every journey test runs at 1280 px. The action tracker has its own
+      // projects below, because its tests change shared data.
       name: "desktop-1280",
       use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } },
+      testIgnore: ["actions.spec.ts"],
     },
     {
-      // The land register and action tracker also run at 360 px (§12.3).
-      // The smoke test runs here too until tickets 15 and 18 add those
-      // journeys; then remove it from this list.
+      // The land register also runs at 360 px (§12.3).
       name: "mobile-360",
       use: { ...devices["Desktop Chrome"], viewport: { width: 360, height: 800 } },
-      testMatch: ["smoke.spec.ts", "register.spec.ts", "actions.spec.ts"],
+      testMatch: ["register.spec.ts"],
+    },
+    // The action tracker runs at 1280 px and 360 px (§12.3). Its tests save and
+    // reset the shared action rows, so the two widths must not run at the
+    // same time: the 360 px run starts once the 1280 px run has finished.
+    {
+      name: "actions-1280",
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } },
+      testMatch: ["actions.spec.ts"],
+    },
+    {
+      name: "actions-360",
+      use: { ...devices["Desktop Chrome"], viewport: { width: 360, height: 800 } },
+      testMatch: ["actions.spec.ts"],
+      dependencies: ["actions-1280"],
     },
   ],
   webServer: {
