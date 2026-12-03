@@ -50,12 +50,25 @@ export type Target =
  * host name only. Never returns or throws the connection string itself.
  */
 export function classifyTarget(connectionString: string, productionEndpoint: string | null = PRODUCTION_NEON_ENDPOINT): Target {
-  let host: string;
+  let url: URL;
   try {
-    host = new URL(connectionString).hostname.toLowerCase();
+    url = new URL(connectionString);
   } catch {
     throw new GuardError("The connection string is not a valid URL.");
   }
+  // The guard judges the host in the URL, so nothing else may choose where the
+  // driver connects: `pg` honours `?host=` (and libpq-style `hostaddr` and
+  // `service`), and Neon can pick an endpoint from `options=endpoint=…`.
+  for (const [key, value] of url.searchParams) {
+    const name = key.toLowerCase();
+    if (name === "host" || name === "hostaddr" || name === "service" || (name === "options" && /endpoint\s*=/i.test(value))) {
+      throw new GuardError(
+        `the connection string sets "${key}" in its query string, which can change the server it connects to. ` +
+          "Put the host in the URL itself (postgresql://user:password@host/database) and remove that parameter.",
+      );
+    }
+  }
+  const host = url.hostname.toLowerCase();
   if (host !== "neon.tech" && !host.endsWith(".neon.tech")) return { kind: "local" };
 
   // `ep-cool-darkness-123456.ap-southeast-1.aws.neon.tech`, or the pooled

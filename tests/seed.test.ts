@@ -59,6 +59,18 @@ describe("classifyTarget", () => {
     expect(classifyTarget(NEON_PROD.replace("ep-prod", "EP-PROD"), "ep-prod-main-111111").kind).toBe("production");
   });
 
+  it("rejects query parameters that could send the connection to a different server than the one checked", () => {
+    const sneaky = [
+      `${LOCAL}?host=ep-prod-main-111111.ap-southeast-1.aws.neon.tech`,
+      `${LOCAL}?HostAddr=10.0.0.1`,
+      `${LOCAL}?service=prod`,
+      `${LOCAL}?options=endpoint%3Dep-prod-main-111111`,
+    ];
+    for (const url of sneaky) expect(() => classifyTarget(url, "ep-prod-main-111111"), url).toThrow(GuardError);
+    // Harmless parameters are fine.
+    expect(classifyTarget(`${LOCAL}?sslmode=require&application_name=x`, null)).toEqual({ kind: "local" });
+  });
+
   it("lets other Neon branches through once the production endpoint is known", () => {
     expect(classifyTarget(NEON_DEV, "ep-prod-main-111111")).toEqual({ kind: "neon", endpoint: "ep-dev-branch-222222" });
   });
