@@ -48,6 +48,7 @@ describe("layer rules: lib/db/ never imports the engine or view-model", () => {
     'import { applyFilters } from "@/lib/filters";',
     'import { defaultActions } from "../actions";',
     'import { formatRM } from "@/lib/format";',
+    'import { projectParcels } from "../map";',
     'import { recommendParcel } from "../../lib/decision-engine";',
     'import { SCORING_CONFIG } from "../config/scoring";',
   ])("lib/db/parcels.ts rejects %s", async (source) => {

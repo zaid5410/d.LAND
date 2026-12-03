@@ -17,7 +17,7 @@ const dbDriver = {
   message: "lib/ layers 1–3 are pure: database code belongs in lib/db/ (ARCHITECTURE.md §5).",
 };
 const engineOrViewModel = {
-  regex: "^(@/lib/|(\\.\\./)+(lib/)?)(decision-engine|config|portfolio|filters|actions|format)(/.*)?$",
+  regex: "^(@/lib/|(\\.\\./)+(lib/)?)(decision-engine|config|portfolio|filters|actions|format|map)(/.*)?$",
   message:
     "lib/db/ may import types and validation only, never the engine or view-model (ARCHITECTURE.md §5).",
 };
