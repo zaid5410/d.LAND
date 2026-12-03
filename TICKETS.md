@@ -2,10 +2,14 @@
 
 Tickets for building the MVP described in [`ARCHITECTURE.md`](./ARCHITECTURE.md). The screens must match the [mockup canvas](https://claude.ai/artifact/Ew3kZyw6Dgzhw2nDiQ6vP6) (artboard names are given on each screen ticket) and the current clickable mockup in this repository.
 
-**Order.** Tickets are numbered in build order. The architecture's "logic before UI" principle (§2) applies: tickets 1–12 build and test everything below the screens, and tickets 13–20 connect the screens. Each ticket lists what it depends on.
+**Order.** Tickets keep their numbers, but they are built in this order (changed 3 Dec 2026):
+
+**1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 12 → 10 → 11 → 13 → 14 → 15 → 16 → 17 → 18 → 19 → 20**
+
+Ticket 12 (CI) moves up to straight after ticket 9, the first point where all its dependencies (1, 8, 9) are met. Every PR from ticket 10 onwards is then checked automatically before it can merge. The architecture's "logic before UI" principle (§2) still applies: tickets 1–12 build and test everything below the screens, and tickets 13–20 connect the screens. Each ticket lists what it depends on. The table below the review loop is listed by ticket number, not build order.
 
 **Definition of done (every ticket).**
-- Delivered as a pull request into `main`, with a passing CI run (once ticket 12 is merged).
+- Delivered as a pull request into `main`, with a passing CI run (once ticket 12 is merged, which is from ticket 10 onwards).
 - `npm run lint`, `npm run typecheck` and `npm test` pass; new logic has unit tests.
 - No real data, no secrets in Git, no wording that implies approval ("approved", "recommended action", "savings", "live"), per §11.
 - Screen tickets: matches its artboard, works at 360 px and 1280 px, keyboard-operable, and has a Playwright journey test (§12.3). The journey test also checks that the rendered page contains none of the banned words above.
@@ -40,7 +44,7 @@ If the reviewer agent is unavailable, run the same review in a separate Claude C
 | 10 | Server-only data access layer | 8, 9 |
 | 11 | Neon and Vercel environments | 8, 9 |
 | 12 | CI pipeline, Playwright setup and branch protection | 1, 8, 9 |
-| 13 | App shell: banner, error pages, mockup clean-up, security headers | 10 |
+| 13 | App shell: banner, error pages, mockup clean-up, security headers | 10, 12 |
 | 14 | Overview screen, including map positions | 7, 10, 13 |
 | 15 | Land register screen | 7, 10, 13 |
 | 16 | Assessment screen | 6, 10, 13 |
@@ -191,6 +195,7 @@ If the reviewer agent is unavailable, run the same review in a separate Claude C
 - `db/migrations/0001_init.sql`: `parcels`, `evidence`, `options`, `option_checks`, `option_ratings`, `check_evidence`, `rating_evidence`, `action_rows`, `action_history`, with every constraint in §9.2 (enum checks, ranges, both-or-neither lat/lng, `synthetic` must be true, `ON DELETE CASCADE`, composite evidence keys).
 - `scripts/migrate.ts` (`npm run db:migrate`): applies pending files in order, each in a transaction, recorded in `schema_migrations`. Uses `DATABASE_URL_UNPOOLED`.
 - Two database roles (§16): an owner role for migrations, and an app role that can read and write data but not change the schema.
+- **Open question for the owner, settle before building:** `@neondatabase/serverless` connects over HTTP/WebSocket, which the plain Postgres 18 container used in CI (§12.4) does not serve. Decide how scripts and tests connect outside Neon, for example a standard Postgres driver for scripts and tests, or a Neon-compatible proxy in the CI job.
 
 **Acceptance criteria**
 - [ ] Migrations apply to an empty database; running them again changes nothing.
@@ -265,12 +270,13 @@ If the reviewer agent is unavailable, run the same review in a separate Claude C
 **Goal.** Every PR is checked automatically before it can merge.
 
 **Scope**
-- `.github/workflows/ci.yml` on PRs and pushes to `main`, Node from `.nvmrc`, Postgres 18 service container, running the §12.4 command chain.
-- `playwright.config.ts` (Chromium; 1280 px default, 360 px project for the register and action tracker) that builds, starts the app against the seeded CI database, and runs `tests/e2e/`. One smoke test that loads `/` and checks the banner.
-- Branch protection on `main`: CI must pass; changes come through pull requests.
+- `.github/workflows/ci.yml` on PRs and pushes to `main`, Node from `.nvmrc`, Postgres 18 service container, running the §12.4 command chain, plus `npx playwright install --with-deps chromium` before `test:e2e`. CI sets both `DATABASE_URL` and `DATABASE_URL_UNPOOLED` to the Postgres service container (no secrets).
+- `playwright.config.ts` (Chromium; 1280 px default, 360 px project for the register and action tracker) that builds, starts the app against the seeded CI database, and runs `tests/e2e/`. One smoke test that loads `/` and checks that the banner shows the exact text "Synthetic demonstration data — not for official decisions." (already in `app/layout.tsx`). The smoke test runs in both the 1280 px and 360 px projects until tickets 15 and 18 add their journeys.
+- A first integration test, `tests/db/smoke.test.ts`: after `db:migrate`, every §9.2 table exists, and running migrations a second time changes nothing. Ticket 12 is built before ticket 10, so without it `npm run test:db` would find no test files and fail CI. Do not set `passWithNoTests`: an empty `tests/db/` should stay a failure. Ticket 10 adds the full §12.2 integration tests alongside it.
+- Branch protection on `main`: CI must pass; changes come through pull requests. The owner sets this in GitHub (Settings → Rules → Rulesets), because the build session cannot change repository settings. A ruleset that already requires pull requests only needs the CI status check added.
 
 **Acceptance criteria**
-- [ ] A PR that breaks a unit, integration or browser test cannot be merged.
+- [ ] A PR that breaks a unit, integration or browser test cannot be merged. The owner confirms this after adding the CI check to the ruleset, because the build session cannot read or change repository settings. For integration tests this is shown with the smoke test; ticket 10's tests are covered by the same CI step when they land.
 - [ ] CI needs no secrets.
 
 **Architecture:** §12.3, §12.4, D14, D15.
@@ -282,7 +288,7 @@ If the reviewer agent is unavailable, run the same review in a separate Claude C
 **Goal.** Turn the mockup shell into the real app shell.
 
 **Scope**
-- Banner text exactly: "**Synthetic demonstration data — not for official decisions.**" (replaces "Clickable mockup…"); not dismissible; on every page.
+- Banner text exactly: "**Synthetic demonstration data — not for official decisions.**" (replaces "Clickable mockup…"); not dismissible; on every page. Ticket 12's smoke test must still pass; extend it to check that the "Clickable mockup" sentence is gone.
 - `app/error.tsx`: "The demonstration data failed its checks" (or "could not be loaded"), with details only in the server log.
 - `not-found.tsx` used for unknown parcel IDs via `notFound()`.
 - Remove mockup leftovers: `generateStaticParams`/`dynamicParams` from the assessment and scenario pages; the separate `/land/no-results` route (replaced by the in-page empty state in ticket 15); `lib/mock-data.ts` once tickets 14–19 no longer use it; disabled placeholder buttons.
