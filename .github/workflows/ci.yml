@@ -1,0 +1,107 @@
+# CI (ARCHITECTURE.md §12.4, ticket 12): runs on every pull request and every
+# push to main. Branch protection on main requires the "checks" status check
+# (this job).
+#
+# Needs no secrets: Postgres runs as a service container, and the passwords
+# below are throwaway values for that container only. They are not used
+# anywhere else.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: dland-ci-owner
+          POSTGRES_DB: dland
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      # Both point at the service container (owner role), as the ticket asks.
+      # Migrations, seeding and integration tests use DATABASE_URL_UNPOOLED.
+      DATABASE_URL: postgresql://postgres:dland-ci-owner@localhost:5432/dland
+      DATABASE_URL_UNPOOLED: postgresql://postgres:dland-ci-owner@localhost:5432/dland
+      # The steps that run the app log in as dland_web, a member of dland_app,
+      # as in production (ARCHITECTURE.md §13, §16). Set per step below, so the
+      # integration tests keep their own logins.
+      CI_APP_USER: dland_web
+      CI_APP_PASSWORD: dland-ci-web
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+
+      - run: npm run db:migrate
+
+      # The app's login role. 0002_app_role.sql creates dland_app (no login);
+      # each environment creates its own login role in it.
+      - name: Create the app login role (dland_web)
+        run: psql "$DATABASE_URL_UNPOOLED" -v ON_ERROR_STOP=1 -c "CREATE ROLE $CI_APP_USER LOGIN PASSWORD '$CI_APP_PASSWORD' IN ROLE dland_app"
+
+      - run: npm run test:db
+
+      - run: npm run db:seed
+
+      - name: npm run db:check (the app role has the dland_app rights only)
+        run: npm run db:check
+        env:
+          DATABASE_APP_USER: ${{ env.CI_APP_USER }}
+          DATABASE_APP_PASSWORD: ${{ env.CI_APP_PASSWORD }}
+
+      - run: npm run build
+        env:
+          DATABASE_APP_USER: ${{ env.CI_APP_USER }}
+          DATABASE_APP_PASSWORD: ${{ env.CI_APP_PASSWORD }}
+
+      # Same check as the Vercel build command (vercel.json).
+      - run: npm run check:bundle
+        env:
+          DATABASE_APP_USER: ${{ env.CI_APP_USER }}
+          DATABASE_APP_PASSWORD: ${{ env.CI_APP_PASSWORD }}
+
+      - run: npx playwright install --with-deps chromium
+
+      - run: npm run test:e2e
+        env:
+          DATABASE_APP_USER: ${{ env.CI_APP_USER }}
+          DATABASE_APP_PASSWORD: ${{ env.CI_APP_PASSWORD }}
+
+      - name: Upload the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7

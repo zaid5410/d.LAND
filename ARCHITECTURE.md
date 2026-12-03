@@ -621,8 +621,11 @@ Every test also checks that the synthetic-data banner is visible. Tests run in C
 ```bash
 npm ci && npm run lint && npm run typecheck && npm test \
   && npm run db:migrate && npm run test:db \
-  && npm run db:seed && npm run build && npm run test:e2e
+  && npm run db:seed && npm run db:check && npm run build && npm run check:bundle \
+  && npx playwright install --with-deps chromium && npm run test:e2e
 ```
+
+Migrations, seeding and integration tests use the owner role (`DATABASE_URL_UNPOOLED`). After migrating, CI creates a `dland_web` login role in `dland_app`, and `db:check`, the build, `check:bundle` and the browser tests run the app as that role through `DATABASE_APP_USER` and `DATABASE_APP_PASSWORD`, as on Vercel (§13, §16). So a query that needs more than the `dland_app` rights fails in CI, not in production. `check:bundle` is the same check as the Vercel build command. The passwords in the workflow are throwaway values for the service container. *(Added in ticket 12, 3 Dec 2026.)*
 
 Branch protection on `main` requires CI to pass. Changes go through feature branches and pull requests. Every pull request is also reviewed by a different model from the builder (Sonnet, via the `ticket-reviewer` agent) and merges only with a Clean verdict; the loop is in `TICKETS.md`.
 
