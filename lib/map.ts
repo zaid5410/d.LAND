@@ -79,3 +79,32 @@ export function projectParcels<T extends Pick<Parcel, "location">>(parcels: read
   }
   return { placed, unplaced };
 }
+
+/** Closest two marker centres may be, in SVG units (markers have radius 9). */
+export const MARKER_SPACING = 19;
+
+/**
+ * Moves markers apart so none hides another's number. Markers are taken in
+ * order; each one that is closer than `spacing` to an earlier one is pushed
+ * directly away from it (straight right when they coincide) until it is clear,
+ * and kept inside the drawing. Deterministic and pure: the same input always
+ * gives the same positions. Positions stay schematic either way.
+ */
+export function spreadPoints(points: readonly MapPoint[], spacing: number = MARKER_SPACING): MapPoint[] {
+  const out: MapPoint[] = [];
+  for (const original of points) {
+    let { x, y } = original;
+    for (let attempt = 0; attempt < 20; attempt++) {
+      const clash = out.find((p) => Math.hypot(p.x - x, p.y - y) < spacing - 0.05);
+      if (!clash) break;
+      const dx = x - clash.x;
+      const dy = y - clash.y;
+      const distance = Math.hypot(dx, dy);
+      const [ux, uy] = distance === 0 ? [1, 0] : [dx / distance, dy / distance];
+      x = round1(clamp(clash.x + ux * spacing, 0, MAP_VIEWBOX.width));
+      y = round1(clamp(clash.y + uy * spacing, 0, MAP_VIEWBOX.height));
+    }
+    out.push({ ...original, x, y });
+  }
+  return out;
+}

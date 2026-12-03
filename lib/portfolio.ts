@@ -1,7 +1,14 @@
 import { SCORING_CONFIG, type ScoringConfig } from "./config/scoring";
 import { recommendParcel } from "./decision-engine";
 import { applyFilters, type ParcelFilters } from "./filters";
-import { PATHWAYS, type Outcome, type Parcel, type ParcelRecommendation, type ReviewFlag } from "./types";
+import {
+  PATHWAYS,
+  type Gate1Status,
+  type Outcome,
+  type Parcel,
+  type ParcelRecommendation,
+  type ReviewFlag,
+} from "./types";
 
 // Portfolio aggregation for the Overview screen (ARCHITECTURE.md §10.3).
 //
@@ -42,6 +49,11 @@ export interface PortfolioSummary {
     restrictedParcels: number;
     /** Parcels with at least one option that needs verification at Gate 1. */
     verificationRequiredParcels: number;
+    /**
+     * Parcels with at least one option restricted or needing verification.
+     * Not the sum of the two counts above: a parcel can be in both.
+     */
+    gate1IssueParcels: number;
   };
 }
 
@@ -55,6 +67,65 @@ function roundArea(value: number): number {
 }
 
 /**
+ * What the summary needs to know about one parcel: its own figures and the
+ * engine's result for it. The Overview screen computes these on the server
+ * and summarises them on the client as filters change.
+ */
+export interface PortfolioRow {
+  areaHa: number;
+  annualHoldingCostMyr: number | null;
+  outcome: Outcome;
+  flags: readonly ReviewFlag[];
+  /** The Gate 1 status of each of the parcel's options. */
+  gate1Statuses: readonly Gate1Status[];
+}
+
+/** One parcel's summary row, from the parcel and its recommendation. */
+export function toPortfolioRow(parcel: Parcel, recommendation: ParcelRecommendation): PortfolioRow {
+  return {
+    areaHa: parcel.areaHa,
+    annualHoldingCostMyr: parcel.annualHoldingCostMyr,
+    outcome: recommendation.outcome,
+    flags: recommendation.flags,
+    gate1Statuses: recommendation.assessments.map((a) => a.gate1.status),
+  };
+}
+
+/** Summarises rows that are already filtered. Pure; the input is not changed. */
+export function summariseRows(rows: readonly PortfolioRow[]): PortfolioSummary {
+  const known = rows.filter((r) => r.annualHoldingCostMyr !== null);
+  const pathwayBreakdown = zeroCounts(OUTCOMES);
+  const byFlag = zeroCounts(REVIEW_FLAGS);
+  let restrictedParcels = 0;
+  let verificationRequiredParcels = 0;
+  let gate1IssueParcels = 0;
+
+  for (const row of rows) {
+    pathwayBreakdown[row.outcome] += 1;
+    for (const flag of new Set(row.flags)) byFlag[flag] += 1;
+    const statuses = new Set(row.gate1Statuses);
+    const restricted = statuses.has("restricted");
+    const verification = statuses.has("verification_required");
+    if (restricted) restrictedParcels += 1;
+    if (verification) verificationRequiredParcels += 1;
+    if (restricted || verification) gate1IssueParcels += 1;
+  }
+
+  return {
+    parcelCount: rows.length,
+    totalAreaHa: roundArea(rows.reduce((sum, r) => sum + r.areaHa, 0)),
+    annualHoldingCost: {
+      totalMyr: known.length === 0 ? null : known.reduce((sum, r) => sum + r.annualHoldingCostMyr!, 0),
+      knownCount: known.length,
+      missingCount: rows.length - known.length,
+    },
+    readinessCount: rows.filter((r) => r.outcome !== "further_review").length,
+    pathwayBreakdown,
+    riskFlags: { byFlag, restrictedParcels, verificationRequiredParcels, gate1IssueParcels },
+  };
+}
+
+/**
  * Summarises the parcels that match `filters`. Pure: recommendations are
  * computed here with `config`, and the input is not changed.
  */
@@ -63,33 +134,5 @@ export function summarisePortfolio(
   filters: ParcelFilters,
   config: ScoringConfig = SCORING_CONFIG,
 ): PortfolioSummary {
-  const selected = applyFilters(parcels, filters);
-  const recommendations: ParcelRecommendation[] = selected.map((p) => recommendParcel(p, config));
-
-  const known = selected.filter((p) => p.annualHoldingCostMyr !== null);
-  const pathwayBreakdown = zeroCounts(OUTCOMES);
-  const byFlag = zeroCounts(REVIEW_FLAGS);
-  let restrictedParcels = 0;
-  let verificationRequiredParcels = 0;
-
-  for (const rec of recommendations) {
-    pathwayBreakdown[rec.outcome] += 1;
-    for (const flag of new Set(rec.flags)) byFlag[flag] += 1;
-    const statuses = new Set(rec.assessments.map((a) => a.gate1.status));
-    if (statuses.has("restricted")) restrictedParcels += 1;
-    if (statuses.has("verification_required")) verificationRequiredParcels += 1;
-  }
-
-  return {
-    parcelCount: selected.length,
-    totalAreaHa: roundArea(selected.reduce((sum, p) => sum + p.areaHa, 0)),
-    annualHoldingCost: {
-      totalMyr: known.length === 0 ? null : known.reduce((sum, p) => sum + p.annualHoldingCostMyr!, 0),
-      knownCount: known.length,
-      missingCount: selected.length - known.length,
-    },
-    readinessCount: recommendations.filter((r) => r.outcome !== "further_review").length,
-    pathwayBreakdown,
-    riskFlags: { byFlag, restrictedParcels, verificationRequiredParcels },
-  };
+  return summariseRows(applyFilters(parcels, filters).map((p) => toPortfolioRow(p, recommendParcel(p, config))));
 }

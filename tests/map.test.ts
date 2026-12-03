@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import parcelsJson from "@/data/parcels.json";
-import { MAP_VIEWBOX, projectLocation, projectParcels } from "@/lib/map";
+import { MAP_VIEWBOX, MARKER_SPACING, projectLocation, projectParcels, spreadPoints, type MapPoint } from "@/lib/map";
 import { MALAYSIA_BOUNDS, validateParcels } from "@/lib/validation";
 import type { Parcel } from "@/lib/types";
 
@@ -77,5 +77,36 @@ describe("projectParcels", () => {
     const before = structuredClone(parcels);
     projectParcels(parcels);
     expect(parcels).toEqual(before);
+  });
+});
+
+describe("spreadPoints (ticket 14)", () => {
+  const at = (x: number, y: number): MapPoint => ({ x, y, region: "peninsular" });
+
+  it("leaves markers that are already apart where they are", () => {
+    const points = [at(10, 10), at(100, 100)];
+    expect(spreadPoints(points)).toEqual(points);
+  });
+
+  it("pushes an overlapping marker away from the earlier one", () => {
+    const [a, b] = spreadPoints([at(100, 100), at(105, 100)]);
+    expect(a).toEqual(at(100, 100));
+    expect(b).toEqual(at(100 + MARKER_SPACING, 100));
+  });
+
+  it("separates markers at the same position", () => {
+    const [a, b] = spreadPoints([at(50, 50), at(50, 50)]);
+    expect(Math.hypot(a!.x - b!.x, a!.y - b!.y)).toBeGreaterThanOrEqual(MARKER_SPACING - 0.1);
+  });
+
+  it("keeps every marker clear of the others and inside the drawing for the fixture", () => {
+    const placed = spreadPoints(projectParcels(parcels).placed.map((p) => p.point));
+    for (const [i, p] of placed.entries()) {
+      expect(p.x).toBeGreaterThanOrEqual(0);
+      expect(p.x).toBeLessThanOrEqual(MAP_VIEWBOX.width);
+      expect(p.y).toBeGreaterThanOrEqual(0);
+      expect(p.y).toBeLessThanOrEqual(MAP_VIEWBOX.height);
+      for (const q of placed.slice(0, i)) expect(Math.hypot(p.x - q.x, p.y - q.y)).toBeGreaterThanOrEqual(MARKER_SPACING - 0.1);
+    }
   });
 });
