@@ -427,7 +427,15 @@ function summary(parcel: Parcel, r: ParcelRecommendation, options: readonly Opti
 
 /** Everything the assessment screen shows for one parcel. Runs the engine once. Pure. */
 export function buildAssessmentView(parcel: Parcel, config: ScoringConfig = SCORING_CONFIG): AssessmentView {
-  const r = recommendParcel(parcel, config);
+  return assessmentViewFrom(parcel, recommendParcel(parcel, config), config);
+}
+
+/**
+ * The assessment view built from a recommendation already computed for this
+ * parcel with this configuration, so a screen that also needs the engine's
+ * raw result (the scenarios screen) runs the engine only once. Pure.
+ */
+export function assessmentViewFrom(parcel: Parcel, r: ParcelRecommendation, config: ScoringConfig = SCORING_CONFIG): AssessmentView {
   const baselineId = parcel.options.find((o) => o.pathway === "retain")?.id ?? null;
 
   const options: OptionView[] = parcel.options.map((option) => {

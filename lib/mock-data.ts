@@ -6,21 +6,6 @@ import type { Tone } from "@/components/ui";
  * the decision engine (see ARCHITECTURE.md) instead of being written by hand.
  */
 
-/* ---------- Scenarios ---------- */
-
-export const SCENARIO_ROWS = [
-  { m: "Gate 1", a: "Eligible", b: "Eligible", c: "Eligible", d: "Restricted: title condition" },
-  { m: "Gate 2 score", a: "49 · low", b: "79 · high", c: "61 · moderate", d: "Not assessed" },
-  { m: "Change vs baseline", a: "—", b: "+30 points", c: "+12 points", d: "—" },
-  { m: "One-off cost (indicative)", a: "RM 0", b: "RM 3.8 million", c: "RM 0.4 million", d: "Not assessed" },
-  { m: "Annual net cost (modelled)", a: "RM 86,000 holding cost", b: "RM 120,000 running cost", c: "−RM 95,000 (net lease income)", d: "Not assessed" },
-  { m: "Funding status", a: "Not required", b: "Unconfirmed", c: "Identified (lessee fit-out)", d: "—" },
-  { m: "Opportunity cost", a: "Idle land with no public service", b: "Capital not available for other KPM projects", c: "Site committed for 15 years", d: "—" },
-  { m: "Key risks", a: "Building decay; trespass", b: "Funding gap; operating cost overrun", c: "Operator default; limited public access", d: "Breach of title condition" },
-  { m: "Non-monetised impacts", a: "None added", b: "Community cohesion; youth programmes; inclusion", c: "Education access; shared evening use", d: "Permanent loss of public land" },
-  { m: "Future flexibility", a: "High", b: "Medium: fit-out is reversible", c: "Low: 15-year lease", d: "None: irreversible" },
-];
-
 /* ---------- Actions ---------- */
 
 export type ApprovalStatus = "Not started" | "In consultation" | "Pending approval" | "On hold";
