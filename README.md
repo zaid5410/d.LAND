@@ -39,8 +39,22 @@ Then open http://localhost:3000.
 ```bash
 npm run lint
 npm run typecheck
+npm test             # unit tests, no database
 npm run build
 ```
+
+Integration and browser tests need a disposable Postgres (never Neon). Point `DATABASE_URL` and `DATABASE_URL_UNPOOLED` at it, for example `postgresql://postgres:postgres@localhost:5432/dland`, then:
+
+```bash
+npm run db:migrate && npm run test:db   # integration tests (tests/db/)
+npm run db:seed && npm run test:e2e     # Playwright browser tests (tests/e2e/); builds and starts the app on port 3100
+```
+
+Run `npx playwright install chromium` once before the first `test:e2e`.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every pull request and on pushes to `main`: lint, typecheck, unit tests, migrate, integration tests, seed, build and browser tests, against a fresh Postgres 18 service container. It needs no secrets. Branch protection on `main` (set by the owner in Settings → Rules → Rulesets) requires this check to pass before a pull request can merge.
 
 ## Database scripts
 
