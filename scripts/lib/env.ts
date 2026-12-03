@@ -1,8 +1,8 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 
-// Environment helpers for the database scripts (db:migrate, and later db:seed
-// and db:reset). Connection strings are secrets (ARCHITECTURE.md §16): these
+// Environment helpers for the database scripts (db:migrate, db:seed and
+// db:reset). Connection strings are secrets (ARCHITECTURE.md §16): these
 // helpers never print them.
 
 /**

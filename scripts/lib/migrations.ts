@@ -16,11 +16,12 @@ export const MIGRATIONS_DIR = path.join(process.cwd(), "db", "migrations");
 const FILE_PATTERN = /^(\d{4})_([a-z0-9]+(?:_[a-z0-9]+)*)\.sql$/;
 
 /**
- * Session-level advisory lock, so two runs against the same database (for
- * example two deployments building at once) apply migrations one at a time.
+ * Advisory lock, so two runs against the same database (for example two
+ * deployments building at once) apply migrations one at a time. db:seed and
+ * db:reset take the same lock, so they never overlap a migration.
  * Any fixed number works; this one spells "dLAND" in ASCII.
  */
-const LOCK_KEY = 0x644c414e44;
+export const LOCK_KEY = 0x644c414e44;
 
 export interface Migration {
   /** Four digits, for example `0001`. */

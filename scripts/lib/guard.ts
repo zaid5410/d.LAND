@@ -1,0 +1,110 @@
+// Production guard for db:seed and db:reset (ARCHITECTURE.md §9.3).
+//
+// Both scripts replace data, so they refuse to run against the production
+// database (the Neon `main` branch) unless `--allow-production` is passed.
+//
+// A Neon connection string names the branch's compute endpoint
+// (`ep-…`), not the branch, so production is recognised by its endpoint ID.
+// The guard fails closed: until PRODUCTION_NEON_ENDPOINT is filled in
+// (ticket 11), EVERY Neon database is treated as production. Databases that
+// are not on Neon (a local or CI Postgres) are never production.
+
+/**
+ * The compute endpoint ID of the Neon `main` branch, for example
+ * `ep-cool-darkness-123456`. Not a secret: it is part of the host name and
+ * gives no access without a password. Set in ticket 11, once the Neon project
+ * exists. While it is `null`, every Neon database counts as production.
+ */
+export const PRODUCTION_NEON_ENDPOINT: string | null = null;
+
+export const ALLOW_PRODUCTION_FLAG = "--allow-production";
+
+export class GuardError extends Error {
+  override name = "GuardError";
+}
+
+export interface ScriptOptions {
+  allowProduction: boolean;
+}
+
+/** Parses the command-line arguments of db:seed and db:reset. Unknown arguments are rejected. */
+export function parseScriptArgs(args: readonly string[], script: string): ScriptOptions {
+  let allowProduction = false;
+  for (const arg of args) {
+    if (arg === ALLOW_PRODUCTION_FLAG) allowProduction = true;
+    else throw new GuardError(`unknown argument "${arg}". The only option for ${script} is ${ALLOW_PRODUCTION_FLAG}.`);
+  }
+  return { allowProduction };
+}
+
+export type Target =
+  /** Not a Neon host: a local or CI Postgres. */
+  | { kind: "local" }
+  /** A Neon branch that is known not to be production. */
+  | { kind: "neon"; endpoint: string }
+  /** The production branch, or a Neon branch that cannot be told apart from it. */
+  | { kind: "production"; endpoint: string; reason: string };
+
+/**
+ * Works out what kind of database a connection string points at, from its
+ * host name only. Never returns or throws the connection string itself.
+ */
+export function classifyTarget(connectionString: string, productionEndpoint: string | null = PRODUCTION_NEON_ENDPOINT): Target {
+  let host: string;
+  try {
+    host = new URL(connectionString).hostname.toLowerCase();
+  } catch {
+    throw new GuardError("The connection string is not a valid URL.");
+  }
+  if (host !== "neon.tech" && !host.endsWith(".neon.tech")) return { kind: "local" };
+
+  // `ep-cool-darkness-123456.ap-southeast-1.aws.neon.tech`, or the pooled
+  // `ep-cool-darkness-123456-pooler.…`: the endpoint is the first label.
+  const endpoint = (host.split(".")[0] ?? "").replace(/-pooler$/, "");
+  if (productionEndpoint === null) {
+    return {
+      kind: "production",
+      endpoint,
+      reason:
+        "every Neon database counts as production until PRODUCTION_NEON_ENDPOINT in scripts/lib/guard.ts is set in ticket 11",
+    };
+  }
+  if (endpoint === productionEndpoint.toLowerCase()) {
+    return { kind: "production", endpoint, reason: "this is the Neon main (production) branch" };
+  }
+  return { kind: "neon", endpoint };
+}
+
+/**
+ * Throws unless the script may run against `connectionString`. Production
+ * needs `--allow-production`. Returns the target so the script can say what it
+ * is about to change.
+ */
+export function assertMayModify(
+  connectionString: string,
+  options: ScriptOptions,
+  script: string,
+  productionEndpoint: string | null = PRODUCTION_NEON_ENDPOINT,
+): Target {
+  const target = classifyTarget(connectionString, productionEndpoint);
+  if (target.kind === "production" && !options.allowProduction) {
+    throw new GuardError(
+      `DATABASE_URL_UNPOOLED points at production: ${target.reason}. ` +
+        `Nothing was changed. To run it against production deliberately, pass ${ALLOW_PRODUCTION_FLAG}: ` +
+        `npm run ${script} -- ${ALLOW_PRODUCTION_FLAG}`,
+    );
+  }
+  return target;
+}
+
+/** One line describing the target, without the host or any credentials. */
+export function describeTarget(target: Target): string {
+  switch (target.kind) {
+    case "local":
+      return "a non-Neon Postgres (local or CI)";
+    case "neon":
+      return `Neon endpoint ${target.endpoint}`;
+    case "production":
+      return `PRODUCTION, Neon endpoint ${target.endpoint} (${ALLOW_PRODUCTION_FLAG} was passed)`;
+  }
+}
