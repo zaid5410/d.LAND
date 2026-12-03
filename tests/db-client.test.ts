@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appDatabaseUrl, DatabaseConfigError } from "../lib/db/client";
+import { appDatabaseUrl, DatabaseConfigError, isLookupId, MAX_ID_LENGTH } from "../lib/db/client";
 
 // Ticket 10: reading DATABASE_URL for the app's pool (lib/db/client.ts). No
 // database is needed: these only check the configuration errors, and that
@@ -29,5 +29,21 @@ describe("appDatabaseUrl", () => {
     expect(error).toBeInstanceOf(DatabaseConfigError);
     expect((error as Error).message).toMatch(message);
     expect((error as Error).message).not.toContain(SECRET);
+  });
+});
+
+describe("isLookupId", () => {
+  it("accepts an ID that could be stored", () => {
+    expect(isLookupId("DL-SEL-001")).toBe(true);
+    expect(isLookupId("x".repeat(MAX_ID_LENGTH))).toBe(true);
+  });
+
+  it.each([
+    ["not a string", 42],
+    ["empty", ""],
+    ["too long", "x".repeat(MAX_ID_LENGTH + 1)],
+    ["containing NUL", "DL-SEL-001\u0000"],
+  ])("rejects an ID that is %s", (_name, value) => {
+    expect(isLookupId(value)).toBe(false);
   });
 });

@@ -1,7 +1,7 @@
 import "server-only";
 import type { ActionRow } from "../types";
 import { validateActionEdit, type ActionEdit, type ActionEditErrors } from "../validation";
-import { query, withTransaction, type Queryable } from "./client";
+import { isLookupId, query, withTransaction, type Queryable } from "./client";
 
 // Saved action tracker edits (ARCHITECTURE.md §9.2, §10.4).
 //
@@ -89,7 +89,7 @@ function isForeignKeyViolation(error: unknown): boolean {
 async function saveEdit(input: unknown): Promise<UpdateActionResult> {
   return withTransaction(async (client) => {
     const parcelId = typeof input === "object" && input !== null ? (input as { parcelId?: unknown }).parcelId : undefined;
-    const known = typeof parcelId === "string" ? await parcelExists(client, parcelId) : false;
+    const known = isLookupId(parcelId) ? await parcelExists(client, parcelId) : false;
     const result = validateActionEdit(input, known ? [parcelId as string] : []);
     if (!result.ok) return { ok: false, reason: "invalid", errors: result.errors };
 

@@ -119,5 +119,8 @@ describe("getParcel", () => {
   it("treats the ID as data, never as SQL", async () => {
     expect(await getParcel("DL-SEL-001' OR '1'='1")).toBeNull();
     expect(await getParcel("")).toBeNull();
+    // Postgres rejects NUL in text parameters; such an ID cannot exist, so it is not queried.
+    expect(await getParcel("DL-SEL-001\u0000")).toBeNull();
+    expect(await getParcel("DL-SEL-001".repeat(100))).toBeNull();
   });
 });

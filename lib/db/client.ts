@@ -50,11 +50,25 @@ export function getPool(): Pool {
     // An idle client can lose its connection (for example when Neon suspends
     // the compute). Without a listener that error would crash the process.
     pool.on("error", (error) => {
-      console.error(`d.LAND database pool: an idle connection failed: ${error.message}`);
+      // The SQLSTATE code and the driver's message only: never the connection string.
+      const code = (error as { code?: unknown }).code;
+      console.error(`d.LAND database pool: an idle connection failed${typeof code === "string" ? ` (${code})` : ""}: ${error.message}`);
     });
     holder.__dlandPool = pool;
   }
   return holder.__dlandPool;
+}
+
+/** The longest ID worth looking up. Real parcel IDs are about 10 characters. */
+export const MAX_ID_LENGTH = 64;
+
+/**
+ * Whether `value` could be a stored ID, so it is worth a query. Anything else
+ * (not a string, empty, very long, or containing a NUL character, which
+ * Postgres rejects in text parameters) cannot match a row.
+ */
+export function isLookupId(value: unknown): value is string {
+  return typeof value === "string" && value.length > 0 && value.length <= MAX_ID_LENGTH && !value.includes("\u0000");
 }
 
 /** Closes the pool. The next query opens a new one. For tests and shutdown. */

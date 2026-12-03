@@ -1,7 +1,7 @@
 import "server-only";
 import { DIMENSIONS, type Check, type Dimension, type Evidence, type LandOption, type Parcel, type Rating } from "../types";
 import { validateParcels, type ValidationIssue } from "../validation";
-import { withTransaction, type Queryable } from "./client";
+import { isLookupId, withTransaction, type Queryable } from "./client";
 
 // Loading parcels (ARCHITECTURE.md §9.5).
 //
@@ -32,7 +32,7 @@ export async function getParcels(): Promise<readonly Parcel[]> {
 
 /** One parcel, or `null` if there is no parcel with this ID. */
 export async function getParcel(id: string): Promise<Parcel | null> {
-  if (typeof id !== "string") return null;
+  if (!isLookupId(id)) return null;
   const parcels = await withTransaction((client) => loadParcels(client, id), READ_SNAPSHOT);
   if (parcels.length === 0) return null;
   return deepFreeze(checked(parcels))[0] ?? null;

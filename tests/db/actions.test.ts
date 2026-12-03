@@ -108,6 +108,9 @@ describe("updateActionRow: invalid edits", () => {
     ["an unknown parcel", { parcelId: "DL-XXX-999" }, "parcelId"],
     ["a negative version", { version: -1 }, "version"],
     ["an extra field", { score: 99 }, "form"],
+    ["a NUL character in a text field", { nextAction: "Confirm\u0000 use" }, "nextAction"],
+    ["a NUL character in the parcel ID", { parcelId: "DL-SEL-001\u0000" }, "parcelId"],
+    ["a very long parcel ID", { parcelId: "DL-SEL-001".repeat(100) }, "parcelId"],
   ])("rejects %s with a field error and writes nothing", async (_name, overrides, field) => {
     const result = await updateActionRow({ ...edit(), ...overrides });
 
