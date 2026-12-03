@@ -8,6 +8,7 @@ import {
   checkDraft,
   draftFrom,
   dueLabel,
+  SAVE_FAILED,
   statusLabel,
   type ActionDraft,
   type TrackerRow,
@@ -33,7 +34,6 @@ const STATUS_TONE: Readonly<Record<ApprovalStatus, Tone>> = {
 function notSaved(errors: ActionEditErrors): string {
   return `Not saved. ${errors.parcelId ?? errors.version ?? errors.form ?? "Fix the fields marked below."}`;
 }
-const SAVE_FAILED = "The edit could not be saved. Check your connection and try again.";
 
 type DraftField = keyof ActionDraft;
 const FIELD_ORDER: readonly DraftField[] = ["responsibleAgency", "approvalStatus", "dueDate", "nextAction", "reviewTrigger"];

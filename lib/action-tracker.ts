@@ -11,6 +11,11 @@ import { APPROVAL_STATUS_LABELS, validateActionEdit, type ActionEdit, type Actio
 
 export { APPROVAL_STATUS_LABELS };
 
+// Shown when a save or reset fails before it reaches the database, or in it.
+// Shared by the Server Actions and the client fallbacks.
+export const SAVE_FAILED = "The edit could not be saved. Check your connection and try again.";
+export const RESET_FAILED = "The actions could not be reset. Check your connection and try again.";
+
 /** One row of the action table, ready to show. */
 export interface TrackerRow {
   /** The row as stored or as computed by default; edits are sent from this. */

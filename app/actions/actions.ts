@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { RESET_FAILED, SAVE_FAILED } from "@/lib/action-tracker";
 import { resetActionRows, updateActionRow, type UpdateActionResult } from "@/lib/db/actions";
 
 // Server Actions for the action tracker (ticket 18; ARCHITECTURE.md §10.4).
@@ -15,9 +16,6 @@ export type SaveActionResult =
   | { ok: false; reason: "error"; errors: { form: string } };
 
 export type ResetActionsResult = { ok: true } | { ok: false; message: string };
-
-const SAVE_FAILED = "The edit could not be saved. Check your connection and try again.";
-const RESET_FAILED = "The actions could not be reset. Check your connection and try again.";
 
 /** Saves one edit, then refreshes the page so it shows the stored rows. */
 export async function updateAction(input: unknown): Promise<SaveActionResult> {

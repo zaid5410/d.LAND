@@ -2,12 +2,12 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { resetActions, type ResetActionsResult } from "@/app/actions/actions";
+import { RESET_FAILED } from "@/lib/action-tracker";
 
 // "Reset demo data" with a confirmation step (ticket 18; ARCHITECTURE.md §10.4).
 // A reset deletes every saved edit for everyone using the demo, so the first
 // click only asks; nothing changes until the reset is confirmed.
 
-const RESET_FAILED = "The actions could not be reset. Check your connection and try again.";
 
 export function ResetButton() {
   const [confirming, setConfirming] = useState(false);
