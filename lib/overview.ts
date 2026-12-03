@@ -76,7 +76,7 @@ function joinWithAnd(items: readonly string[]): string {
 }
 
 /** Pathway label, with the option ID added when two options share a pathway. */
-function optionLabel(options: readonly LandOption[], optionId: string): string {
+export function optionLabel(options: readonly LandOption[], optionId: string): string {
   const option = options.find((o) => o.id === optionId);
   if (!option) return optionId;
   const shared = options.filter((o) => o.pathway === option.pathway).length > 1;
