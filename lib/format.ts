@@ -38,6 +38,13 @@ export function formatHectares(value: number | null | undefined): string {
   return `${negative ? "-" : ""}${ONE_DECIMAL.format(abs)} ha`;
 }
 
+/** Hectares to one decimal place without the unit, for a column headed "(ha)": `12.5`, `1,234.5`. */
+export function formatHectaresNumber(value: number | null | undefined): string {
+  if (isMissing(value)) return NOT_RECORDED;
+  const { negative, abs } = signed(value, 1);
+  return `${negative ? "-" : ""}${ONE_DECIMAL.format(abs)}`;
+}
+
 /**
  * A value already expressed as a percentage (25 → `25%`), rounded to
  * `fractionDigits` places (default 0).

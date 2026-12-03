@@ -6,55 +6,6 @@ import type { Tone } from "@/components/ui";
  * the decision engine (see ARCHITECTURE.md) instead of being written by hand.
  */
 
-export type Utilisation = "Idle" | "Underutilised" | "Utilised" | "Unknown";
-
-export const UTILISATION_TONE: Record<Utilisation, Tone> = {
-  Idle: "idle",
-  Underutilised: "pass",
-  Utilised: "navySoft",
-  Unknown: "neutral",
-};
-
-export interface ParcelRow {
-  id: string;
-  n: number;
-  state: string;
-  district: string;
-  ministry: string;
-  areaHa: string;
-  utilisation: Utilisation;
-  pathway: string;
-  flag: string;
-  href?: string;
-  map: { x: number; y: number };
-}
-
-export const PARCELS: ParcelRow[] = [
-  { n: 1, id: "DL-SEL-001", state: "Selangor", district: "Petaling", ministry: "KPM", areaHa: "4.2", utilisation: "Idle", pathway: "Repurpose", flag: "", href: "/land", map: { x: 79, y: 194 } },
-  { n: 2, id: "DL-WPK-002", state: "W.P. Kuala Lumpur", district: "Kepong", ministry: "KPKT", areaHa: "2.8", utilisation: "Underutilised", pathway: "Further review", flag: "Blocked at Gate 1", href: "/assessment/DL-WPK-002", map: { x: 92, y: 182 } },
-  { n: 3, id: "DL-KDH-003", state: "Kedah", district: "Kuala Muda", ministry: "KPM", areaHa: "3.1", utilisation: "Idle", pathway: "Further review", flag: "Missing evidence", map: { x: 48, y: 85 } },
-  { n: 4, id: "DL-JHR-004", state: "Johor", district: "Kluang", ministry: "MINDEF", areaHa: "12.6", utilisation: "Utilised", pathway: "Retain", flag: "Strategic retention", map: { x: 126, y: 239 } },
-  { n: 5, id: "DL-PRK-005", state: "Perak", district: "Kinta", ministry: "KKM", areaHa: "1.9", utilisation: "Underutilised", pathway: "Lease / shared use", flag: "", map: { x: 65, y: 131 } },
-  { n: 6, id: "DL-PNG-006", state: "Pulau Pinang", district: "Seberang Perai Tengah", ministry: "MOT", areaHa: "5.4", utilisation: "Idle", pathway: "Further review", flag: "Title not recorded", map: { x: 54, y: 104 } },
-  { n: 7, id: "DL-PHG-007", state: "Pahang", district: "Kuantan", ministry: "KPKM", areaHa: "22.0", utilisation: "Underutilised", pathway: "Further review", flag: "Tied scores", map: { x: 126, y: 165 } },
-  { n: 8, id: "DL-NSN-008", state: "Negeri Sembilan", district: "Seremban", ministry: "KDN", areaHa: "0.9", utilisation: "Idle", pathway: "Consider disposal", flag: "", map: { x: 86, y: 212 } },
-  { n: 9, id: "DL-MLK-009", state: "Melaka", district: "Melaka Tengah", ministry: "MOF", areaHa: "1.4", utilisation: "Utilised", pathway: "Retain", flag: "", map: { x: 101, y: 236 } },
-  { n: 10, id: "DL-SBH-010", state: "Sabah", district: "Kota Kinabalu", ministry: "KPM", areaHa: "6.3", utilisation: "Unknown", pathway: "Further review", flag: "Verification required", map: { x: 484, y: 74 } },
-  { n: 11, id: "DL-SWK-011", state: "Sarawak", district: "Kuching", ministry: "KKM", areaHa: "3.7", utilisation: "Underutilised", pathway: "Repurpose", flag: "", map: { x: 330, y: 252 } },
-  { n: 12, id: "DL-TRG-012", state: "Terengganu", district: "Kuala Terengganu", ministry: "KBS", areaHa: "2.2", utilisation: "Idle", pathway: "Further review", flag: "Low score", map: { x: 122, y: 101 } },
-];
-
-export const STATES = [...new Set(PARCELS.map((p) => p.state))].sort();
-export const MINISTRIES = [...new Set(PARCELS.map((p) => p.ministry))].sort();
-
-export const EVIDENCE_SEL_001 = [
-  { id: "E1", title: "Title search extract", source: "JKPTG land record (simulated)", date: "12 Sep 2026" },
-  { id: "E2", title: "Local plan zoning extract", source: "Local authority plan (simulated)", date: "1 Jul 2026" },
-  { id: "E3", title: "Site inspection note", source: "KPM Development Division (simulated)", date: "18 Sep 2026" },
-  { id: "E4", title: "Community facility demand study", source: "District office survey (simulated)", date: "3 Aug 2026" },
-  { id: "E5", title: "Flood exposure screening", source: "Public flood map layer (simulated)", date: "20 Aug 2026" },
-];
-
 /* ---------- Assessments ---------- */
 
 export type CheckStatus = "Pass" | "Fail" | "Unknown" | "Not applicable";

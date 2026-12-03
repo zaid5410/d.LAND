@@ -34,7 +34,7 @@ export default defineConfig({
       // journeys; then remove it from this list.
       name: "mobile-360",
       use: { ...devices["Desktop Chrome"], viewport: { width: 360, height: 800 } },
-      testMatch: ["smoke.spec.ts", "land-register.spec.ts", "action-tracker.spec.ts"],
+      testMatch: ["smoke.spec.ts", "register.spec.ts", "actions.spec.ts"],
     },
   ],
   webServer: {

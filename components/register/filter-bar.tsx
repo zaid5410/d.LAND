@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { Field, inputCls } from "@/components/ui";
-import { serialiseFilters, type ParcelFilters } from "@/lib/filters";
+import { EMPTY_FILTERS, serialiseFilters, type ParcelFilters } from "@/lib/filters";
 import { UTILISATION_LABELS } from "@/lib/overview";
 import type { Utilisation } from "@/lib/types";
 
@@ -20,6 +20,20 @@ interface Props {
   withSearch?: boolean;
   /** For example "Showing 4 of 12 parcels". Announced politely when it changes. */
   countText: string;
+  /**
+   * Other URL parameters to keep when a filter changes or is cleared, for
+   * example the land register's selected parcel.
+   */
+  keepParams?: Readonly<Record<string, string | null>>;
+}
+
+/** Filters as a query string, followed by the kept parameters that are set. */
+function buildQuery(filters: ParcelFilters, keepParams: Readonly<Record<string, string | null>> = {}): string {
+  const params = new URLSearchParams(serialiseFilters(filters));
+  for (const [key, value] of Object.entries(keepParams)) {
+    if (value) params.set(key, value);
+  }
+  return params.toString();
 }
 
 const UTILISATIONS = Object.keys(UTILISATION_LABELS) as Utilisation[];
@@ -36,7 +50,7 @@ function withCurrent(values: readonly string[], current: string | null): readonl
  * rendered inside a `<Suspense>` boundary by a component using
  * `useSearchParams`.
  */
-export function FilterBar({ idPrefix, filters, states, ministries, withSearch, countText }: Props) {
+export function FilterBar({ idPrefix, filters, states, ministries, withSearch, countText, keepParams }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   // The search box keeps its own text while typing, and follows the URL when
@@ -49,11 +63,12 @@ export function FilterBar({ idPrefix, filters, states, ministries, withSearch, c
   }
 
   const update = (next: Partial<ParcelFilters>) => {
-    const query = serialiseFilters({ ...filters, ...next });
+    const query = buildQuery({ ...filters, ...next }, keepParams);
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
   };
   const cls = (active: boolean) => (active ? `${inputCls} border-teal` : inputCls);
   const active = Boolean(serialiseFilters(filters));
+  const cleared = buildQuery(EMPTY_FILTERS, keepParams);
 
   return (
     <form
@@ -127,7 +142,7 @@ export function FilterBar({ idPrefix, filters, states, ministries, withSearch, c
           {countText}
         </span>
         {active && (
-          <Link href={pathname} scroll={false} className="text-sm font-semibold">
+          <Link href={cleared ? `${pathname}?${cleared}` : pathname} scroll={false} className="text-sm font-semibold">
             Clear filters
           </Link>
         )}
