@@ -32,39 +32,42 @@ async function expectNoAxeViolations(page: Page) {
 
 /**
  * Keyboard walk-through: tabs through the whole page and checks that every
- * element that receives focus draws a visible outline, and that every link,
- * button and form control on the page is reached.
+ * element that receives focus draws a visible outline, and that each link,
+ * button and form control on the page is itself reached.
  */
 async function expectKeyboardWalkThrough(page: Page) {
   // Elements with tabindex="-1" are left out: the option tabs on the
   // assessment page use a roving tab stop (one Tab stop, arrow keys between
   // tabs), which the assessment journey test covers.
-  const expected = await page
-    .locator(
-      ["a[href]", "button", "input", "select", "textarea"]
-        .map((tag) => `${tag}:visible:not([disabled]):not([tabindex="-1"])`)
-        .join(", "),
-    )
-    .count();
+  const selector = ["a[href]", "button", "input", "select", "textarea"]
+    .map((tag) => `${tag}:visible:not([disabled]):not([tabindex="-1"])`)
+    .join(", ");
+  const expected = await page.locator(selector).evaluateAll((elements) =>
+    elements.map((el, i) => {
+      (el as HTMLElement).dataset.walk = String(i);
+      return `${el.tagName.toLowerCase()} "${(el.textContent || el.getAttribute("aria-label") || "").trim().slice(0, 40)}"`;
+    }),
+  );
   const reached = new Set<string>();
-  for (let i = 0; i < expected + 5; i++) {
+  // Twice the stops plus slack, so focus can pass the end of the page and wrap.
+  for (let i = 0; i < expected.length * 2 + 10 && reached.size < expected.length; i++) {
     await page.keyboard.press("Tab");
     const focus = await page.evaluate(() => {
       const el = document.activeElement as HTMLElement | null;
       if (!el || el === document.body) return null;
-      if (!el.dataset.walk) el.dataset.walk = String(Math.random());
       const style = getComputedStyle(el);
       return {
-        id: el.dataset.walk,
+        walk: el.dataset.walk ?? null,
         label: `${el.tagName.toLowerCase()} "${(el.textContent || el.getAttribute("aria-label") || "").trim().slice(0, 40)}"`,
         outline: style.outlineStyle !== "none" && parseFloat(style.outlineWidth) >= 2,
       };
     });
     if (!focus) continue;
     expect(focus.outline, `no visible focus ring on ${focus.label}`).toBe(true);
-    reached.add(focus.id);
+    if (focus.walk !== null) reached.add(focus.walk);
   }
-  expect(reached.size, "every interactive element should be reachable with Tab").toBeGreaterThanOrEqual(expected);
+  const missed = expected.filter((_, i) => !reached.has(String(i)));
+  expect(missed, "every link, button and form control should be reachable with Tab").toEqual([]);
 }
 
 for (const screen of SCREENS) {
