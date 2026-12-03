@@ -43,13 +43,32 @@ export class MigrationError extends Error {
   override name = "MigrationError";
 }
 
+/**
+ * True if the SQL controls its own transaction (BEGIN, COMMIT, ROLLBACK, END,
+ * START TRANSACTION, SAVEPOINT). The runner wraps each file in a transaction,
+ * so such a statement would commit part of a migration or end the wrapper
+ * early. Comments, string literals and dollar-quoted bodies (for example a
+ * `DO $$ BEGIN … END $$` block) are ignored.
+ */
+export function controlsTransaction(sql: string): boolean {
+  const code = sql
+    .replace(/\$(\w*)\$[\s\S]*?\$\1\$/g, "''")
+    .replace(/'(?:[^']|'')*'/g, "''")
+    .replace(/--[^\n]*/g, "")
+    .replace(/\/\*[\s\S]*?\*\//g, "");
+  return code
+    .split(";")
+    .some((statement) => /^\s*(BEGIN|COMMIT|ROLLBACK|END|ABORT|START\s+TRANSACTION|SAVEPOINT|RELEASE)\b/i.test(statement));
+}
+
 export function checksum(sql: string): string {
   return createHash("sha256").update(sql.replace(/\r\n/g, "\n")).digest("hex");
 }
 
 /**
  * Reads every migration in `dir`, sorted by version. Rejects files that look
- * like migrations but are misnamed, and two files with the same number.
+ * like migrations but are misnamed, two files with the same number, and files
+ * that control their own transaction.
  */
 export async function loadMigrations(dir: string = MIGRATIONS_DIR): Promise<Migration[]> {
   const files = (await readdir(dir)).filter((file) => file.endsWith(".sql")).sort();
@@ -69,6 +88,11 @@ export async function loadMigrations(dir: string = MIGRATIONS_DIR): Promise<Migr
     }
     seen.set(version, file);
     const sql = await readFile(path.join(dir, file), "utf8");
+    if (controlsTransaction(sql)) {
+      throw new MigrationError(
+        `Migration "${file}" contains its own BEGIN, COMMIT or similar. Remove it: the runner applies each file in one transaction.`,
+      );
+    }
     migrations.push({ version, file, sql, checksum: checksum(sql) });
   }
   return migrations;
