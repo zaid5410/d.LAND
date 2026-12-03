@@ -20,7 +20,7 @@ A working prototype of the d.LAND MVP described in [`BRIEF.md`](./BRIEF.md) and 
 | `/actions` | Action tracker: one row per parcel, edited inline and saved for everyone using the demo, with a reset to the defaults |
 | `/method` | Method and limitations, rendered from the scoring configuration |
 
-Filters live in the URL, so a filtered view can be shared or reloaded. Every screen except `/method` is computed per request from the database by the decision engine (`lib/decision-engine.ts`); nothing it suggests is stored.
+Filters are kept in the URL, so a filtered view can be shared or reloaded. Every screen except `/method` is computed per request from the database by the decision engine (`lib/decision-engine.ts`); nothing it suggests is stored.
 
 ## Run locally (from a clean clone)
 
