@@ -32,8 +32,9 @@ async function expectNoAxeViolations(page: Page) {
 
 /**
  * Keyboard walk-through: tabs through the whole page and checks that every
- * element that receives focus draws a visible outline, and that each link,
- * button and form control on the page is itself reached.
+ * element that receives focus draws a visible outline, that each link, button
+ * and form control on the page is itself reached (so there is no keyboard
+ * trap), and that focus moves in document order.
  */
 async function expectKeyboardWalkThrough(page: Page) {
   // Elements with tabindex="-1" are left out: the option tabs on the
@@ -49,6 +50,7 @@ async function expectKeyboardWalkThrough(page: Page) {
     }),
   );
   const reached = new Set<string>();
+  const order: number[] = [];
   // Twice the stops plus slack, so focus can pass the end of the page and wrap.
   for (let i = 0; i < expected.length * 2 + 10 && reached.size < expected.length; i++) {
     await page.keyboard.press("Tab");
@@ -64,10 +66,16 @@ async function expectKeyboardWalkThrough(page: Page) {
     });
     if (!focus) continue;
     expect(focus.outline, `no visible focus ring on ${focus.label}`).toBe(true);
-    if (focus.walk !== null) reached.add(focus.walk);
+    if (focus.walk !== null && !reached.has(focus.walk)) {
+      reached.add(focus.walk);
+      order.push(Number(focus.walk));
+    }
   }
   const missed = expected.filter((_, i) => !reached.has(String(i)));
+  // Reaching every element also rules out a keyboard trap.
   expect(missed, "every link, button and form control should be reachable with Tab").toEqual([]);
+  // Focus follows the reading order of the page (no positive tabindex jumps).
+  expect(order, "Tab order should follow the document order").toEqual([...order].sort((a, b) => a - b));
 }
 
 for (const screen of SCREENS) {
