@@ -39,8 +39,10 @@ async function schema(): Promise<unknown> {
 }
 
 beforeAll(async () => {
-  adminUrl(); // Refuses Neon hosts: this suite only runs against a disposable Postgres.
-  client = new Client({ connectionString: directDatabaseUrl(), application_name: "dland-test-smoke" });
+  // Check the same URL this test connects to: adminUrl() refuses Neon hosts,
+  // so this suite only ever runs against a disposable Postgres.
+  const url = adminUrl({ DATABASE_URL_UNPOOLED: directDatabaseUrl() });
+  client = new Client({ connectionString: url, application_name: "dland-test-smoke" });
   await client.connect();
 });
 
