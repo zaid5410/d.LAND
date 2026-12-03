@@ -40,7 +40,7 @@ Status colours are always paired with text: every pill carries its label (Pass, 
 
 ## 3. Manual demonstration check (ARCHITECTURE.md §12.5) on production
 
-Run on https://dland-sooty.vercel.app with Playwright at 1280 px and 360 px, using two separate browser contexts. All items passed.
+Run on https://dland-sooty.vercel.app, serving `main` at commit `6eabde8` (ticket 19; this ticket changes no behaviour that the check covers), with Playwright at 1280 px and 360 px, using two separate browser contexts. All items passed.
 
 - [x] Every route loads (200): `/`, `/land`, `/actions`, `/method`, and `/assessment/[id]` and `/scenarios/[id]` for all 12 parcels.
 - [x] An unknown ID or route (`/assessment/DL-XXX-999`, `/scenarios/DL-XXX-999`, `/no-such-page`) shows the not-found page (404).
