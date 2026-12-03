@@ -92,11 +92,25 @@ export function LandRegister({ parcels, states, ministries }: Props) {
             <path d="m20 20-4.2-4.2" />
             <path d="M8 11h6" />
           </svg>
-          <h2 id="empty-h" className="text-xl font-bold text-navy">
-            No parcels match these filters
-          </h2>
-          <p className="max-w-[520px] text-[15px] text-body">{emptyStateText(parcels.length, chips.length)}</p>
-          <ButtonLink href="/land">Clear all filters</ButtonLink>
+          {parcels.length === 0 ? (
+            // The register itself is empty (for example, before a seed): no filter to clear.
+            <>
+              <h2 id="empty-h" className="text-xl font-bold text-navy">
+                No parcels in the register
+              </h2>
+              <p className="max-w-[520px] text-[15px] text-body">
+                The database holds no synthetic parcels. Load the demonstration data to see the register.
+              </p>
+            </>
+          ) : (
+            <>
+              <h2 id="empty-h" className="text-xl font-bold text-navy">
+                No parcels match these filters
+              </h2>
+              <p className="max-w-[520px] text-[15px] text-body">{emptyStateText(parcels.length, chips.length)}</p>
+              <ButtonLink href="/land">Clear all filters</ButtonLink>
+            </>
+          )}
         </Card>
       ) : (
         <div className="flex flex-wrap items-start gap-6">
