@@ -2,10 +2,14 @@
 
 Tickets for building the MVP described in [`ARCHITECTURE.md`](./ARCHITECTURE.md). The screens must match the [mockup canvas](https://claude.ai/artifact/Ew3kZyw6Dgzhw2nDiQ6vP6) (artboard names are given on each screen ticket) and the current clickable mockup in this repository.
 
-**Order.** Tickets are numbered in build order. The architecture's "logic before UI" principle (§2) applies: tickets 1–12 build and test everything below the screens, and tickets 13–20 connect the screens. Each ticket lists what it depends on.
+**Order.** Tickets keep their numbers, but they are built in this order (changed 3 Dec 2026):
+
+**1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 12 → 10 → 11 → 13 → 14 → 15 → 16 → 17 → 18 → 19 → 20**
+
+Ticket 12 (CI) moves up to straight after ticket 9, the first point where all its dependencies (1, 8, 9) are met. Every PR from ticket 10 onwards is then checked automatically before it can merge. The architecture's "logic before UI" principle (§2) still applies: tickets 1–12 build and test everything below the screens, and tickets 13–20 connect the screens. Each ticket lists what it depends on.
 
 **Definition of done (every ticket).**
-- Delivered as a pull request into `main`, with a passing CI run (once ticket 12 is merged).
+- Delivered as a pull request into `main`, with a passing CI run (once ticket 12 is merged, which is from ticket 10 onwards).
 - `npm run lint`, `npm run typecheck` and `npm test` pass; new logic has unit tests.
 - No real data, no secrets in Git, no wording that implies approval ("approved", "recommended action", "savings", "live"), per §11.
 - Screen tickets: matches its artboard, works at 360 px and 1280 px, keyboard-operable, and has a Playwright journey test (§12.3). The journey test also checks that the rendered page contains none of the banned words above.
@@ -25,6 +29,8 @@ Every ticket is built by one model and reviewed by a different one. **Sonnet is 
 The reviewer reports findings as **Blocking**, **Should fix** or **Minor**, each with the file, the line and a fix. A Clean verdict means no Blocking or Should-fix findings remain; Minor findings may be left with a reply.
 
 If the reviewer agent is unavailable, run the same review in a separate Claude Code session on Sonnet: give it the ticket text and the output of `git diff origin/main...HEAD`, and the instructions in `.claude/agents/ticket-reviewer.md`.
+
+Listed by number. The build order is given under **Order** above.
 
 | # | Ticket | Depends on |
 |---|---|---|
@@ -266,8 +272,8 @@ If the reviewer agent is unavailable, run the same review in a separate Claude C
 
 **Scope**
 - `.github/workflows/ci.yml` on PRs and pushes to `main`, Node from `.nvmrc`, Postgres 18 service container, running the §12.4 command chain.
-- `playwright.config.ts` (Chromium; 1280 px default, 360 px project for the register and action tracker) that builds, starts the app against the seeded CI database, and runs `tests/e2e/`. One smoke test that loads `/` and checks the banner.
-- Branch protection on `main`: CI must pass; changes come through pull requests.
+- `playwright.config.ts` (Chromium; 1280 px default, 360 px project for the register and action tracker) that builds, starts the app against the seeded CI database, and runs `tests/e2e/`. One smoke test that loads `/` and checks the banner. Ticket 12 is built before ticket 13, so at that point it checks the mockup's existing banner; ticket 13 updates the test to the final banner text.
+- Branch protection on `main`: CI must pass; changes come through pull requests. The owner sets this in GitHub (Settings → Rules → Rulesets), because the build session cannot change repository settings. A ruleset that already requires pull requests only needs the CI status check added.
 
 **Acceptance criteria**
 - [ ] A PR that breaks a unit, integration or browser test cannot be merged.
@@ -282,7 +288,7 @@ If the reviewer agent is unavailable, run the same review in a separate Claude C
 **Goal.** Turn the mockup shell into the real app shell.
 
 **Scope**
-- Banner text exactly: "**Synthetic demonstration data — not for official decisions.**" (replaces "Clickable mockup…"); not dismissible; on every page.
+- Banner text exactly: "**Synthetic demonstration data — not for official decisions.**" (replaces "Clickable mockup…"); not dismissible; on every page. Update ticket 12's smoke test to check this exact text.
 - `app/error.tsx`: "The demonstration data failed its checks" (or "could not be loaded"), with details only in the server log.
 - `not-found.tsx` used for unknown parcel IDs via `notFound()`.
 - Remove mockup leftovers: `generateStaticParams`/`dynamicParams` from the assessment and scenario pages; the separate `/land/no-results` route (replaced by the in-page empty state in ticket 15); `lib/mock-data.ts` once tickets 14–19 no longer use it; disabled placeholder buttons.
