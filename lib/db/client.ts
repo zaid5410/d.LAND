@@ -83,6 +83,15 @@ export async function withTransaction<T>(
 ): Promise<T> {
   const client = await getPool().connect();
   let broken = false;
+  // While checked out, a client that loses its connection emits "error". The
+  // pool's listener only covers idle clients, and an unheard "error" event
+  // would crash the process. The failed query rejects as well, so the error
+  // reaches the caller through `work`; this listener only marks the client
+  // as unusable.
+  const onError = (): void => {
+    broken = true;
+  };
+  client.on("error", onError);
   try {
     await client.query(begin);
     const result = await work(client);
@@ -98,6 +107,7 @@ export async function withTransaction<T>(
     }
     throw error;
   } finally {
+    client.off("error", onError);
     client.release(broken);
   }
 }
