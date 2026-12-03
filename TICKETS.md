@@ -30,7 +30,7 @@ The reviewer reports findings as **Blocking**, **Should fix** or **Minor**, each
 
 If the reviewer agent is unavailable, run the same review in a separate Claude Code session on Sonnet: give it the ticket text and the output of `git diff origin/main...HEAD`, and the instructions in `.claude/agents/ticket-reviewer.md`.
 
-Listed by number. The build order is given under **Order** above.
+The table is listed by ticket number, not build order.
 
 | # | Ticket | Depends on |
 |---|---|---|
@@ -273,10 +273,11 @@ Listed by number. The build order is given under **Order** above.
 **Scope**
 - `.github/workflows/ci.yml` on PRs and pushes to `main`, Node from `.nvmrc`, Postgres 18 service container, running the §12.4 command chain.
 - `playwright.config.ts` (Chromium; 1280 px default, 360 px project for the register and action tracker) that builds, starts the app against the seeded CI database, and runs `tests/e2e/`. One smoke test that loads `/` and checks the banner. Ticket 12 is built before ticket 13, so at that point it checks the mockup's existing banner; ticket 13 updates the test to the final banner text.
+- A first integration test, `tests/db/smoke.test.ts`: after `db:migrate`, every §9.2 table exists, and running migrations a second time changes nothing. Ticket 12 is built before ticket 10, so without it `npm run test:db` would find no test files and fail CI. Do not set `passWithNoTests`: an empty `tests/db/` should stay a failure. Ticket 10 adds the full §12.2 integration tests alongside it.
 - Branch protection on `main`: CI must pass; changes come through pull requests. The owner sets this in GitHub (Settings → Rules → Rulesets), because the build session cannot change repository settings. A ruleset that already requires pull requests only needs the CI status check added.
 
 **Acceptance criteria**
-- [ ] A PR that breaks a unit, integration or browser test cannot be merged.
+- [ ] A PR that breaks a unit, integration or browser test cannot be merged. For integration tests this is shown with the smoke test; ticket 10's tests are covered by the same CI step when they land.
 - [ ] CI needs no secrets.
 
 **Architecture:** §12.3, §12.4, D14, D15.
