@@ -50,6 +50,7 @@ Set `DATABASE_URL_UNPOOLED` (the owner role's direct connection) in `.env.local`
 npm run db:migrate   # apply pending migrations
 npm run db:seed      # validate data/parcels.json, then replace all parcel data and clear saved action edits
 npm run db:reset     # drop the d.LAND tables, migrate, seed
+npm run db:check     # connect as the app does; fail unless the role has the dland_app rights only
 ```
 
 A seed also deletes the saved action tracker edits and their `update` entries in the change log (`reset` entries are kept). `db:reset` drops **every** table, view, sequence and function in the `public` schema that the connected role owns, not only d.LAND's, so point it only at a database used for d.LAND.
@@ -58,7 +59,7 @@ A seed also deletes the saved action tracker edits and their `update` entries in
 
 ## Deployment
 
-Deployed on Vercel (project `dland`) from the `main` branch using the Next.js preset. Every pull request gets a preview deployment. The build command, set in `vercel.json`, is `npm run db:migrate && npm run build`, so each deployment migrates its own database branch first.
+Deployed on Vercel (project `dland`) from the `main` branch using the Next.js preset. Every pull request gets a preview deployment. The build command, set in `vercel.json`, is `npm run db:migrate && npm run build && npm run check:bundle`: each deployment migrates its own database branch first, and the deployment fails if a connection string or database password ends up in any file sent to browsers.
 
 Database: Neon project `d.LAND` (`ap-southeast-1`). Production uses the `main` branch; each preview gets its own branch copied from `main` by the Neon–Vercel integration and deleted when the PR closes; local development uses `dev`.
 

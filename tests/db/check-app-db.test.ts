@@ -1,0 +1,70 @@
+import { execFile } from "node:child_process";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { promisify } from "node:util";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { seed } from "../../scripts/lib/seed";
+import { createMigratedDatabase, type TestDatabase } from "./helpers";
+
+// Ticket 11: `npm run db:check` connects as the app does and confirms the role
+// has the dland_app rights only. Run as a real process, as on Vercel.
+
+const run = promisify(execFile);
+const fixture: unknown = JSON.parse(readFileSync(path.join(process.cwd(), "data", "parcels.json"), "utf8"));
+
+let db: TestDatabase;
+let appLogin: URL;
+
+beforeAll(async () => {
+  db = await createMigratedDatabase();
+  const client = await db.connect();
+  try {
+    await seed(client, fixture);
+  } finally {
+    await client.end();
+  }
+  appLogin = new URL(await db.createAppLogin());
+});
+
+afterAll(async () => {
+  await db?.drop();
+});
+
+async function check(env: Record<string, string>): Promise<{ code: number; stdout: string; stderr: string }> {
+  const base = { ...process.env };
+  for (const name of ["DATABASE_URL", "DATABASE_URL_UNPOOLED", "DATABASE_APP_USER", "DATABASE_APP_PASSWORD"]) delete base[name];
+  return run(process.execPath, ["--conditions=react-server", "--import", "tsx", "scripts/check-app-db.ts"], {
+    env: { ...base, ...env },
+    // A missing .env.local is ignored; an existing one never overrides these.
+    cwd: process.cwd(),
+  }).then(
+    ({ stdout, stderr }) => ({ code: 0, stdout, stderr }),
+    (e: { code: number; stdout: string; stderr: string }) => e,
+  );
+}
+
+describe("npm run db:check", () => {
+  it("passes for the app login role and loads the 12 parcels", async () => {
+    const result = await check({ DATABASE_URL: appLogin.toString() });
+    expect(result.stderr).not.toMatch(/failed/);
+    expect(result.code).toBe(0);
+    expect(result.stdout).toMatch(new RegExp(`connected as ${appLogin.username}, which has the dland_app rights only\\. 12 parcels load`));
+  });
+
+  it("passes when the app role is swapped into an owner DATABASE_URL, as on Vercel", async () => {
+    const result = await check({
+      DATABASE_URL: db.url,
+      DATABASE_APP_USER: appLogin.username,
+      DATABASE_APP_PASSWORD: decodeURIComponent(appLogin.password),
+    });
+    expect(result.code).toBe(0);
+    expect(result.stdout).toMatch(new RegExp(`connected as ${appLogin.username}`));
+  });
+
+  it("fails for the owner role, without printing the connection string", async () => {
+    const result = await check({ DATABASE_URL: db.url });
+    expect(result.code).toBe(1);
+    expect(result.stderr).toMatch(/is the table owner/);
+    expect(result.stderr + result.stdout).not.toContain(db.url);
+  });
+});
