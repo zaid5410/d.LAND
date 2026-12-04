@@ -47,7 +47,9 @@ export type AccountChangeResult = { ok: true; name: string } | { ok: false; reas
  * Runs in one transaction. It first locks every active administrator's row,
  * then the target's, always in that order, so two changes at once are
  * applied one after the other: two administrators cannot each remove the
- * other and leave none. The rules (lib/user-admin.ts, accountRefusal) are
+ * other and leave none. The actor must be one of the locked active
+ * administrators, so someone demoted or disabled a moment earlier (after
+ * their page's requireAdmin() check) changes nothing. The rules (lib/user-admin.ts, accountRefusal) are
  * checked again against the locked rows, whatever the page showed.
  *
  * Disabling an account or resetting its password also ends all its sessions,
@@ -63,9 +65,10 @@ export async function changeAccount(
   if (action === "reset_password" && !passwordHash) throw new Error("changeAccount: reset_password needs a password hash");
 
   return withTransaction(async (client) => {
-    const admins = await client.query(
+    const admins = await client.query<{ id: string }>(
       "SELECT id FROM users WHERE role = 'admin' AND status = 'active' ORDER BY id FOR UPDATE",
     );
+    if (!admins.rows.some((a) => a.id === actorId)) return { ok: false, reason: "not_admin" };
     const { rows } = await client.query<{ id: string; name: string; role: AccountRole; status: AccountStatus }>(
       "SELECT id, name, role, status FROM users WHERE id = $1 FOR UPDATE",
       [targetId],

@@ -16,7 +16,8 @@ export const ACCOUNT_ACTIONS = ["activate", "disable", "enable", "make_admin", "
 export type AccountAction = (typeof ACCOUNT_ACTIONS)[number];
 
 /** Why an account change was refused. */
-export type AccountRefusal = "not_found" | "self" | "last_admin" | "not_allowed";
+/** `not_admin`: the person asking stopped being an active administrator before the change was made. */
+export type AccountRefusal = "not_found" | "self" | "last_admin" | "not_allowed" | "not_admin";
 
 /** An account as the administrator sees it. No password hash, no session. */
 export interface Account {
@@ -139,6 +140,8 @@ export function refusalMessage(reason: AccountRefusal): string {
       return "This is the last active administrator. Make someone else an administrator first.";
     case "not_allowed":
       return "That change no longer applies to this account. Reload the page to see its current state.";
+    case "not_admin":
+      return "You are no longer an active administrator, so nothing was changed.";
   }
 }
 

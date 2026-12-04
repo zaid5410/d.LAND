@@ -163,7 +163,7 @@ describe("wording", () => {
     ...Object.values(ROLE_LABELS),
     ...ACCOUNT_ACTIONS.map((a: AccountAction) => actionDoneMessage(a, "Aisha")),
     ...Object.values(ACTION_CONFIRMATIONS).map((ask) => ask!("Aisha")),
-    ...(["not_found", "self", "last_admin", "not_allowed"] as const).map(refusalMessage),
+    ...(["not_found", "self", "last_admin", "not_allowed", "not_admin"] as const).map(refusalMessage),
     ACCOUNT_CHANGE_FAILED,
   ];
 

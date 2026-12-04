@@ -201,12 +201,16 @@ describe("roles and the last administrator", () => {
     expect(await user(adminId)).toMatchObject({ status: "active", role: "admin", must_change_password: false });
   });
 
-  it("never disables or demotes the last active administrator", async () => {
+  it("changes nothing for someone who stopped being an active administrator after their page check", async () => {
     const last = await addUser("last", "active", "admin");
-    // An actor who is not (or no longer) an active admin, so the self rule does not apply.
+    const target = await addUser("target", "pending");
     const former = await addUser("former", "disabled", "admin");
-    expect(await changeAccount(former, last, "disable")).toEqual({ ok: false, reason: "last_admin" });
-    expect(await changeAccount(former, last, "remove_admin")).toEqual({ ok: false, reason: "last_admin" });
+    const demoted = await addUser("demoted");
+    for (const actor of [former, demoted]) {
+      expect(await changeAccount(actor, target, "activate")).toEqual({ ok: false, reason: "not_admin" });
+      expect(await changeAccount(actor, last, "disable")).toEqual({ ok: false, reason: "not_admin" });
+    }
+    expect((await user(target)).status).toBe("pending");
     expect(await user(last)).toMatchObject({ status: "active", role: "admin" });
   });
 
@@ -215,7 +219,8 @@ describe("roles and the last administrator", () => {
     const b = await addUser("b", "active", "admin");
     const results = await Promise.all([changeAccount(a, b, "remove_admin"), changeAccount(b, a, "remove_admin")]);
     expect(results.filter((r) => r.ok)).toHaveLength(1);
-    expect(results.filter((r) => !r.ok)).toEqual([{ ok: false, reason: "last_admin" }]);
+    // The second waits for the first's locks, then finds its own actor is no longer an admin.
+    expect(results.filter((r) => !r.ok)).toEqual([{ ok: false, reason: "not_admin" }]);
     const { rows } = await owner.query("SELECT count(*)::int AS n FROM users WHERE role = 'admin' AND status = 'active'");
     expect(rows[0].n).toBe(1);
   });
