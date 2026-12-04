@@ -157,6 +157,7 @@ The repository root is the Next.js application (the brief's `dland/` folder), so
 │  ├─ scenarios/                 # ScenarioTable, BaselineDelta, NonMonetisedImpacts
 │  ├─ actions/                   # ActionTable*, ActionEditor*, ResetButton*
 │  ├─ states/                    # IdleByState* (tiles, bar chart, table; ticket 25)
+│  ├─ admin/                     # AdminNav*, AccountTable* (ticket 22), LandByMinistry* (tiles, table; ticket 24)
 │  └─ ui/                        # Badge, StatusPill, Card, Table, EmptyState, Disclosure
 ├─ data/
 │  └─ parcels.json               # Synthetic parcels (seed source for the database): 12 in the MVP, about 40 from ticket 23 (D19)
@@ -182,6 +183,7 @@ The repository root is the Next.js application (the brief's `dland/` folder), so
 │  ├─ portfolio.ts               # summarisePortfolio(parcels, filters), summariseRows(rows)
 │  ├─ overview.ts                # Overview data: per-parcel rows, risk-flag text, tile text
 │  ├─ states.ts                  # summariseIdleByState(parcels): idle and underutilised land by state (ticket 25)
+│  ├─ ministries.ts              # summariseByMinistry(parcels): parcels and hectares by ministry and utilisation (ticket 24)
 │  ├─ filters.ts                 # Filter types, parse/serialise URL params, applyFilters
 │  ├─ actions.ts                 # Pure: default action rows from Gate 3, merge with saved edits
 │  ├─ format.ts                  # RM, hectares, dates (en-GB), percentages
@@ -651,6 +653,7 @@ One journey test per screen, run against a production build (`npm run build && n
 | Action tracker | An edit is saved and survives a reload, and names the editor; an invalid edit shows a field error; reset (after confirming) restores the defaults |
 | Method | Weights and bands match `SCORING_CONFIG` |
 | Accounts (`admin-users.spec.ts`, ticket 22) | Activating a pending account lets it sign in; disabling signs the owner out at their next request; a password reset shows a temporary password once, ends the old session and forces a new password; a non-admin gets the not-found page. At 1280 px and 360 px |
+| Land by ministry (`admin-ministries.spec.ts`, ticket 24) | Every ministry's row and the total row match `summariseByMinistry`, largest area first; the state filter narrows every figure and survives a reload; each ministry links to the register filtered to it (keeping the state); the empty state appears for a state with no parcels; a non-admin gets the not-found page. At 1280 px and 360 px |
 
 Every test also checks that the synthetic-data banner is visible. Tests run in Chromium at 1280 px, and the register and action tracker tests also at 360 px.
 
