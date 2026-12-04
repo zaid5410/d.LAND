@@ -13,6 +13,7 @@ const ROUTES = [
   "/assessment/DL-SEL-001",
   "/assessment/DL-WPK-002",
   "/scenarios/DL-SEL-001",
+  "/states",
   "/actions",
   "/method",
 ];

@@ -21,6 +21,7 @@ const NAV = [
     label: "Land register",
     match: (p: string) => p.startsWith("/land") || p.startsWith("/assessment") || p.startsWith("/scenarios"),
   },
+  { href: "/states", label: "By state", match: (p: string) => p.startsWith("/states") },
   { href: "/actions", label: "Action tracker", match: (p: string) => p.startsWith("/actions") },
   { href: "/method", label: "Method & limits", match: (p: string) => p.startsWith("/method") },
 ];
