@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import parcelsJson from "@/data/parcels.json";
-import { recommendParcel } from "@/lib/decision-engine";
+import originalParcelsJson from "./data/original-parcels.json";
+import { evaluateGate1, recommendParcel } from "@/lib/decision-engine";
 import { applyFilters, EMPTY_FILTERS, type ParcelFilters } from "@/lib/filters";
 import { OUTCOMES, REVIEW_FLAGS, summarisePortfolio, type PortfolioSummary } from "@/lib/portfolio";
 import { validateParcels } from "@/lib/validation";
@@ -12,6 +13,12 @@ import type { Parcel } from "@/lib/types";
 const validation = validateParcels(parcelsJson);
 if (!validation.ok) throw new Error("data/parcels.json is invalid");
 const parcels: Parcel[] = validation.data;
+
+// The 12 parcels from before ticket 23, for checks with exact figures. Checks
+// on the whole fixture compute their expected values from the data instead.
+const originalValidation = validateParcels(originalParcelsJson);
+if (!originalValidation.ok) throw new Error("tests/data/original-parcels.json is invalid");
+const originals: Parcel[] = originalValidation.data;
 
 function sum(values: number[]): number {
   return values.reduce((a, b) => a + b, 0);
@@ -82,8 +89,25 @@ describe("summarisePortfolio: totals reconcile with filters", () => {
     }
   });
 
-  it("gives the expected figures for the full synthetic portfolio", () => {
+  it("gives figures for the full synthetic portfolio that match the data", () => {
     const whole = summarisePortfolio(parcels, EMPTY_FILTERS);
+    expect(whole.parcelCount).toBe(parcels.length);
+    expect(whole.totalAreaHa).toBeCloseTo(sum(parcels.map((p) => p.areaHa)), 9);
+    const known = parcels.filter((p) => p.annualHoldingCostMyr !== null);
+    expect(whole.annualHoldingCost).toEqual({
+      totalMyr: sum(known.map((p) => p.annualHoldingCostMyr!)),
+      knownCount: known.length,
+      missingCount: parcels.length - known.length,
+    });
+    const outcomes = parcels.map((p) => recommendParcel(p).outcome);
+    for (const outcome of OUTCOMES) {
+      expect(whole.pathwayBreakdown[outcome], outcome).toBe(outcomes.filter((o) => o === outcome).length);
+    }
+    expect(whole.readinessCount).toBe(outcomes.filter((o) => o !== "further_review").length);
+  });
+
+  it("gives the expected figures for the 12 original parcels", () => {
+    const whole = summarisePortfolio(originals, EMPTY_FILTERS);
     expect(whole.parcelCount).toBe(12);
     expect(whole.totalAreaHa).toBe(66.5); // no floating-point noise
     expect(whole.annualHoldingCost).toEqual({ totalMyr: 856_000, knownCount: 11, missingCount: 1 });
@@ -176,9 +200,23 @@ describe("summarisePortfolio: gate 1 issues", () => {
     expect(riskFlags.gate1IssueParcels).toBe(1);
   });
 
-  it("matches the fixture: 3 restricted, 3 need verification, 5 parcels in all", () => {
-    const { riskFlags } = summarisePortfolio(parcels, EMPTY_FILTERS);
+  it("matches the 12 original parcels: 3 restricted, 3 need verification, 5 parcels in all", () => {
+    const { riskFlags } = summarisePortfolio(originals, EMPTY_FILTERS);
     expect(riskFlags).toMatchObject({ restrictedParcels: 3, verificationRequiredParcels: 3, gate1IssueParcels: 5 });
+  });
+
+  it("matches Gate 1 for every parcel in the fixture", () => {
+    const statuses = parcels.map((p) => p.options.map((o) => evaluateGate1(o).status));
+    const restricted = statuses.filter((s) => s.includes("restricted")).length;
+    const verification = statuses.filter((s) => s.includes("verification_required")).length;
+    const either = statuses.filter((s) => s.some((status) => status !== "eligible")).length;
+    const { riskFlags } = summarisePortfolio(parcels, EMPTY_FILTERS);
+    expect(riskFlags).toMatchObject({
+      restrictedParcels: restricted,
+      verificationRequiredParcels: verification,
+      gate1IssueParcels: either,
+    });
+    expect(restricted).toBeGreaterThan(3);
   });
 });
 
