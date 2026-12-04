@@ -15,6 +15,8 @@ const SCREENS: { name: string; path: string }[] = [
   { name: "Assessment, suggested option", path: "/assessment/DL-SEL-001" },
   { name: "Assessment, blocked at Gate 1", path: "/assessment/DL-WPK-002" },
   { name: "Scenarios", path: "/scenarios/DL-SEL-001" },
+  { name: "Idle and underutilised land by state", path: "/states" },
+  { name: "By state, no results", path: "/states?ministry=NONE" },
   { name: "Action tracker", path: "/actions" },
   { name: "Method & limits", path: "/method" },
   { name: "Not found", path: "/assessment/DL-XXX-999" },

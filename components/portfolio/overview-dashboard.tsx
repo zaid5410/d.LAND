@@ -7,7 +7,9 @@ import { FilterBar } from "@/components/register/filter-bar";
 import { Card } from "@/components/ui";
 import { applyFilters, hasActiveFilters, parseFilters } from "@/lib/filters";
 import { sortRisks, type OverviewParcel } from "@/lib/overview";
+import { formatHectares } from "@/lib/format";
 import { summariseRows } from "@/lib/portfolio";
+import { summariseIdleByState } from "@/lib/states";
 import { MetricTiles } from "./metric-tiles";
 import { PathwayBreakdown } from "./pathway-breakdown";
 import { RiskFlags } from "./risk-flags";
@@ -29,6 +31,7 @@ export function OverviewDashboard({ parcels, states, ministries }: Props) {
   const filters = useMemo(() => parseFilters(searchParams), [searchParams]);
   const shown = useMemo(() => applyFilters(parcels, filters), [parcels, filters]);
   const summary = useMemo(() => summariseRows(shown), [shown]);
+  const idle = useMemo(() => summariseIdleByState(shown).total.combined, [shown]);
   const risks = useMemo(() => sortRisks(shown), [shown]);
   const places = useMemo(() => new Map(parcels.map((p) => [p.id, `${p.district}, ${p.state}`])), [parcels]);
 
@@ -50,6 +53,20 @@ export function OverviewDashboard({ parcels, states, ministries }: Props) {
       )}
 
       <MetricTiles summary={summary} totalParcels={parcels.length} />
+
+      {/* Ticket 25: a tile opening the idle and underutilised land summary by state. */}
+      <Link
+        href={filters.ministry ? `/states?ministry=${encodeURIComponent(filters.ministry)}` : "/states"}
+        data-testid="tile-by-state"
+        className="flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-[10px] border border-line bg-white p-[18px] no-underline hover:border-teal"
+      >
+        <span className="text-[13px] font-semibold text-muted">Idle and underutilised land</span>
+        <span className="text-2xl font-bold tracking-tight text-navy">{formatHectares(idle.ha)}</span>
+        <span className="text-sm text-body">
+          {idle.parcels} {idle.parcels === 1 ? "parcel" : "parcels"}
+        </span>
+        <span className="text-sm font-semibold text-teal sm:ml-auto">View by state</span>
+      </Link>
 
       <div className="flex flex-wrap gap-6">
         <Card aria-labelledby="map-h" className="flex min-w-0 flex-[3_1_520px] flex-col gap-3 p-5">
