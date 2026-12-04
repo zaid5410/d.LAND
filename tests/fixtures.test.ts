@@ -1,11 +1,16 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import parcelsJson from "@/data/parcels.json";
-import type { Dimension, Parcel } from "@/lib/types";
+import originalParcelsJson from "./data/original-parcels.json";
+import { STATE_NAMES, STATES } from "@/lib/config/geography";
+import { MINISTRY_CODES } from "@/lib/config/ministries";
+import type { Dimension, Parcel, Utilisation } from "@/lib/types";
 import { DIMENSIONS, PATHWAYS } from "@/lib/types";
 import { evaluateGate1, recommendParcel } from "@/lib/decision-engine";
 import { MALAYSIA_BOUNDS, validateParcels } from "@/lib/validation";
 
-// Ticket 3: the synthetic seed data (ARCHITECTURE.md §9.1).
+// Ticket 3: the synthetic seed data (ARCHITECTURE.md §9.1), expanded in
+// ticket 23 to cover every state and federal territory (D19).
 //
 // The first two groups check the data itself. The last group finds every
 // required case from the decision engine's output: Gate 1 (ticket 5) and
@@ -54,11 +59,14 @@ describe("data/parcels.json: shape and labelling", () => {
     expect(validation.ok && validation.warnings).toEqual([]);
   });
 
-  it("has 12 parcels with unique synthetic IDs", () => {
-    expect(parcels).toHaveLength(12);
+  it("has unique synthetic IDs in the DL-<state code>-<number> pattern, numbered in file order", () => {
     const ids = parcels.map((p) => p.id);
-    expect(new Set(ids).size).toBe(12);
-    for (const id of ids) expect(id).toMatch(/^DL-[A-Z]{3}-\d{3}$/);
+    expect(new Set(ids).size).toBe(parcels.length);
+    parcels.forEach((p, i) => {
+      const code = STATES.find((s) => s.name === p.state)?.code;
+      // Numbers run 001, 002, … in file order, so each is used once.
+      expect(p.id).toBe(`DL-${code}-${String(i + 1).padStart(3, "0")}`);
+    });
   });
 
   it("marks every evidence record synthetic", () => {
@@ -108,6 +116,83 @@ describe("data/parcels.json: shape and labelling", () => {
   it("includes a parcel with no location and one with no holding cost", () => {
     expect(parcels.some((p) => p.location === null)).toBe(true);
     expect(parcels.some((p) => p.annualHoldingCostMyr === null)).toBe(true);
+  });
+});
+
+// Rough boxes around each state and federal territory, in degrees, used only
+// to check that an illustrative location is in the stated state. They are
+// deliberately loose (neighbouring boxes overlap) and are not boundaries.
+const STATE_BOXES: Record<string, { lat: [number, number]; lng: [number, number] }> = {
+  Johor: { lat: [1.2, 2.9], lng: [102.4, 104.6] },
+  Kedah: { lat: [5.1, 6.5], lng: [99.6, 101.1] },
+  Kelantan: { lat: [4.5, 6.3], lng: [101.3, 102.7] },
+  Melaka: { lat: [2.0, 2.6], lng: [101.9, 102.6] },
+  "Negeri Sembilan": { lat: [2.4, 3.3], lng: [101.7, 102.7] },
+  Pahang: { lat: [2.4, 4.8], lng: [101.3, 103.5] },
+  Perak: { lat: [3.6, 5.9], lng: [100.3, 101.9] },
+  Perlis: { lat: [6.3, 6.8], lng: [100.1, 100.4] },
+  "Pulau Pinang": { lat: [5.1, 5.6], lng: [100.1, 100.6] },
+  Sabah: { lat: [4.0, 7.4], lng: [115.3, 119.3] },
+  Sarawak: { lat: [0.8, 5.1], lng: [109.6, 115.7] },
+  Selangor: { lat: [2.6, 3.9], lng: [100.7, 101.9] },
+  Terengganu: { lat: [3.9, 5.9], lng: [102.3, 103.6] },
+  "W.P. Kuala Lumpur": { lat: [3.0, 3.3], lng: [101.6, 101.8] },
+  "W.P. Putrajaya": { lat: [2.9, 3.0], lng: [101.6, 101.8] },
+  "W.P. Labuan": { lat: [5.2, 5.4], lng: [115.1, 115.3] },
+};
+
+const UTILISATIONS: readonly Utilisation[] = ["idle", "underutilised", "utilised", "unknown"];
+
+describe("data/parcels.json: coverage of Malaysia (ticket 23, D19)", () => {
+  it("has a parcel in every one of the 16 states and federal territories, and in no other", () => {
+    expect(new Set(parcels.map((p) => p.state))).toEqual(new Set(STATE_NAMES));
+  });
+
+  it("uses at least 10 ministries, each listed in lib/config/ministries.ts", () => {
+    const used = new Set(parcels.map((p) => p.ministry));
+    expect(used.size).toBeGreaterThanOrEqual(10);
+    for (const code of used) expect(MINISTRY_CODES).toContain(code);
+  });
+
+  it("has each utilisation value in at least 8 states", () => {
+    for (const utilisation of UTILISATIONS) {
+      const states = new Set(parcels.filter((p) => p.utilisation === utilisation).map((p) => p.state));
+      expect(states.size, utilisation).toBeGreaterThanOrEqual(8);
+    }
+  });
+
+  it("places each illustrative location roughly inside the stated state", () => {
+    expect(Object.keys(STATE_BOXES).sort()).toEqual([...STATE_NAMES].sort());
+    for (const p of parcels) {
+      if (p.location === null) continue;
+      const box = STATE_BOXES[p.state]!;
+      expect(p.location.lat, p.id).toBeGreaterThanOrEqual(box.lat[0]);
+      expect(p.location.lat, p.id).toBeLessThanOrEqual(box.lat[1]);
+      expect(p.location.lng, p.id).toBeGreaterThanOrEqual(box.lng[0]);
+      expect(p.location.lng, p.id).toBeLessThanOrEqual(box.lng[1]);
+    }
+  });
+
+  it("gives W.P. Labuan a location, so it appears on the map", () => {
+    expect(parcels.some((p) => p.state === "W.P. Labuan" && p.location !== null)).toBe(true);
+  });
+});
+
+describe("data/parcels.json: the 12 original parcels are unchanged (ticket 23)", () => {
+  // tests/data/original-parcels.json is the file as it stood before ticket 23.
+  const stored = readFileSync(new URL("./data/original-parcels.json", import.meta.url), "utf8");
+  const current = readFileSync(new URL("../data/parcels.json", import.meta.url), "utf8");
+
+  it("keeps the 12 original parcels first, deep-equal to the stored copy", () => {
+    expect(originalParcelsJson).toHaveLength(12);
+    expect(parcelsJson.slice(0, 12)).toEqual(originalParcelsJson);
+  });
+
+  it("keeps their text byte for byte: the file still starts with the stored copy", () => {
+    // The stored copy ends "  }\n]\n"; the current file continues "  },\n  {".
+    const storedParcels = stored.replace(/\n\]\n$/, "");
+    expect(storedParcels).not.toBe(stored);
+    expect(current.startsWith(storedParcels)).toBe(true);
   });
 });
 

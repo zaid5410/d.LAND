@@ -1,0 +1,3942 @@
+[
+  {
+    "id": "DL-SEL-001",
+    "state": "Selangor",
+    "district": "Petaling",
+    "ministry": "KPM",
+    "areaHa": 4.2,
+    "utilisation": "idle",
+    "titleStatus": "Federal land, reserved for education (synthetic)",
+    "annualHoldingCostMyr": 86000,
+    "indicativeValueMyr": 21000000,
+    "location": {
+      "lat": 3.1,
+      "lng": 101.6
+    },
+    "evidence": [
+      {
+        "id": "E1",
+        "description": "Title search extract for DL-SEL-001",
+        "source": "JKPTG land record (simulated)",
+        "asOf": "2026-09-12",
+        "synthetic": true
+      },
+      {
+        "id": "E2",
+        "description": "Local plan zoning extract",
+        "source": "Local authority plan (simulated)",
+        "asOf": "2026-07-01",
+        "synthetic": true
+      },
+      {
+        "id": "E3",
+        "description": "Site inspection note",
+        "source": "Ministry development division (simulated)",
+        "asOf": "2026-09-18",
+        "synthetic": true
+      },
+      {
+        "id": "E4",
+        "description": "Community facility demand study",
+        "source": "District office survey (simulated)",
+        "asOf": "2026-08-03",
+        "synthetic": true
+      },
+      {
+        "id": "E5",
+        "description": "Flood exposure screening",
+        "source": "Public flood map layer (simulated)",
+        "asOf": "2026-08-20",
+        "synthetic": true
+      },
+      {
+        "id": "E6",
+        "description": "Indicative cost and value note",
+        "source": "Desk estimate prepared for this demonstration (simulated)",
+        "asOf": "2026-10-01",
+        "synthetic": true
+      }
+    ],
+    "options": [
+      {
+        "id": "DL-SEL-001-retain",
+        "pathway": "retain",
+        "checks": [
+          {
+            "criterion": "Ownership",
+            "status": "pass",
+            "reason": "Registered to the Federal Lands Commissioner for KPM use.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Title conditions",
+            "status": "pass",
+            "reason": "Title condition allows educational and community purposes.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Statutory powers",
+            "status": "pass",
+            "reason": "Educational and community purposes assumed within KPM powers (demo assumption).",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Planning restrictions",
+            "status": "pass",
+            "reason": "Zoned institutional / community in the local plan.",
+            "evidenceIds": [
+              "E2"
+            ]
+          },
+          {
+            "criterion": "Environmental constraints",
+            "status": "not_applicable",
+            "reason": "No sensitive environmental area within 500 m.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          {
+            "criterion": "Rights and encroachment",
+            "status": "pass",
+            "reason": "No occupation or third-party rights found at inspection.",
+            "evidenceIds": [
+              "E3"
+            ]
+          }
+        ],
+        "ratings": {
+          "publicNeed": {
+            "value": 2,
+            "reason": "No current KPM programme is planned for the site.",
+            "evidenceIds": [
+              "E4"
+            ]
+          },
+          "fiscalValue": {
+            "value": 1,
+            "reason": "Holding cost of RM 86,000 a year continues with no public service in return.",
+            "evidenceIds": [
+              "E1",
+              "E6"
+            ]
+          },
+          "readiness": {
+            "value": 5,
+            "reason": "Nothing new to arrange; the site stays as it is.",
+            "evidenceIds": [
+              "E3"
+            ]
+          },
+          "sustainability": {
+            "value": 3,
+            "reason": "Moderate: the vacant building continues to decay.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          "socialBenefit": {
+            "value": 1,
+            "reason": "The idle site gives no benefit to residents.",
+            "evidenceIds": [
+              "E4"
+            ]
+          }
+        },
+        "capitalCostMyr": 0,
+        "annualNetCostMyr": 86000,
+        "fundingStatus": "not_required",
+        "risks": [
+          "Building decay",
+          "Trespass"
+        ],
+        "nonMonetisedImpacts": [
+          "None added"
+        ],
+        "leadAgency": "KPM Development Division",
+        "consultedAgencies": [
+          "JKPTG"
+        ],
+        "requiredApprovals": [],
+        "nextAction": "Keep for future KPM use and review annually",
+        "reviewDate": "2027-12-31"
+      },
+      {
+        "id": "DL-SEL-001-repurpose",
+        "pathway": "repurpose",
+        "checks": [
+          {
+            "criterion": "Ownership",
+            "status": "pass",
+            "reason": "Registered to the Federal Lands Commissioner for KPM use.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Title conditions",
+            "status": "pass",
+            "reason": "Title condition allows educational and community purposes.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Statutory powers",
+            "status": "pass",
+            "reason": "Community facility use assumed within KPM powers, subject to consent (demo assumption).",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Planning restrictions",
+            "status": "pass",
+            "reason": "Zoned institutional / community in the local plan.",
+            "evidenceIds": [
+              "E2"
+            ]
+          },
+          {
+            "criterion": "Environmental constraints",
+            "status": "not_applicable",
+            "reason": "No sensitive environmental area within 500 m.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          {
+            "criterion": "Rights and encroachment",
+            "status": "pass",
+            "reason": "No occupation or third-party rights found at inspection.",
+            "evidenceIds": [
+              "E3"
+            ]
+          }
+        ],
+        "ratings": {
+          "publicNeed": {
+            "value": 4,
+            "reason": "District shortfall of community facilities.",
+            "evidenceIds": [
+              "E4"
+            ]
+          },
+          "fiscalValue": {
+            "value": 3,
+            "reason": "Ends RM 86,000 holding cost; adds modelled running cost of RM 120,000 a year.",
+            "evidenceIds": [
+              "E1",
+              "E6"
+            ]
+          },
+          "readiness": {
+            "value": 4,
+            "reason": "Access and utilities in place; concept design available.",
+            "evidenceIds": [
+              "E3"
+            ]
+          },
+          "sustainability": {
+            "value": 4,
+            "reason": "Low flood exposure; reuses the existing building footprint.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          "socialBenefit": {
+            "value": 5,
+            "reason": "Serves an estimated 12,000 residents within 3 km.",
+            "evidenceIds": [
+              "E4"
+            ]
+          }
+        },
+        "capitalCostMyr": 3800000,
+        "annualNetCostMyr": 120000,
+        "fundingStatus": "unconfirmed",
+        "risks": [
+          "Funding gap",
+          "Operating cost overrun"
+        ],
+        "nonMonetisedImpacts": [
+          "Community cohesion",
+          "Youth programmes",
+          "Inclusion"
+        ],
+        "leadAgency": "KPM Development Division",
+        "consultedAgencies": [
+          "JKPTG",
+          "Local planning authority",
+          "MOF",
+          "JPPH"
+        ],
+        "requiredApprovals": [
+          "Federal Lands Commissioner consent to change of use",
+          "Planning permission from the local authority",
+          "Development funding allocation (MOF)"
+        ],
+        "nextAction": "Prepare a joint site validation note with JKPTG",
+        "reviewDate": "2027-03-31"
+      },
+      {
+        "id": "DL-SEL-001-lease",
+        "pathway": "lease_shared",
+        "checks": [
+          {
+            "criterion": "Ownership",
+            "status": "pass",
+            "reason": "Registered to the Federal Lands Commissioner for KPM use.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Title conditions",
+            "status": "pass",
+            "reason": "Title condition allows educational and community purposes.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Statutory powers",
+            "status": "pass",
+            "reason": "Educational and community purposes assumed within KPM powers (demo assumption).",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Planning restrictions",
+            "status": "pass",
+            "reason": "Zoned institutional / community in the local plan.",
+            "evidenceIds": [
+              "E2"
+            ]
+          },
+          {
+            "criterion": "Environmental constraints",
+            "status": "not_applicable",
+            "reason": "No sensitive environmental area within 500 m.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          {
+            "criterion": "Rights and encroachment",
+            "status": "pass",
+            "reason": "No occupation or third-party rights found at inspection.",
+            "evidenceIds": [
+              "E3"
+            ]
+          }
+        ],
+        "ratings": {
+          "publicNeed": {
+            "value": 3,
+            "reason": "Partly meets local education demand through an operator.",
+            "evidenceIds": [
+              "E4"
+            ]
+          },
+          "fiscalValue": {
+            "value": 4,
+            "reason": "Modelled net lease income of RM 95,000 a year.",
+            "evidenceIds": [
+              "E1",
+              "E6"
+            ]
+          },
+          "readiness": {
+            "value": 3,
+            "reason": "Operator interest noted but not tested.",
+            "evidenceIds": [
+              "E3"
+            ]
+          },
+          "sustainability": {
+            "value": 3,
+            "reason": "Reuses the existing building; no change to flood exposure.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          "socialBenefit": {
+            "value": 2,
+            "reason": "Limited public access outside operator hours.",
+            "evidenceIds": [
+              "E4"
+            ]
+          }
+        },
+        "capitalCostMyr": 400000,
+        "annualNetCostMyr": -95000,
+        "fundingStatus": "identified",
+        "risks": [
+          "Operator default",
+          "Limited public access"
+        ],
+        "nonMonetisedImpacts": [
+          "Education access",
+          "Shared evening use"
+        ],
+        "leadAgency": "KPM Development Division",
+        "consultedAgencies": [
+          "JKPTG",
+          "JPPH"
+        ],
+        "requiredApprovals": [
+          "Federal Lands Commissioner consent to lease"
+        ],
+        "nextAction": "Test operator interest for a 15-year lease",
+        "reviewDate": "2027-06-30"
+      },
+      {
+        "id": "DL-SEL-001-disposal",
+        "pathway": "consider_disposal",
+        "checks": [
+          {
+            "criterion": "Ownership",
+            "status": "pass",
+            "reason": "Registered to the Federal Lands Commissioner for KPM use.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Title conditions",
+            "status": "fail",
+            "reason": "Title condition reserves the land for public education or community use; a sale breaches the condition.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Statutory powers",
+            "status": "pass",
+            "reason": "Educational and community purposes assumed within KPM powers (demo assumption).",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Planning restrictions",
+            "status": "pass",
+            "reason": "Zoned institutional / community in the local plan.",
+            "evidenceIds": [
+              "E2"
+            ]
+          },
+          {
+            "criterion": "Environmental constraints",
+            "status": "not_applicable",
+            "reason": "No sensitive environmental area within 500 m.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          {
+            "criterion": "Rights and encroachment",
+            "status": "pass",
+            "reason": "No occupation or third-party rights found at inspection.",
+            "evidenceIds": [
+              "E3"
+            ]
+          }
+        ],
+        "ratings": {
+          "publicNeed": {
+            "value": 1,
+            "reason": "Disposal removes the site from public service.",
+            "evidenceIds": [
+              "E4"
+            ]
+          },
+          "fiscalValue": {
+            "value": 5,
+            "reason": "Sale at indicative value would end the holding cost.",
+            "evidenceIds": [
+              "E1",
+              "E6"
+            ]
+          },
+          "readiness": {
+            "value": 3,
+            "reason": "Valuation and sale process not started.",
+            "evidenceIds": [
+              "E3"
+            ]
+          },
+          "sustainability": {
+            "value": 2,
+            "reason": "Future use by a buyer is not controlled.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          "socialBenefit": {
+            "value": 0,
+            "reason": "No social benefit retained.",
+            "evidenceIds": [
+              "E4"
+            ]
+          }
+        },
+        "capitalCostMyr": 0,
+        "annualNetCostMyr": null,
+        "fundingStatus": "not_required",
+        "risks": [
+          "Breach of title condition"
+        ],
+        "nonMonetisedImpacts": [
+          "Permanent loss of public land"
+        ],
+        "leadAgency": "KPM Development Division",
+        "consultedAgencies": [
+          "JKPTG",
+          "JPPH",
+          "MOF"
+        ],
+        "requiredApprovals": [
+          "Variation of title condition",
+          "Disposal consent"
+        ],
+        "nextAction": "No action while the title condition stands",
+        "reviewDate": null
+      }
+    ]
+  },
+  {
+    "id": "DL-WPK-002",
+    "state": "W.P. Kuala Lumpur",
+    "district": "Kepong",
+    "ministry": "KPKT",
+    "areaHa": 2.8,
+    "utilisation": "underutilised",
+    "titleStatus": "Federal land, reserved for public housing (synthetic)",
+    "annualHoldingCostMyr": 142000,
+    "indicativeValueMyr": 48000000,
+    "location": {
+      "lat": 3.2,
+      "lng": 101.6
+    },
+    "evidence": [
+      {
+        "id": "E1",
+        "description": "Title search extract for DL-WPK-002",
+        "source": "JKPTG land record (simulated)",
+        "asOf": "2026-09-12",
+        "synthetic": true
+      },
+      {
+        "id": "E2",
+        "description": "Local plan zoning extract",
+        "source": "Local authority plan (simulated)",
+        "asOf": "2026-07-01",
+        "synthetic": true
+      },
+      {
+        "id": "E3",
+        "description": "Site inspection note: occupied structures",
+        "source": "KPKT Development Division (simulated)",
+        "asOf": "2026-09-18",
+        "synthetic": true
+      },
+      {
+        "id": "E4",
+        "description": "Housing demand and occupancy survey",
+        "source": "Local authority housing survey (simulated)",
+        "asOf": "2026-08-03",
+        "synthetic": true
+      },
+      {
+        "id": "E5",
+        "description": "Flood exposure screening",
+        "source": "Public flood map layer (simulated)",
+        "asOf": "2026-08-20",
+        "synthetic": true
+      },
+      {
+        "id": "E6",
+        "description": "Indicative cost and value note",
+        "source": "Desk estimate prepared for this demonstration (simulated)",
+        "asOf": "2026-10-01",
+        "synthetic": true
+      }
+    ],
+    "options": [
+      {
+        "id": "DL-WPK-002-retain",
+        "pathway": "retain",
+        "checks": [
+          {
+            "criterion": "Ownership",
+            "status": "pass",
+            "reason": "Registered to the Federal Lands Commissioner for KPKT use.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Title conditions",
+            "status": "pass",
+            "reason": "Title condition allows residential use for public housing.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Statutory powers",
+            "status": "pass",
+            "reason": "Residential use for public housing assumed within KPKT powers (demo assumption).",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Planning restrictions",
+            "status": "pass",
+            "reason": "Zoned residential in the local plan.",
+            "evidenceIds": [
+              "E2"
+            ]
+          },
+          {
+            "criterion": "Environmental constraints",
+            "status": "pass",
+            "reason": "No sensitive environmental area recorded within 500 m.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          {
+            "criterion": "Rights and encroachment",
+            "status": "pass",
+            "reason": "No occupation or third-party rights found at inspection.",
+            "evidenceIds": [
+              "E3"
+            ]
+          }
+        ],
+        "ratings": {
+          "publicNeed": {
+            "value": 2,
+            "reason": "Partial use as a works depot meets a small operational need.",
+            "evidenceIds": [
+              "E4"
+            ]
+          },
+          "fiscalValue": {
+            "value": 1,
+            "reason": "Holding cost of RM 142,000 a year for a largely vacant site.",
+            "evidenceIds": [
+              "E1",
+              "E6"
+            ]
+          },
+          "readiness": {
+            "value": 4,
+            "reason": "Current partial use continues without new works.",
+            "evidenceIds": [
+              "E3"
+            ]
+          },
+          "sustainability": {
+            "value": 2,
+            "reason": "Unmanaged slopes and vacant ground.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          "socialBenefit": {
+            "value": 2,
+            "reason": "No change for the occupants or the neighbourhood.",
+            "evidenceIds": [
+              "E4"
+            ]
+          }
+        },
+        "capitalCostMyr": 0,
+        "annualNetCostMyr": 142000,
+        "fundingStatus": "not_required",
+        "risks": [
+          "Further unplanned occupation",
+          "Slope erosion"
+        ],
+        "nonMonetisedImpacts": [
+          "Occupants' situation unresolved"
+        ],
+        "leadAgency": "KPKT Development Division",
+        "consultedAgencies": [
+          "JKPTG",
+          "DBKL (local planning authority)"
+        ],
+        "requiredApprovals": [],
+        "nextAction": "Continue current partial use",
+        "reviewDate": "2027-06-30"
+      },
+      {
+        "id": "DL-WPK-002-repurpose",
+        "pathway": "repurpose",
+        "checks": [
+          {
+            "criterion": "Ownership",
+            "status": "pass",
+            "reason": "Registered to the Federal Lands Commissioner for KPKT use.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Title conditions",
+            "status": "pass",
+            "reason": "Title condition allows residential use for public housing.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Statutory powers",
+            "status": "pass",
+            "reason": "Residential use for public housing assumed within KPKT powers (demo assumption).",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Planning restrictions",
+            "status": "pass",
+            "reason": "Zoned residential in the local plan.",
+            "evidenceIds": [
+              "E2"
+            ]
+          },
+          {
+            "criterion": "Environmental constraints",
+            "status": "unknown",
+            "reason": "Slope stability survey not yet received.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          {
+            "criterion": "Rights and encroachment",
+            "status": "fail",
+            "reason": "Survey records 38 structures on 0.9 ha of the site; occupants' rights and resettlement unresolved.",
+            "evidenceIds": [
+              "E3",
+              "E4"
+            ]
+          }
+        ],
+        "ratings": {
+          "publicNeed": {
+            "value": 5,
+            "reason": "High waiting list for affordable housing in the district.",
+            "evidenceIds": [
+              "E4"
+            ]
+          },
+          "fiscalValue": {
+            "value": 4,
+            "reason": "Modelled rental income covers most running costs.",
+            "evidenceIds": [
+              "E1",
+              "E6"
+            ]
+          },
+          "readiness": {
+            "value": 4,
+            "reason": "Utilities and road access at the boundary.",
+            "evidenceIds": [
+              "E3"
+            ]
+          },
+          "sustainability": {
+            "value": 4,
+            "reason": "Transit-oriented location near a rail station.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          "socialBenefit": {
+            "value": 4,
+            "reason": "Housing for an estimated 600 households.",
+            "evidenceIds": [
+              "E4"
+            ]
+          }
+        },
+        "capitalCostMyr": 95000000,
+        "annualNetCostMyr": -250000,
+        "fundingStatus": "unconfirmed",
+        "risks": [
+          "Displacement of current occupants",
+          "Slope instability"
+        ],
+        "nonMonetisedImpacts": [
+          "Affordable homes",
+          "Disruption to existing occupants"
+        ],
+        "leadAgency": "KPKT Development Division",
+        "consultedAgencies": [
+          "JKPTG",
+          "DBKL (local planning authority)",
+          "Legal adviser"
+        ],
+        "requiredApprovals": [
+          "Occupants' rights and resettlement assessment",
+          "Slope stability survey"
+        ],
+        "nextAction": "Commission an occupancy and rights study with JKPTG",
+        "reviewDate": "2027-06-30"
+      },
+      {
+        "id": "DL-WPK-002-lease",
+        "pathway": "lease_shared",
+        "checks": [
+          {
+            "criterion": "Ownership",
+            "status": "pass",
+            "reason": "Registered to the Federal Lands Commissioner for KPKT use.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Title conditions",
+            "status": "unknown",
+            "reason": "Unclear whether a community garden lease is within the public housing condition.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Statutory powers",
+            "status": "pass",
+            "reason": "Residential use for public housing assumed within KPKT powers (demo assumption).",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Planning restrictions",
+            "status": "pass",
+            "reason": "Zoned residential in the local plan.",
+            "evidenceIds": [
+              "E2"
+            ]
+          },
+          {
+            "criterion": "Environmental constraints",
+            "status": "pass",
+            "reason": "No sensitive environmental area recorded within 500 m.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          {
+            "criterion": "Rights and encroachment",
+            "status": "pass",
+            "reason": "No occupation or third-party rights found at inspection.",
+            "evidenceIds": [
+              "E3"
+            ]
+          }
+        ],
+        "ratings": {
+          "publicNeed": {
+            "value": 3,
+            "reason": "Local demand for food-growing space.",
+            "evidenceIds": [
+              "E4"
+            ]
+          },
+          "fiscalValue": {
+            "value": 2,
+            "reason": "Small nominal lease income.",
+            "evidenceIds": [
+              "E1",
+              "E6"
+            ]
+          },
+          "readiness": {
+            "value": 3,
+            "reason": "Vacant portion is clear and accessible.",
+            "evidenceIds": [
+              "E3"
+            ]
+          },
+          "sustainability": {
+            "value": 4,
+            "reason": "Green cover on the vacant portion.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          "socialBenefit": {
+            "value": 4,
+            "reason": "Shared space for residents, including the occupants.",
+            "evidenceIds": [
+              "E4"
+            ]
+          }
+        },
+        "capitalCostMyr": 150000,
+        "annualNetCostMyr": 120000,
+        "fundingStatus": "unconfirmed",
+        "risks": [
+          "Lease may complicate later housing use"
+        ],
+        "nonMonetisedImpacts": [
+          "Community food growing",
+          "Neighbourhood green space"
+        ],
+        "leadAgency": "KPKT Development Division",
+        "consultedAgencies": [
+          "JKPTG",
+          "DBKL (local planning authority)"
+        ],
+        "requiredApprovals": [
+          "Legal view on the title condition"
+        ],
+        "nextAction": "Seek a legal view on the title condition",
+        "reviewDate": "2027-03-31"
+      }
+    ]
+  },
+  {
+    "id": "DL-KDH-003",
+    "state": "Kedah",
+    "district": "Kuala Muda",
+    "ministry": "KPM",
+    "areaHa": 3.1,
+    "utilisation": "idle",
+    "titleStatus": "Federal land, reserved for education (synthetic)",
+    "annualHoldingCostMyr": 41000,
+    "indicativeValueMyr": 6200000,
+    "location": {
+      "lat": 5.6,
+      "lng": 100.5
+    },
+    "evidence": [
+      {
+        "id": "E1",
+        "description": "Title search extract for DL-KDH-003",
+        "source": "JKPTG land record (simulated)",
+        "asOf": "2026-09-12",
+        "synthetic": true
+      },
+      {
+        "id": "E2",
+        "description": "Local plan zoning extract",
+        "source": "Local authority plan (simulated)",
+        "asOf": "2026-07-01",
+        "synthetic": true
+      },
+      {
+        "id": "E3",
+        "description": "Site inspection note",
+        "source": "Ministry development division (simulated)",
+        "asOf": "2026-09-18",
+        "synthetic": true
+      },
+      {
+        "id": "E4",
+        "description": "Public service demand study",
+        "source": "District office survey (simulated)",
+        "asOf": "2026-08-03",
+        "synthetic": true
+      },
+      {
+        "id": "E5",
+        "description": "Flood exposure screening: riverside site, resilience assessment outstanding",
+        "source": "Public flood map layer (simulated)",
+        "asOf": "2026-08-20",
+        "synthetic": true
+      },
+      {
+        "id": "E6",
+        "description": "Indicative cost and value note",
+        "source": "Desk estimate prepared for this demonstration (simulated)",
+        "asOf": "2026-10-01",
+        "synthetic": true
+      }
+    ],
+    "options": [
+      {
+        "id": "DL-KDH-003-retain",
+        "pathway": "retain",
+        "checks": [
+          {
+            "criterion": "Ownership",
+            "status": "pass",
+            "reason": "Registered to the Federal Lands Commissioner for KPM use.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Title conditions",
+            "status": "pass",
+            "reason": "Title condition allows educational and community purposes.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Statutory powers",
+            "status": "pass",
+            "reason": "Educational and community purposes assumed within KPM powers (demo assumption).",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Planning restrictions",
+            "status": "pass",
+            "reason": "Zoned institutional / open space in the local plan.",
+            "evidenceIds": [
+              "E2"
+            ]
+          },
+          {
+            "criterion": "Environmental constraints",
+            "status": "pass",
+            "reason": "No sensitive environmental area recorded within 500 m.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          {
+            "criterion": "Rights and encroachment",
+            "status": "pass",
+            "reason": "No occupation or third-party rights found at inspection.",
+            "evidenceIds": [
+              "E3"
+            ]
+          }
+        ],
+        "ratings": {
+          "publicNeed": {
+            "value": 1,
+            "reason": "No KPM need identified for the site.",
+            "evidenceIds": [
+              "E4"
+            ]
+          },
+          "fiscalValue": {
+            "value": 2,
+            "reason": "Holding cost of RM 41,000 a year continues.",
+            "evidenceIds": [
+              "E1",
+              "E6"
+            ]
+          },
+          "readiness": {
+            "value": 5,
+            "reason": "Nothing new to arrange.",
+            "evidenceIds": [
+              "E3"
+            ]
+          },
+          "sustainability": {
+            "value": 2,
+            "reason": "Low-lying vacant land with no flood management.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          "socialBenefit": {
+            "value": 1,
+            "reason": "No benefit to residents.",
+            "evidenceIds": [
+              "E4"
+            ]
+          }
+        },
+        "capitalCostMyr": 0,
+        "annualNetCostMyr": 41000,
+        "fundingStatus": "not_required",
+        "risks": [
+          "Overgrowth and dumping"
+        ],
+        "nonMonetisedImpacts": [
+          "None added"
+        ],
+        "leadAgency": "KPM Development Division",
+        "consultedAgencies": [
+          "JKPTG"
+        ],
+        "requiredApprovals": [],
+        "nextAction": "Keep under KPM management",
+        "reviewDate": "2027-12-31"
+      },
+      {
+        "id": "DL-KDH-003-repurpose",
+        "pathway": "repurpose",
+        "checks": [
+          {
+            "criterion": "Ownership",
+            "status": "pass",
+            "reason": "Registered to the Federal Lands Commissioner for KPM use.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Title conditions",
+            "status": "pass",
+            "reason": "Title condition allows educational and community purposes.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Statutory powers",
+            "status": "pass",
+            "reason": "Educational and community purposes assumed within KPM powers (demo assumption).",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Planning restrictions",
+            "status": "pass",
+            "reason": "Zoned institutional / open space in the local plan.",
+            "evidenceIds": [
+              "E2"
+            ]
+          },
+          {
+            "criterion": "Environmental constraints",
+            "status": "pass",
+            "reason": "No sensitive environmental area recorded within 500 m.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          {
+            "criterion": "Rights and encroachment",
+            "status": "pass",
+            "reason": "No occupation or third-party rights found at inspection.",
+            "evidenceIds": [
+              "E3"
+            ]
+          }
+        ],
+        "ratings": {
+          "publicNeed": {
+            "value": 4,
+            "reason": "District plan identifies a shortage of public open space.",
+            "evidenceIds": [
+              "E4"
+            ]
+          },
+          "fiscalValue": {
+            "value": 3,
+            "reason": "Low capital cost; modest maintenance cost.",
+            "evidenceIds": [
+              "E1",
+              "E6"
+            ]
+          },
+          "readiness": {
+            "value": 3,
+            "reason": "Local council willing to maintain, subject to agreement.",
+            "evidenceIds": [
+              "E3"
+            ]
+          },
+          "sustainability": {
+            "value": null,
+            "reason": "Unknown: the flood resilience assessment for this riverside site has not been received.",
+            "evidenceIds": []
+          },
+          "socialBenefit": {
+            "value": 4,
+            "reason": "Open space for nearby housing estates.",
+            "evidenceIds": [
+              "E4"
+            ]
+          }
+        },
+        "capitalCostMyr": 900000,
+        "annualNetCostMyr": 60000,
+        "fundingStatus": "unconfirmed",
+        "risks": [
+          "Seasonal flooding",
+          "Maintenance agreement not in place"
+        ],
+        "nonMonetisedImpacts": [
+          "Recreation",
+          "Biodiversity"
+        ],
+        "leadAgency": "KPM Development Division",
+        "consultedAgencies": [
+          "JKPTG",
+          "Local council",
+          "JPS (drainage and irrigation)"
+        ],
+        "requiredApprovals": [
+          "Federal Lands Commissioner consent to change of use"
+        ],
+        "nextAction": "Obtain a flood resilience assessment",
+        "reviewDate": "2027-01-31"
+      }
+    ]
+  },
+  {
+    "id": "DL-JHR-004",
+    "state": "Johor",
+    "district": "Kluang",
+    "ministry": "MINDEF",
+    "areaHa": 12.6,
+    "utilisation": "utilised",
+    "titleStatus": "Federal land, reserved for defence (synthetic)",
+    "annualHoldingCostMyr": 210000,
+    "indicativeValueMyr": 30000000,
+    "location": {
+      "lat": 2,
+      "lng": 103.3
+    },
+    "evidence": [
+      {
+        "id": "E1",
+        "description": "Title search extract for DL-JHR-004",
+        "source": "JKPTG land record (simulated)",
+        "asOf": "2026-09-12",
+        "synthetic": true
+      },
+      {
+        "id": "E2",
+        "description": "Local plan zoning extract",
+        "source": "Local authority plan (simulated)",
+        "asOf": "2026-07-01",
+        "synthetic": true
+      },
+      {
+        "id": "E3",
+        "description": "Site inspection note",
+        "source": "Ministry development division (simulated)",
+        "asOf": "2026-09-18",
+        "synthetic": true
+      },
+      {
+        "id": "E4",
+        "description": "Defence estate requirement note",
+        "source": "MINDEF planning unit (simulated)",
+        "asOf": "2026-06-15",
+        "synthetic": true
+      },
+      {
+        "id": "E5",
+        "description": "Flood exposure screening",
+        "source": "Public flood map layer (simulated)",
+        "asOf": "2026-08-20",
+        "synthetic": true
+      },
+      {
+        "id": "E6",
+        "description": "Indicative cost and value note",
+        "source": "Desk estimate prepared for this demonstration (simulated)",
+        "asOf": "2026-10-01",
+        "synthetic": true
+      }
+    ],
+    "options": [
+      {
+        "id": "DL-JHR-004-retain",
+        "pathway": "retain",
+        "checks": [
+          {
+            "criterion": "Ownership",
+            "status": "pass",
+            "reason": "Registered to the Federal Lands Commissioner for MINDEF use.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Title conditions",
+            "status": "pass",
+            "reason": "Title condition allows defence purposes.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Statutory powers",
+            "status": "pass",
+            "reason": "Defence purposes assumed within MINDEF powers (demo assumption).",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Planning restrictions",
+            "status": "pass",
+            "reason": "Zoned institutional / defence in the local plan.",
+            "evidenceIds": [
+              "E2"
+            ]
+          },
+          {
+            "criterion": "Environmental constraints",
+            "status": "pass",
+            "reason": "No sensitive environmental area recorded within 500 m.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          {
+            "criterion": "Rights and encroachment",
+            "status": "pass",
+            "reason": "No occupation or third-party rights found at inspection.",
+            "evidenceIds": [
+              "E3"
+            ]
+          }
+        ],
+        "ratings": {
+          "publicNeed": {
+            "value": 5,
+            "reason": "Site supports a current defence training requirement.",
+            "evidenceIds": [
+              "E4"
+            ]
+          },
+          "fiscalValue": {
+            "value": 2,
+            "reason": "Holding cost is part of the defence operating budget.",
+            "evidenceIds": [
+              "E1",
+              "E6"
+            ]
+          },
+          "readiness": {
+            "value": 5,
+            "reason": "In active use; nothing new to arrange.",
+            "evidenceIds": [
+              "E3"
+            ]
+          },
+          "sustainability": {
+            "value": 4,
+            "reason": "Large vegetated buffer retained.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          "socialBenefit": {
+            "value": 4,
+            "reason": "Supports local employment and emergency response.",
+            "evidenceIds": [
+              "E4"
+            ]
+          }
+        },
+        "capitalCostMyr": 0,
+        "annualNetCostMyr": 210000,
+        "fundingStatus": "not_required",
+        "risks": [
+          "Requirement may change in a future defence review"
+        ],
+        "nonMonetisedImpacts": [
+          "National security",
+          "Emergency response capacity"
+        ],
+        "leadAgency": "MINDEF Development Division",
+        "consultedAgencies": [
+          "JKPTG"
+        ],
+        "requiredApprovals": [],
+        "nextAction": "Record the strategic retention justification",
+        "reviewDate": "2027-03-31"
+      },
+      {
+        "id": "DL-JHR-004-lease",
+        "pathway": "lease_shared",
+        "checks": [
+          {
+            "criterion": "Ownership",
+            "status": "pass",
+            "reason": "Registered to the Federal Lands Commissioner for MINDEF use.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Title conditions",
+            "status": "pass",
+            "reason": "Title condition allows defence purposes.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Statutory powers",
+            "status": "pass",
+            "reason": "Defence purposes assumed within MINDEF powers (demo assumption).",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Planning restrictions",
+            "status": "pass",
+            "reason": "Zoned institutional / defence in the local plan.",
+            "evidenceIds": [
+              "E2"
+            ]
+          },
+          {
+            "criterion": "Environmental constraints",
+            "status": "pass",
+            "reason": "No sensitive environmental area recorded within 500 m.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          {
+            "criterion": "Rights and encroachment",
+            "status": "pass",
+            "reason": "No occupation or third-party rights found at inspection.",
+            "evidenceIds": [
+              "E3"
+            ]
+          }
+        ],
+        "ratings": {
+          "publicNeed": {
+            "value": 2,
+            "reason": "Shared use of the outer training area by a sports body.",
+            "evidenceIds": [
+              "E4"
+            ]
+          },
+          "fiscalValue": {
+            "value": 4,
+            "reason": "Modest lease income.",
+            "evidenceIds": [
+              "E1",
+              "E6"
+            ]
+          },
+          "readiness": {
+            "value": 3,
+            "reason": "Access control would need redesign.",
+            "evidenceIds": [
+              "E3"
+            ]
+          },
+          "sustainability": {
+            "value": 3,
+            "reason": "No change to vegetated buffer.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          "socialBenefit": {
+            "value": 2,
+            "reason": "Some community access to sports facilities.",
+            "evidenceIds": [
+              "E4"
+            ]
+          }
+        },
+        "capitalCostMyr": 600000,
+        "annualNetCostMyr": -40000,
+        "fundingStatus": "unconfirmed",
+        "risks": [
+          "Security of the training area"
+        ],
+        "nonMonetisedImpacts": [
+          "Community sport"
+        ],
+        "leadAgency": "MINDEF Development Division",
+        "consultedAgencies": [
+          "JKPTG",
+          "KBS"
+        ],
+        "requiredApprovals": [
+          "MINDEF security clearance for shared use"
+        ],
+        "nextAction": "Assess security implications of shared use",
+        "reviewDate": "2027-06-30"
+      },
+      {
+        "id": "DL-JHR-004-disposal",
+        "pathway": "consider_disposal",
+        "checks": [
+          {
+            "criterion": "Ownership",
+            "status": "pass",
+            "reason": "Registered to the Federal Lands Commissioner for MINDEF use.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Title conditions",
+            "status": "pass",
+            "reason": "Title condition allows defence purposes.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Statutory powers",
+            "status": "fail",
+            "reason": "Land in active defence use cannot be released while the requirement stands.",
+            "evidenceIds": [
+              "E4"
+            ]
+          },
+          {
+            "criterion": "Planning restrictions",
+            "status": "pass",
+            "reason": "Zoned institutional / defence in the local plan.",
+            "evidenceIds": [
+              "E2"
+            ]
+          },
+          {
+            "criterion": "Environmental constraints",
+            "status": "pass",
+            "reason": "No sensitive environmental area recorded within 500 m.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          {
+            "criterion": "Rights and encroachment",
+            "status": "pass",
+            "reason": "No occupation or third-party rights found at inspection.",
+            "evidenceIds": [
+              "E3"
+            ]
+          }
+        ],
+        "ratings": {
+          "publicNeed": {
+            "value": 0,
+            "reason": "Would remove a current defence requirement.",
+            "evidenceIds": [
+              "E4"
+            ]
+          },
+          "fiscalValue": {
+            "value": 5,
+            "reason": "High indicative value.",
+            "evidenceIds": [
+              "E1",
+              "E6"
+            ]
+          },
+          "readiness": {
+            "value": 2,
+            "reason": "Relocation of training not planned.",
+            "evidenceIds": [
+              "E3"
+            ]
+          },
+          "sustainability": {
+            "value": 2,
+            "reason": "Future use by a buyer is not controlled.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          "socialBenefit": {
+            "value": 1,
+            "reason": "Loss of local employment.",
+            "evidenceIds": [
+              "E4"
+            ]
+          }
+        },
+        "capitalCostMyr": 0,
+        "annualNetCostMyr": null,
+        "fundingStatus": "not_required",
+        "risks": [
+          "Loss of training capacity"
+        ],
+        "nonMonetisedImpacts": [
+          "Permanent loss of public land"
+        ],
+        "leadAgency": "MINDEF Development Division",
+        "consultedAgencies": [
+          "JKPTG",
+          "JPPH"
+        ],
+        "requiredApprovals": [],
+        "nextAction": "No action while the defence requirement stands",
+        "reviewDate": null
+      }
+    ]
+  },
+  {
+    "id": "DL-PRK-005",
+    "state": "Perak",
+    "district": "Kinta",
+    "ministry": "KKM",
+    "areaHa": 1.9,
+    "utilisation": "underutilised",
+    "titleStatus": "Federal land, reserved for health (synthetic)",
+    "annualHoldingCostMyr": 52000,
+    "indicativeValueMyr": 7600000,
+    "location": {
+      "lat": 4.6,
+      "lng": 101.1
+    },
+    "evidence": [
+      {
+        "id": "E1",
+        "description": "Title search extract for DL-PRK-005",
+        "source": "JKPTG land record (simulated)",
+        "asOf": "2026-09-12",
+        "synthetic": true
+      },
+      {
+        "id": "E2",
+        "description": "Local plan zoning extract",
+        "source": "Local authority plan (simulated)",
+        "asOf": "2026-07-01",
+        "synthetic": true
+      },
+      {
+        "id": "E3",
+        "description": "Site inspection note",
+        "source": "Ministry development division (simulated)",
+        "asOf": "2026-09-18",
+        "synthetic": true
+      },
+      {
+        "id": "E4",
+        "description": "Public service demand study",
+        "source": "District office survey (simulated)",
+        "asOf": "2026-08-03",
+        "synthetic": true
+      },
+      {
+        "id": "E5",
+        "description": "Flood exposure screening",
+        "source": "Public flood map layer (simulated)",
+        "asOf": "2026-08-20",
+        "synthetic": true
+      },
+      {
+        "id": "E6",
+        "description": "Indicative cost and value note",
+        "source": "Desk estimate prepared for this demonstration (simulated)",
+        "asOf": "2026-10-01",
+        "synthetic": true
+      }
+    ],
+    "options": [
+      {
+        "id": "DL-PRK-005-retain",
+        "pathway": "retain",
+        "checks": [
+          {
+            "criterion": "Ownership",
+            "status": "pass",
+            "reason": "Registered to the Federal Lands Commissioner for KKM use.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Title conditions",
+            "status": "pass",
+            "reason": "Title condition allows health and community purposes.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Statutory powers",
+            "status": "pass",
+            "reason": "Health and community purposes assumed within KKM powers (demo assumption).",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Planning restrictions",
+            "status": "pass",
+            "reason": "Zoned institutional in the local plan.",
+            "evidenceIds": [
+              "E2"
+            ]
+          },
+          {
+            "criterion": "Environmental constraints",
+            "status": "pass",
+            "reason": "No sensitive environmental area recorded within 500 m.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          {
+            "criterion": "Rights and encroachment",
+            "status": "pass",
+            "reason": "No occupation or third-party rights found at inspection.",
+            "evidenceIds": [
+              "E3"
+            ]
+          }
+        ],
+        "ratings": {
+          "publicNeed": {
+            "value": 2,
+            "reason": "Former staff quarters, mostly vacant.",
+            "evidenceIds": [
+              "E4"
+            ]
+          },
+          "fiscalValue": {
+            "value": 2,
+            "reason": "Holding cost of RM 52,000 a year continues.",
+            "evidenceIds": [
+              "E1",
+              "E6"
+            ]
+          },
+          "readiness": {
+            "value": 4,
+            "reason": "Nothing new to arrange.",
+            "evidenceIds": [
+              "E3"
+            ]
+          },
+          "sustainability": {
+            "value": 3,
+            "reason": "Existing buildings, no change.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          "socialBenefit": {
+            "value": 2,
+            "reason": "Little benefit to residents.",
+            "evidenceIds": [
+              "E4"
+            ]
+          }
+        },
+        "capitalCostMyr": 0,
+        "annualNetCostMyr": 52000,
+        "fundingStatus": "not_required",
+        "risks": [
+          "Building decay"
+        ],
+        "nonMonetisedImpacts": [
+          "None added"
+        ],
+        "leadAgency": "KKM Development Division",
+        "consultedAgencies": [
+          "JKPTG"
+        ],
+        "requiredApprovals": [],
+        "nextAction": "Keep under KKM management",
+        "reviewDate": "2027-12-31"
+      },
+      {
+        "id": "DL-PRK-005-lease",
+        "pathway": "lease_shared",
+        "checks": [
+          {
+            "criterion": "Ownership",
+            "status": "pass",
+            "reason": "Registered to the Federal Lands Commissioner for KKM use.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Title conditions",
+            "status": "pass",
+            "reason": "Title condition allows health and community purposes.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Statutory powers",
+            "status": "pass",
+            "reason": "Health and community purposes assumed within KKM powers (demo assumption).",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Planning restrictions",
+            "status": "pass",
+            "reason": "Zoned institutional in the local plan.",
+            "evidenceIds": [
+              "E2"
+            ]
+          },
+          {
+            "criterion": "Environmental constraints",
+            "status": "pass",
+            "reason": "No sensitive environmental area recorded within 500 m.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          {
+            "criterion": "Rights and encroachment",
+            "status": "pass",
+            "reason": "No occupation or third-party rights found at inspection.",
+            "evidenceIds": [
+              "E3"
+            ]
+          }
+        ],
+        "ratings": {
+          "publicNeed": {
+            "value": 4,
+            "reason": "Shared use by a community health NGO meets local need.",
+            "evidenceIds": [
+              "E4"
+            ]
+          },
+          "fiscalValue": {
+            "value": 4,
+            "reason": "Modelled net lease income of RM 30,000 a year.",
+            "evidenceIds": [
+              "E1",
+              "E6"
+            ]
+          },
+          "readiness": {
+            "value": 4,
+            "reason": "Buildings usable after light repairs.",
+            "evidenceIds": [
+              "E3"
+            ]
+          },
+          "sustainability": {
+            "value": 3,
+            "reason": "Reuses existing buildings.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          "socialBenefit": {
+            "value": 3,
+            "reason": "Health outreach for nearby residents.",
+            "evidenceIds": [
+              "E4"
+            ]
+          }
+        },
+        "capitalCostMyr": 250000,
+        "annualNetCostMyr": -30000,
+        "fundingStatus": "identified",
+        "risks": [
+          "Operator capacity"
+        ],
+        "nonMonetisedImpacts": [
+          "Community health outreach"
+        ],
+        "leadAgency": "KKM Development Division",
+        "consultedAgencies": [
+          "JKPTG",
+          "JPPH"
+        ],
+        "requiredApprovals": [
+          "Federal Lands Commissioner consent to lease"
+        ],
+        "nextAction": "Draft shared-use terms with JKPTG",
+        "reviewDate": "2027-02-28"
+      }
+    ]
+  },
+  {
+    "id": "DL-PNG-006",
+    "state": "Pulau Pinang",
+    "district": "Seberang Perai Tengah",
+    "ministry": "MOT",
+    "areaHa": 5.4,
+    "utilisation": "idle",
+    "titleStatus": null,
+    "annualHoldingCostMyr": null,
+    "indicativeValueMyr": null,
+    "location": {
+      "lat": 5.4,
+      "lng": 100.4
+    },
+    "evidence": [
+      {
+        "id": "E1",
+        "description": "Land register enquiry: no title record found",
+        "source": "JKPTG land record (simulated)",
+        "asOf": "2026-09-12",
+        "synthetic": true
+      },
+      {
+        "id": "E2",
+        "description": "Local plan zoning extract",
+        "source": "Local authority plan (simulated)",
+        "asOf": "2026-07-01",
+        "synthetic": true
+      },
+      {
+        "id": "E3",
+        "description": "Site inspection note",
+        "source": "Ministry development division (simulated)",
+        "asOf": "2026-09-18",
+        "synthetic": true
+      },
+      {
+        "id": "E4",
+        "description": "Public service demand study",
+        "source": "District office survey (simulated)",
+        "asOf": "2026-08-03",
+        "synthetic": true
+      },
+      {
+        "id": "E5",
+        "description": "Flood exposure screening",
+        "source": "Public flood map layer (simulated)",
+        "asOf": "2026-08-20",
+        "synthetic": true
+      },
+      {
+        "id": "E6",
+        "description": "Indicative cost and value note",
+        "source": "Desk estimate prepared for this demonstration (simulated)",
+        "asOf": "2026-10-01",
+        "synthetic": true
+      }
+    ],
+    "options": [
+      {
+        "id": "DL-PNG-006-retain",
+        "pathway": "retain",
+        "checks": [
+          {
+            "criterion": "Ownership",
+            "status": "unknown",
+            "reason": "No title record found for the parcel reference; ownership cannot be confirmed.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Title conditions",
+            "status": "pass",
+            "reason": "Title condition allows transport purposes.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Statutory powers",
+            "status": "pass",
+            "reason": "Transport purposes assumed within MOT powers (demo assumption).",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Planning restrictions",
+            "status": "pass",
+            "reason": "Zoned transport / infrastructure in the local plan.",
+            "evidenceIds": [
+              "E2"
+            ]
+          },
+          {
+            "criterion": "Environmental constraints",
+            "status": "pass",
+            "reason": "No sensitive environmental area recorded within 500 m.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          {
+            "criterion": "Rights and encroachment",
+            "status": "pass",
+            "reason": "No occupation or third-party rights found at inspection.",
+            "evidenceIds": [
+              "E3"
+            ]
+          }
+        ],
+        "ratings": {
+          "publicNeed": {
+            "value": 2,
+            "reason": "Former transport depot reserve; no current MOT plan.",
+            "evidenceIds": [
+              "E4"
+            ]
+          },
+          "fiscalValue": {
+            "value": 1,
+            "reason": "Holding cost not recorded.",
+            "evidenceIds": [
+              "E1",
+              "E6"
+            ]
+          },
+          "readiness": {
+            "value": 3,
+            "reason": "Nothing new to arrange.",
+            "evidenceIds": [
+              "E3"
+            ]
+          },
+          "sustainability": {
+            "value": 3,
+            "reason": "Vacant land, no change.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          "socialBenefit": {
+            "value": 1,
+            "reason": "No benefit to residents.",
+            "evidenceIds": [
+              "E4"
+            ]
+          }
+        },
+        "capitalCostMyr": 0,
+        "annualNetCostMyr": null,
+        "fundingStatus": "not_required",
+        "risks": [
+          "Unrecorded ownership"
+        ],
+        "nonMonetisedImpacts": [
+          "None added"
+        ],
+        "leadAgency": "MOT Development Division",
+        "consultedAgencies": [
+          "JKPTG"
+        ],
+        "requiredApprovals": [],
+        "nextAction": "Request a title search from JKPTG",
+        "reviewDate": "2027-01-15"
+      },
+      {
+        "id": "DL-PNG-006-lease",
+        "pathway": "lease_shared",
+        "checks": [
+          {
+            "criterion": "Ownership",
+            "status": "unknown",
+            "reason": "No title record found for the parcel reference; ownership cannot be confirmed.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Title conditions",
+            "status": "pass",
+            "reason": "Title condition allows transport purposes.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Statutory powers",
+            "status": "pass",
+            "reason": "Transport purposes assumed within MOT powers (demo assumption).",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Planning restrictions",
+            "status": "pass",
+            "reason": "Zoned transport / infrastructure in the local plan.",
+            "evidenceIds": [
+              "E2"
+            ]
+          },
+          {
+            "criterion": "Environmental constraints",
+            "status": "pass",
+            "reason": "No sensitive environmental area recorded within 500 m.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          {
+            "criterion": "Rights and encroachment",
+            "status": "pass",
+            "reason": "No occupation or third-party rights found at inspection.",
+            "evidenceIds": [
+              "E3"
+            ]
+          }
+        ],
+        "ratings": {
+          "publicNeed": {
+            "value": 3,
+            "reason": "Logistics operators seek land near the port.",
+            "evidenceIds": [
+              "E4"
+            ]
+          },
+          "fiscalValue": {
+            "value": 4,
+            "reason": "Lease income possible.",
+            "evidenceIds": [
+              "E1",
+              "E6"
+            ]
+          },
+          "readiness": {
+            "value": 2,
+            "reason": "Cannot proceed until ownership is confirmed.",
+            "evidenceIds": [
+              "E3"
+            ]
+          },
+          "sustainability": {
+            "value": 3,
+            "reason": "Hardstanding already in place.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          "socialBenefit": {
+            "value": 2,
+            "reason": "Some local jobs.",
+            "evidenceIds": [
+              "E4"
+            ]
+          }
+        },
+        "capitalCostMyr": 0,
+        "annualNetCostMyr": null,
+        "fundingStatus": "not_required",
+        "risks": [
+          "Lease granted without clear title"
+        ],
+        "nonMonetisedImpacts": [
+          "Local employment"
+        ],
+        "leadAgency": "MOT Development Division",
+        "consultedAgencies": [
+          "JKPTG",
+          "JPPH"
+        ],
+        "requiredApprovals": [],
+        "nextAction": "Request a title search from JKPTG",
+        "reviewDate": "2027-01-15"
+      }
+    ]
+  },
+  {
+    "id": "DL-PHG-007",
+    "state": "Pahang",
+    "district": "Kuantan",
+    "ministry": "KPKM",
+    "areaHa": 22,
+    "utilisation": "underutilised",
+    "titleStatus": "Federal land, reserved for agriculture (synthetic)",
+    "annualHoldingCostMyr": 95000,
+    "indicativeValueMyr": 15000000,
+    "location": {
+      "lat": 3.8,
+      "lng": 103.3
+    },
+    "evidence": [
+      {
+        "id": "E1",
+        "description": "Title search extract for DL-PHG-007",
+        "source": "JKPTG land record (simulated)",
+        "asOf": "2026-09-12",
+        "synthetic": true
+      },
+      {
+        "id": "E2",
+        "description": "Local plan zoning extract",
+        "source": "Local authority plan (simulated)",
+        "asOf": "2026-07-01",
+        "synthetic": true
+      },
+      {
+        "id": "E3",
+        "description": "Site inspection note",
+        "source": "Ministry development division (simulated)",
+        "asOf": "2026-09-18",
+        "synthetic": true
+      },
+      {
+        "id": "E4",
+        "description": "Public service demand study",
+        "source": "District office survey (simulated)",
+        "asOf": "2026-08-03",
+        "synthetic": true
+      },
+      {
+        "id": "E5",
+        "description": "Flood exposure screening",
+        "source": "Public flood map layer (simulated)",
+        "asOf": "2026-08-20",
+        "synthetic": true
+      },
+      {
+        "id": "E6",
+        "description": "Indicative cost and value note",
+        "source": "Desk estimate prepared for this demonstration (simulated)",
+        "asOf": "2026-10-01",
+        "synthetic": true
+      }
+    ],
+    "options": [
+      {
+        "id": "DL-PHG-007-retain",
+        "pathway": "retain",
+        "checks": [
+          {
+            "criterion": "Ownership",
+            "status": "pass",
+            "reason": "Registered to the Federal Lands Commissioner for KPKM use.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Title conditions",
+            "status": "pass",
+            "reason": "Title condition allows agricultural and community purposes.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Statutory powers",
+            "status": "pass",
+            "reason": "Agricultural and community purposes assumed within KPKM powers (demo assumption).",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Planning restrictions",
+            "status": "pass",
+            "reason": "Zoned agriculture / institutional in the local plan.",
+            "evidenceIds": [
+              "E2"
+            ]
+          },
+          {
+            "criterion": "Environmental constraints",
+            "status": "pass",
+            "reason": "No sensitive environmental area recorded within 500 m.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          {
+            "criterion": "Rights and encroachment",
+            "status": "pass",
+            "reason": "No occupation or third-party rights found at inspection.",
+            "evidenceIds": [
+              "E3"
+            ]
+          }
+        ],
+        "ratings": {
+          "publicNeed": {
+            "value": 3,
+            "reason": "Part of the site used for seed trials.",
+            "evidenceIds": [
+              "E4"
+            ]
+          },
+          "fiscalValue": {
+            "value": 2,
+            "reason": "Holding cost of RM 95,000 a year for a mostly unused site.",
+            "evidenceIds": [
+              "E1",
+              "E6"
+            ]
+          },
+          "readiness": {
+            "value": 3,
+            "reason": "Current trials continue.",
+            "evidenceIds": [
+              "E3"
+            ]
+          },
+          "sustainability": {
+            "value": 3,
+            "reason": "Agricultural cover maintained.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          "socialBenefit": {
+            "value": 2,
+            "reason": "Limited community benefit.",
+            "evidenceIds": [
+              "E4"
+            ]
+          }
+        },
+        "capitalCostMyr": 0,
+        "annualNetCostMyr": 95000,
+        "fundingStatus": "not_required",
+        "risks": [
+          "Underuse continues"
+        ],
+        "nonMonetisedImpacts": [
+          "None added"
+        ],
+        "leadAgency": "KPKM Development Division",
+        "consultedAgencies": [
+          "JKPTG"
+        ],
+        "requiredApprovals": [],
+        "nextAction": "Continue seed trials on part of the site",
+        "reviewDate": "2027-12-31"
+      },
+      {
+        "id": "DL-PHG-007-repurpose",
+        "pathway": "repurpose",
+        "checks": [
+          {
+            "criterion": "Ownership",
+            "status": "pass",
+            "reason": "Registered to the Federal Lands Commissioner for KPKM use.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Title conditions",
+            "status": "pass",
+            "reason": "Title condition allows agricultural and community purposes.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Statutory powers",
+            "status": "pass",
+            "reason": "Agricultural and community purposes assumed within KPKM powers (demo assumption).",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Planning restrictions",
+            "status": "pass",
+            "reason": "Zoned agriculture / institutional in the local plan.",
+            "evidenceIds": [
+              "E2"
+            ]
+          },
+          {
+            "criterion": "Environmental constraints",
+            "status": "pass",
+            "reason": "No sensitive environmental area recorded within 500 m.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          {
+            "criterion": "Rights and encroachment",
+            "status": "pass",
+            "reason": "No occupation or third-party rights found at inspection.",
+            "evidenceIds": [
+              "E3"
+            ]
+          }
+        ],
+        "ratings": {
+          "publicNeed": {
+            "value": 4,
+            "reason": "Agricultural training centre for young farmers.",
+            "evidenceIds": [
+              "E4"
+            ]
+          },
+          "fiscalValue": {
+            "value": 3,
+            "reason": "Running cost partly offset by course fees.",
+            "evidenceIds": [
+              "E1",
+              "E6"
+            ]
+          },
+          "readiness": {
+            "value": 3,
+            "reason": "Concept agreed in principle with the state agency.",
+            "evidenceIds": [
+              "E3"
+            ]
+          },
+          "sustainability": {
+            "value": 4,
+            "reason": "Demonstration plots for climate-resilient crops.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          "socialBenefit": {
+            "value": 4,
+            "reason": "Training places for 300 young farmers a year.",
+            "evidenceIds": [
+              "E4"
+            ]
+          }
+        },
+        "capitalCostMyr": 5200000,
+        "annualNetCostMyr": 180000,
+        "fundingStatus": "unconfirmed",
+        "risks": [
+          "Funding gap",
+          "Low course take-up"
+        ],
+        "nonMonetisedImpacts": [
+          "Skills for young farmers",
+          "Food security"
+        ],
+        "leadAgency": "KPKM Development Division",
+        "consultedAgencies": [
+          "JKPTG",
+          "State agriculture agency",
+          "MOF"
+        ],
+        "requiredApprovals": [
+          "Development funding allocation (MOF)"
+        ],
+        "nextAction": "Convene a review panel on the tied options",
+        "reviewDate": "2027-01-31"
+      },
+      {
+        "id": "DL-PHG-007-lease",
+        "pathway": "lease_shared",
+        "checks": [
+          {
+            "criterion": "Ownership",
+            "status": "pass",
+            "reason": "Registered to the Federal Lands Commissioner for KPKM use.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Title conditions",
+            "status": "pass",
+            "reason": "Title condition allows agricultural and community purposes.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Statutory powers",
+            "status": "pass",
+            "reason": "Agricultural and community purposes assumed within KPKM powers (demo assumption).",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Planning restrictions",
+            "status": "pass",
+            "reason": "Zoned agriculture / institutional in the local plan.",
+            "evidenceIds": [
+              "E2"
+            ]
+          },
+          {
+            "criterion": "Environmental constraints",
+            "status": "pass",
+            "reason": "No sensitive environmental area recorded within 500 m.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          {
+            "criterion": "Rights and encroachment",
+            "status": "pass",
+            "reason": "No occupation or third-party rights found at inspection.",
+            "evidenceIds": [
+              "E3"
+            ]
+          }
+        ],
+        "ratings": {
+          "publicNeed": {
+            "value": 3,
+            "reason": "Lease to a farmers' cooperative keeps the land in production.",
+            "evidenceIds": [
+              "E4"
+            ]
+          },
+          "fiscalValue": {
+            "value": 5,
+            "reason": "Modelled net lease income of RM 120,000 a year.",
+            "evidenceIds": [
+              "E1",
+              "E6"
+            ]
+          },
+          "readiness": {
+            "value": 4,
+            "reason": "Cooperative ready to start.",
+            "evidenceIds": [
+              "E3"
+            ]
+          },
+          "sustainability": {
+            "value": 3,
+            "reason": "Continued agricultural use.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          "socialBenefit": {
+            "value": 3,
+            "reason": "Income for local smallholders.",
+            "evidenceIds": [
+              "E4"
+            ]
+          }
+        },
+        "capitalCostMyr": 0,
+        "annualNetCostMyr": -120000,
+        "fundingStatus": "not_required",
+        "risks": [
+          "Cooperative default"
+        ],
+        "nonMonetisedImpacts": [
+          "Smallholder livelihoods"
+        ],
+        "leadAgency": "KPKM Development Division",
+        "consultedAgencies": [
+          "JKPTG",
+          "JPPH"
+        ],
+        "requiredApprovals": [
+          "Federal Lands Commissioner consent to lease"
+        ],
+        "nextAction": "Convene a review panel on the tied options",
+        "reviewDate": "2027-01-31"
+      }
+    ]
+  },
+  {
+    "id": "DL-NSN-008",
+    "state": "Negeri Sembilan",
+    "district": "Seremban",
+    "ministry": "KDN",
+    "areaHa": 0.9,
+    "utilisation": "idle",
+    "titleStatus": "Federal land, general government use (synthetic)",
+    "annualHoldingCostMyr": 28000,
+    "indicativeValueMyr": 4100000,
+    "location": {
+      "lat": 2.7,
+      "lng": 101.9
+    },
+    "evidence": [
+      {
+        "id": "E1",
+        "description": "Title search extract for DL-NSN-008",
+        "source": "JKPTG land record (simulated)",
+        "asOf": "2026-09-12",
+        "synthetic": true
+      },
+      {
+        "id": "E2",
+        "description": "Local plan zoning extract",
+        "source": "Local authority plan (simulated)",
+        "asOf": "2026-07-01",
+        "synthetic": true
+      },
+      {
+        "id": "E3",
+        "description": "Site inspection note",
+        "source": "Ministry development division (simulated)",
+        "asOf": "2026-09-18",
+        "synthetic": true
+      },
+      {
+        "id": "E4",
+        "description": "Public service demand study",
+        "source": "District office survey (simulated)",
+        "asOf": "2026-08-03",
+        "synthetic": true
+      },
+      {
+        "id": "E5",
+        "description": "Flood exposure screening",
+        "source": "Public flood map layer (simulated)",
+        "asOf": "2026-08-20",
+        "synthetic": true
+      },
+      {
+        "id": "E6",
+        "description": "Indicative cost and value note",
+        "source": "Desk estimate prepared for this demonstration (simulated)",
+        "asOf": "2026-10-01",
+        "synthetic": true
+      }
+    ],
+    "options": [
+      {
+        "id": "DL-NSN-008-retain",
+        "pathway": "retain",
+        "checks": [
+          {
+            "criterion": "Ownership",
+            "status": "pass",
+            "reason": "Registered to the Federal Lands Commissioner for KDN use.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Title conditions",
+            "status": "pass",
+            "reason": "Title condition allows government purposes.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Statutory powers",
+            "status": "pass",
+            "reason": "Government purposes assumed within KDN powers (demo assumption).",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Planning restrictions",
+            "status": "pass",
+            "reason": "Zoned commercial / mixed in the local plan.",
+            "evidenceIds": [
+              "E2"
+            ]
+          },
+          {
+            "criterion": "Environmental constraints",
+            "status": "pass",
+            "reason": "No sensitive environmental area recorded within 500 m.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          {
+            "criterion": "Rights and encroachment",
+            "status": "pass",
+            "reason": "No occupation or third-party rights found at inspection.",
+            "evidenceIds": [
+              "E3"
+            ]
+          }
+        ],
+        "ratings": {
+          "publicNeed": {
+            "value": 1,
+            "reason": "No KDN need for this small infill site.",
+            "evidenceIds": [
+              "E4"
+            ]
+          },
+          "fiscalValue": {
+            "value": 1,
+            "reason": "Holding cost of RM 28,000 a year continues.",
+            "evidenceIds": [
+              "E1",
+              "E6"
+            ]
+          },
+          "readiness": {
+            "value": 4,
+            "reason": "Nothing new to arrange.",
+            "evidenceIds": [
+              "E3"
+            ]
+          },
+          "sustainability": {
+            "value": 3,
+            "reason": "Vacant urban plot, no change.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          "socialBenefit": {
+            "value": 1,
+            "reason": "No benefit to residents.",
+            "evidenceIds": [
+              "E4"
+            ]
+          }
+        },
+        "capitalCostMyr": 0,
+        "annualNetCostMyr": 28000,
+        "fundingStatus": "not_required",
+        "risks": [
+          "Dumping and trespass"
+        ],
+        "nonMonetisedImpacts": [
+          "None added"
+        ],
+        "leadAgency": "KDN Development Division",
+        "consultedAgencies": [
+          "JKPTG"
+        ],
+        "requiredApprovals": [],
+        "nextAction": "Keep under KDN management",
+        "reviewDate": "2027-12-31"
+      },
+      {
+        "id": "DL-NSN-008-disposal",
+        "pathway": "consider_disposal",
+        "checks": [
+          {
+            "criterion": "Ownership",
+            "status": "pass",
+            "reason": "Registered to the Federal Lands Commissioner for KDN use.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Title conditions",
+            "status": "pass",
+            "reason": "Title condition allows government purposes.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Statutory powers",
+            "status": "pass",
+            "reason": "Government purposes assumed within KDN powers (demo assumption).",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Planning restrictions",
+            "status": "pass",
+            "reason": "Zoned commercial / mixed in the local plan.",
+            "evidenceIds": [
+              "E2"
+            ]
+          },
+          {
+            "criterion": "Environmental constraints",
+            "status": "pass",
+            "reason": "No sensitive environmental area recorded within 500 m.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          {
+            "criterion": "Rights and encroachment",
+            "status": "pass",
+            "reason": "No occupation or third-party rights found at inspection.",
+            "evidenceIds": [
+              "E3"
+            ]
+          }
+        ],
+        "ratings": {
+          "publicNeed": {
+            "value": 2,
+            "reason": "No public service use identified after a cross-ministry check.",
+            "evidenceIds": [
+              "E4"
+            ]
+          },
+          "fiscalValue": {
+            "value": 5,
+            "reason": "Sale at indicative value ends the holding cost.",
+            "evidenceIds": [
+              "E1",
+              "E6"
+            ]
+          },
+          "readiness": {
+            "value": 4,
+            "reason": "Small, clear site with road access.",
+            "evidenceIds": [
+              "E3"
+            ]
+          },
+          "sustainability": {
+            "value": 3,
+            "reason": "Infill development reduces pressure on greenfield land.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          "socialBenefit": {
+            "value": 2,
+            "reason": "Limited direct social benefit.",
+            "evidenceIds": [
+              "E4"
+            ]
+          }
+        },
+        "capitalCostMyr": 0,
+        "annualNetCostMyr": 0,
+        "fundingStatus": "not_required",
+        "risks": [
+          "Sale below value"
+        ],
+        "nonMonetisedImpacts": [
+          "Permanent loss of public land"
+        ],
+        "leadAgency": "KDN Development Division",
+        "consultedAgencies": [
+          "JKPTG",
+          "JPPH",
+          "MOF"
+        ],
+        "requiredApprovals": [
+          "Disposal consent",
+          "JPPH valuation advice"
+        ],
+        "nextAction": "Request JPPH valuation advice",
+        "reviewDate": "2027-03-31"
+      }
+    ]
+  },
+  {
+    "id": "DL-MLK-009",
+    "state": "Melaka",
+    "district": "Melaka Tengah",
+    "ministry": "MOF",
+    "areaHa": 1.4,
+    "utilisation": "utilised",
+    "titleStatus": "Federal land, government offices (synthetic)",
+    "annualHoldingCostMyr": 64000,
+    "indicativeValueMyr": 9800000,
+    "location": {
+      "lat": 2.2,
+      "lng": 102.3
+    },
+    "evidence": [
+      {
+        "id": "E1",
+        "description": "Title search extract for DL-MLK-009",
+        "source": "JKPTG land record (simulated)",
+        "asOf": "2026-09-12",
+        "synthetic": true
+      },
+      {
+        "id": "E2",
+        "description": "Local plan zoning extract",
+        "source": "Local authority plan (simulated)",
+        "asOf": "2026-07-01",
+        "synthetic": true
+      },
+      {
+        "id": "E3",
+        "description": "Site inspection note",
+        "source": "Ministry development division (simulated)",
+        "asOf": "2026-09-18",
+        "synthetic": true
+      },
+      {
+        "id": "E4",
+        "description": "Public service demand study",
+        "source": "District office survey (simulated)",
+        "asOf": "2026-08-03",
+        "synthetic": true
+      },
+      {
+        "id": "E5",
+        "description": "Flood exposure screening",
+        "source": "Public flood map layer (simulated)",
+        "asOf": "2026-08-20",
+        "synthetic": true
+      },
+      {
+        "id": "E6",
+        "description": "Indicative cost and value note",
+        "source": "Desk estimate prepared for this demonstration (simulated)",
+        "asOf": "2026-10-01",
+        "synthetic": true
+      }
+    ],
+    "options": [
+      {
+        "id": "DL-MLK-009-retain",
+        "pathway": "retain",
+        "checks": [
+          {
+            "criterion": "Ownership",
+            "status": "pass",
+            "reason": "Registered to the Federal Lands Commissioner for MOF use.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Title conditions",
+            "status": "pass",
+            "reason": "Title condition allows government office purposes.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Statutory powers",
+            "status": "pass",
+            "reason": "Government office purposes assumed within MOF powers (demo assumption).",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Planning restrictions",
+            "status": "pass",
+            "reason": "Zoned institutional in the local plan.",
+            "evidenceIds": [
+              "E2"
+            ]
+          },
+          {
+            "criterion": "Environmental constraints",
+            "status": "pass",
+            "reason": "No sensitive environmental area recorded within 500 m.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          {
+            "criterion": "Rights and encroachment",
+            "status": "pass",
+            "reason": "No occupation or third-party rights found at inspection.",
+            "evidenceIds": [
+              "E3"
+            ]
+          }
+        ],
+        "ratings": {
+          "publicNeed": {
+            "value": 4,
+            "reason": "Regional office in daily use.",
+            "evidenceIds": [
+              "E4"
+            ]
+          },
+          "fiscalValue": {
+            "value": 3,
+            "reason": "Avoids renting replacement space.",
+            "evidenceIds": [
+              "E1",
+              "E6"
+            ]
+          },
+          "readiness": {
+            "value": 5,
+            "reason": "In active use; nothing new to arrange.",
+            "evidenceIds": [
+              "E3"
+            ]
+          },
+          "sustainability": {
+            "value": 3,
+            "reason": "Existing building, no change.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          "socialBenefit": {
+            "value": 3,
+            "reason": "Public counter services for the district.",
+            "evidenceIds": [
+              "E4"
+            ]
+          }
+        },
+        "capitalCostMyr": 0,
+        "annualNetCostMyr": 64000,
+        "fundingStatus": "not_required",
+        "risks": [
+          "Building ageing"
+        ],
+        "nonMonetisedImpacts": [
+          "Access to public services"
+        ],
+        "leadAgency": "MOF",
+        "consultedAgencies": [
+          "JKPTG"
+        ],
+        "requiredApprovals": [],
+        "nextAction": "Confirm continued operational use",
+        "reviewDate": "2027-06-30"
+      },
+      {
+        "id": "DL-MLK-009-lease",
+        "pathway": "lease_shared",
+        "checks": [
+          {
+            "criterion": "Ownership",
+            "status": "pass",
+            "reason": "Registered to the Federal Lands Commissioner for MOF use.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Title conditions",
+            "status": "pass",
+            "reason": "Title condition allows government office purposes.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Statutory powers",
+            "status": "pass",
+            "reason": "Government office purposes assumed within MOF powers (demo assumption).",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Planning restrictions",
+            "status": "pass",
+            "reason": "Zoned institutional in the local plan.",
+            "evidenceIds": [
+              "E2"
+            ]
+          },
+          {
+            "criterion": "Environmental constraints",
+            "status": "pass",
+            "reason": "No sensitive environmental area recorded within 500 m.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          {
+            "criterion": "Rights and encroachment",
+            "status": "pass",
+            "reason": "No occupation or third-party rights found at inspection.",
+            "evidenceIds": [
+              "E3"
+            ]
+          }
+        ],
+        "ratings": {
+          "publicNeed": {
+            "value": 2,
+            "reason": "Share part of the building with another agency.",
+            "evidenceIds": [
+              "E4"
+            ]
+          },
+          "fiscalValue": {
+            "value": 4,
+            "reason": "Recharge income from the second agency.",
+            "evidenceIds": [
+              "E1",
+              "E6"
+            ]
+          },
+          "readiness": {
+            "value": 3,
+            "reason": "Space reconfiguration needed.",
+            "evidenceIds": [
+              "E3"
+            ]
+          },
+          "sustainability": {
+            "value": 2,
+            "reason": "Fit-out works add some embodied carbon.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          "socialBenefit": {
+            "value": 2,
+            "reason": "Little change for the public.",
+            "evidenceIds": [
+              "E4"
+            ]
+          }
+        },
+        "capitalCostMyr": 300000,
+        "annualNetCostMyr": 20000,
+        "fundingStatus": "unconfirmed",
+        "risks": [
+          "Space conflicts between agencies"
+        ],
+        "nonMonetisedImpacts": [
+          "Co-located services"
+        ],
+        "leadAgency": "MOF",
+        "consultedAgencies": [
+          "JKPTG"
+        ],
+        "requiredApprovals": [],
+        "nextAction": "Survey space use before any sharing",
+        "reviewDate": "2027-06-30"
+      }
+    ]
+  },
+  {
+    "id": "DL-SBH-010",
+    "state": "Sabah",
+    "district": "Kota Kinabalu",
+    "ministry": "KPM",
+    "areaHa": 6.3,
+    "utilisation": "unknown",
+    "titleStatus": "Federal land, reserved for education (synthetic)",
+    "annualHoldingCostMyr": 47000,
+    "indicativeValueMyr": 8500000,
+    "location": null,
+    "evidence": [
+      {
+        "id": "E1",
+        "description": "Title search extract for DL-SBH-010",
+        "source": "JKPTG land record (simulated)",
+        "asOf": "2026-09-12",
+        "synthetic": true
+      },
+      {
+        "id": "E2",
+        "description": "Local plan zoning extract",
+        "source": "Local authority plan (simulated)",
+        "asOf": "2026-07-01",
+        "synthetic": true
+      },
+      {
+        "id": "E3",
+        "description": "Site validation request (visit not yet made)",
+        "source": "KPM Development Division (simulated)",
+        "asOf": null,
+        "synthetic": true
+      },
+      {
+        "id": "E4",
+        "description": "Public service demand study",
+        "source": "District office survey (simulated)",
+        "asOf": "2026-08-03",
+        "synthetic": true
+      },
+      {
+        "id": "E5",
+        "description": "Flood exposure screening",
+        "source": "Public flood map layer (simulated)",
+        "asOf": "2026-08-20",
+        "synthetic": true
+      },
+      {
+        "id": "E6",
+        "description": "Indicative cost and value note",
+        "source": "Desk estimate prepared for this demonstration (simulated)",
+        "asOf": "2026-10-01",
+        "synthetic": true
+      }
+    ],
+    "options": [
+      {
+        "id": "DL-SBH-010-retain",
+        "pathway": "retain",
+        "checks": [
+          {
+            "criterion": "Ownership",
+            "status": "pass",
+            "reason": "Registered to the Federal Lands Commissioner for KPM use.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Title conditions",
+            "status": "pass",
+            "reason": "Title condition allows educational purposes.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Statutory powers",
+            "status": "pass",
+            "reason": "Educational purposes assumed within KPM powers (demo assumption).",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Planning restrictions",
+            "status": "pass",
+            "reason": "Zoned institutional in the local plan.",
+            "evidenceIds": [
+              "E2"
+            ]
+          },
+          {
+            "criterion": "Environmental constraints",
+            "status": "pass",
+            "reason": "No sensitive environmental area recorded within 500 m.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          {
+            "criterion": "Rights and encroachment",
+            "status": "unknown",
+            "reason": "Site validation pending; current use and any occupation not confirmed.",
+            "evidenceIds": [
+              "E3"
+            ]
+          }
+        ],
+        "ratings": {
+          "publicNeed": {
+            "value": 3,
+            "reason": "Possible future school expansion.",
+            "evidenceIds": [
+              "E4"
+            ]
+          },
+          "fiscalValue": {
+            "value": 2,
+            "reason": "Holding cost of RM 47,000 a year continues.",
+            "evidenceIds": [
+              "E1",
+              "E6"
+            ]
+          },
+          "readiness": {
+            "value": 3,
+            "reason": "Depends on what the site visit finds.",
+            "evidenceIds": [
+              "E3"
+            ]
+          },
+          "sustainability": {
+            "value": 3,
+            "reason": "Mostly vegetated, by desk review.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          "socialBenefit": {
+            "value": 2,
+            "reason": "Unclear until use is confirmed.",
+            "evidenceIds": [
+              "E4"
+            ]
+          }
+        },
+        "capitalCostMyr": 0,
+        "annualNetCostMyr": 47000,
+        "fundingStatus": "not_required",
+        "risks": [
+          "Unrecorded occupation"
+        ],
+        "nonMonetisedImpacts": [
+          "None added"
+        ],
+        "leadAgency": "KPM Development Division",
+        "consultedAgencies": [
+          "JKPTG",
+          "State land office"
+        ],
+        "requiredApprovals": [],
+        "nextAction": "Arrange a site validation visit",
+        "reviewDate": "2027-02-15"
+      },
+      {
+        "id": "DL-SBH-010-repurpose",
+        "pathway": "repurpose",
+        "checks": [
+          {
+            "criterion": "Ownership",
+            "status": "pass",
+            "reason": "Registered to the Federal Lands Commissioner for KPM use.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Title conditions",
+            "status": "pass",
+            "reason": "Title condition allows educational purposes.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Statutory powers",
+            "status": "pass",
+            "reason": "Educational purposes assumed within KPM powers (demo assumption).",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Planning restrictions",
+            "status": "pass",
+            "reason": "Zoned institutional in the local plan.",
+            "evidenceIds": [
+              "E2"
+            ]
+          },
+          {
+            "criterion": "Environmental constraints",
+            "status": "pass",
+            "reason": "No sensitive environmental area recorded within 500 m.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          {
+            "criterion": "Rights and encroachment",
+            "status": "unknown",
+            "reason": "Site validation pending; current use and any occupation not confirmed.",
+            "evidenceIds": [
+              "E3"
+            ]
+          }
+        ],
+        "ratings": {
+          "publicNeed": {
+            "value": 4,
+            "reason": "District shortage of preschool places.",
+            "evidenceIds": [
+              "E4"
+            ]
+          },
+          "fiscalValue": {
+            "value": 2,
+            "reason": "Running cost of a new preschool.",
+            "evidenceIds": [
+              "E1",
+              "E6"
+            ]
+          },
+          "readiness": {
+            "value": 2,
+            "reason": "Site use must be confirmed first.",
+            "evidenceIds": [
+              "E3"
+            ]
+          },
+          "sustainability": {
+            "value": 3,
+            "reason": "Can retain much of the vegetation.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          "socialBenefit": {
+            "value": 4,
+            "reason": "Preschool places for local families.",
+            "evidenceIds": [
+              "E4"
+            ]
+          }
+        },
+        "capitalCostMyr": 2400000,
+        "annualNetCostMyr": 150000,
+        "fundingStatus": "unconfirmed",
+        "risks": [
+          "Unrecorded occupation",
+          "Funding gap"
+        ],
+        "nonMonetisedImpacts": [
+          "Early childhood education"
+        ],
+        "leadAgency": "KPM Development Division",
+        "consultedAgencies": [
+          "JKPTG",
+          "State land office"
+        ],
+        "requiredApprovals": [],
+        "nextAction": "Arrange a site validation visit",
+        "reviewDate": "2027-02-15"
+      }
+    ]
+  },
+  {
+    "id": "DL-SWK-011",
+    "state": "Sarawak",
+    "district": "Kuching",
+    "ministry": "KKM",
+    "areaHa": 3.7,
+    "utilisation": "underutilised",
+    "titleStatus": "Federal land, reserved for health (synthetic)",
+    "annualHoldingCostMyr": 58000,
+    "indicativeValueMyr": 9000000,
+    "location": {
+      "lat": 1.5,
+      "lng": 110.3
+    },
+    "evidence": [
+      {
+        "id": "E1",
+        "description": "Title search extract for DL-SWK-011",
+        "source": "JKPTG land record (simulated)",
+        "asOf": "2026-09-12",
+        "synthetic": true
+      },
+      {
+        "id": "E2",
+        "description": "Local plan zoning extract",
+        "source": "Local authority plan (simulated)",
+        "asOf": "2026-07-01",
+        "synthetic": true
+      },
+      {
+        "id": "E3",
+        "description": "Site inspection note",
+        "source": "Ministry development division (simulated)",
+        "asOf": "2026-09-18",
+        "synthetic": true
+      },
+      {
+        "id": "E4",
+        "description": "Public service demand study",
+        "source": "District office survey (simulated)",
+        "asOf": "2026-08-03",
+        "synthetic": true
+      },
+      {
+        "id": "E5",
+        "description": "Flood exposure screening",
+        "source": "Public flood map layer (simulated)",
+        "asOf": "2026-08-20",
+        "synthetic": true
+      },
+      {
+        "id": "E6",
+        "description": "Indicative cost and value note",
+        "source": "Desk estimate prepared for this demonstration (simulated)",
+        "asOf": "2026-10-01",
+        "synthetic": true
+      }
+    ],
+    "options": [
+      {
+        "id": "DL-SWK-011-retain",
+        "pathway": "retain",
+        "checks": [
+          {
+            "criterion": "Ownership",
+            "status": "pass",
+            "reason": "Registered to the Federal Lands Commissioner for KKM use.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Title conditions",
+            "status": "pass",
+            "reason": "Title condition allows health purposes.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Statutory powers",
+            "status": "pass",
+            "reason": "Health purposes assumed within KKM powers (demo assumption).",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Planning restrictions",
+            "status": "pass",
+            "reason": "Zoned institutional in the local plan.",
+            "evidenceIds": [
+              "E2"
+            ]
+          },
+          {
+            "criterion": "Environmental constraints",
+            "status": "pass",
+            "reason": "No sensitive environmental area recorded within 500 m.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          {
+            "criterion": "Rights and encroachment",
+            "status": "pass",
+            "reason": "No occupation or third-party rights found at inspection.",
+            "evidenceIds": [
+              "E3"
+            ]
+          }
+        ],
+        "ratings": {
+          "publicNeed": {
+            "value": 2,
+            "reason": "Store buildings with occasional use.",
+            "evidenceIds": [
+              "E4"
+            ]
+          },
+          "fiscalValue": {
+            "value": 2,
+            "reason": "Holding cost of RM 58,000 a year continues.",
+            "evidenceIds": [
+              "E1",
+              "E6"
+            ]
+          },
+          "readiness": {
+            "value": 4,
+            "reason": "Nothing new to arrange.",
+            "evidenceIds": [
+              "E3"
+            ]
+          },
+          "sustainability": {
+            "value": 3,
+            "reason": "Existing buildings, no change.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          "socialBenefit": {
+            "value": 2,
+            "reason": "Little benefit to residents.",
+            "evidenceIds": [
+              "E4"
+            ]
+          }
+        },
+        "capitalCostMyr": 0,
+        "annualNetCostMyr": 58000,
+        "fundingStatus": "not_required",
+        "risks": [
+          "Building decay"
+        ],
+        "nonMonetisedImpacts": [
+          "None added"
+        ],
+        "leadAgency": "KKM Development Division",
+        "consultedAgencies": [
+          "JKPTG"
+        ],
+        "requiredApprovals": [],
+        "nextAction": "Keep under KKM management",
+        "reviewDate": "2027-12-31"
+      },
+      {
+        "id": "DL-SWK-011-repurpose",
+        "pathway": "repurpose",
+        "checks": [
+          {
+            "criterion": "Ownership",
+            "status": "pass",
+            "reason": "Registered to the Federal Lands Commissioner for KKM use.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Title conditions",
+            "status": "pass",
+            "reason": "Title condition allows health purposes.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Statutory powers",
+            "status": "pass",
+            "reason": "Health purposes assumed within KKM powers (demo assumption).",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Planning restrictions",
+            "status": "pass",
+            "reason": "Zoned institutional in the local plan.",
+            "evidenceIds": [
+              "E2"
+            ]
+          },
+          {
+            "criterion": "Environmental constraints",
+            "status": "pass",
+            "reason": "No sensitive environmental area recorded within 500 m.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          {
+            "criterion": "Rights and encroachment",
+            "status": "pass",
+            "reason": "No occupation or third-party rights found at inspection.",
+            "evidenceIds": [
+              "E3"
+            ]
+          }
+        ],
+        "ratings": {
+          "publicNeed": {
+            "value": 5,
+            "reason": "Nearest community clinic is over 10 km away.",
+            "evidenceIds": [
+              "E4"
+            ]
+          },
+          "fiscalValue": {
+            "value": 3,
+            "reason": "Running cost of RM 200,000 a year; ends holding cost.",
+            "evidenceIds": [
+              "E1",
+              "E6"
+            ]
+          },
+          "readiness": {
+            "value": 4,
+            "reason": "Site cleared; outline design ready.",
+            "evidenceIds": [
+              "E3"
+            ]
+          },
+          "sustainability": {
+            "value": 3,
+            "reason": "Built on the existing building footprint.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          "socialBenefit": {
+            "value": 4,
+            "reason": "Primary care for an estimated 20,000 residents.",
+            "evidenceIds": [
+              "E4"
+            ]
+          }
+        },
+        "capitalCostMyr": 6500000,
+        "annualNetCostMyr": 200000,
+        "fundingStatus": "unconfirmed",
+        "risks": [
+          "Funding gap",
+          "Staffing"
+        ],
+        "nonMonetisedImpacts": [
+          "Access to primary care"
+        ],
+        "leadAgency": "KKM Development Division",
+        "consultedAgencies": [
+          "JKPTG",
+          "State health department",
+          "MOF"
+        ],
+        "requiredApprovals": [
+          "Development funding allocation (MOF)",
+          "Planning permission from the local authority"
+        ],
+        "nextAction": "Prepare a clinic concept and cost note",
+        "reviewDate": "2027-03-31"
+      }
+    ]
+  },
+  {
+    "id": "DL-TRG-012",
+    "state": "Terengganu",
+    "district": "Kuala Terengganu",
+    "ministry": "KBS",
+    "areaHa": 2.2,
+    "utilisation": "idle",
+    "titleStatus": "Federal land, former school site (synthetic)",
+    "annualHoldingCostMyr": 33000,
+    "indicativeValueMyr": 3900000,
+    "location": {
+      "lat": 5.3,
+      "lng": 103.1
+    },
+    "evidence": [
+      {
+        "id": "E1",
+        "description": "Title search extract for DL-TRG-012",
+        "source": "JKPTG land record (simulated)",
+        "asOf": "2026-09-12",
+        "synthetic": true
+      },
+      {
+        "id": "E2",
+        "description": "Local plan zoning extract",
+        "source": "Local authority plan (simulated)",
+        "asOf": "2026-07-01",
+        "synthetic": true
+      },
+      {
+        "id": "E3",
+        "description": "Site inspection note: cleared former school site",
+        "source": "KBS Development Division (simulated)",
+        "asOf": "2026-09-18",
+        "synthetic": true
+      },
+      {
+        "id": "E4",
+        "description": "Public service demand study",
+        "source": "District office survey (simulated)",
+        "asOf": "2026-08-03",
+        "synthetic": true
+      },
+      {
+        "id": "E5",
+        "description": "Flood and climate screening: low-lying site, drainage study outstanding",
+        "source": "Public flood map layer (simulated)",
+        "asOf": "2026-08-20",
+        "synthetic": true
+      },
+      {
+        "id": "E6",
+        "description": "Indicative cost and value note",
+        "source": "Desk estimate prepared for this demonstration (simulated)",
+        "asOf": "2026-10-01",
+        "synthetic": true
+      }
+    ],
+    "options": [
+      {
+        "id": "DL-TRG-012-retain",
+        "pathway": "retain",
+        "checks": [
+          {
+            "criterion": "Ownership",
+            "status": "pass",
+            "reason": "Registered to the Federal Lands Commissioner for KBS use.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Title conditions",
+            "status": "pass",
+            "reason": "Title condition allows sports and community purposes.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Statutory powers",
+            "status": "pass",
+            "reason": "Sports and community purposes assumed within KBS powers (demo assumption).",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Planning restrictions",
+            "status": "pass",
+            "reason": "Zoned open space / recreation in the local plan.",
+            "evidenceIds": [
+              "E2"
+            ]
+          },
+          {
+            "criterion": "Environmental constraints",
+            "status": "pass",
+            "reason": "No sensitive environmental area recorded within 500 m.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          {
+            "criterion": "Rights and encroachment",
+            "status": "pass",
+            "reason": "No occupation or third-party rights found at inspection.",
+            "evidenceIds": [
+              "E3"
+            ]
+          }
+        ],
+        "ratings": {
+          "publicNeed": {
+            "value": 1,
+            "reason": "No KBS programme planned for the cleared site.",
+            "evidenceIds": [
+              "E4"
+            ]
+          },
+          "fiscalValue": {
+            "value": 2,
+            "reason": "Holding cost of RM 33,000 a year continues.",
+            "evidenceIds": [
+              "E1",
+              "E6"
+            ]
+          },
+          "readiness": {
+            "value": 2,
+            "reason": "Site needs clearing and fencing to stay safe.",
+            "evidenceIds": [
+              "E3"
+            ]
+          },
+          "sustainability": {
+            "value": 2,
+            "reason": "Bare ground with standing water after heavy rain.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          "socialBenefit": {
+            "value": 1,
+            "reason": "No benefit to residents.",
+            "evidenceIds": [
+              "E4"
+            ]
+          }
+        },
+        "capitalCostMyr": 0,
+        "annualNetCostMyr": 33000,
+        "fundingStatus": "not_required",
+        "risks": [
+          "Standing water",
+          "Dumping"
+        ],
+        "nonMonetisedImpacts": [
+          "None added"
+        ],
+        "leadAgency": "KBS Development Division",
+        "consultedAgencies": [
+          "JKPTG"
+        ],
+        "requiredApprovals": [],
+        "nextAction": "Keep the site fenced and cleared",
+        "reviewDate": "2027-12-31"
+      },
+      {
+        "id": "DL-TRG-012-repurpose",
+        "pathway": "repurpose",
+        "checks": [
+          {
+            "criterion": "Ownership",
+            "status": "pass",
+            "reason": "Registered to the Federal Lands Commissioner for KBS use.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Title conditions",
+            "status": "pass",
+            "reason": "Title condition allows sports and community purposes.",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Statutory powers",
+            "status": "pass",
+            "reason": "Sports and community purposes assumed within KBS powers (demo assumption).",
+            "evidenceIds": [
+              "E1"
+            ]
+          },
+          {
+            "criterion": "Planning restrictions",
+            "status": "pass",
+            "reason": "Zoned open space / recreation in the local plan.",
+            "evidenceIds": [
+              "E2"
+            ]
+          },
+          {
+            "criterion": "Environmental constraints",
+            "status": "pass",
+            "reason": "No sensitive environmental area recorded within 500 m.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          {
+            "criterion": "Rights and encroachment",
+            "status": "pass",
+            "reason": "No occupation or third-party rights found at inspection.",
+            "evidenceIds": [
+              "E3"
+            ]
+          }
+        ],
+        "ratings": {
+          "publicNeed": {
+            "value": 2,
+            "reason": "Demand for public green space is not yet evidenced.",
+            "evidenceIds": [
+              "E4"
+            ]
+          },
+          "fiscalValue": {
+            "value": 0,
+            "reason": "Maintenance cost with no income; no budget identified.",
+            "evidenceIds": [
+              "E1",
+              "E6"
+            ]
+          },
+          "readiness": {
+            "value": 1,
+            "reason": "No maintaining body agreed; design not started.",
+            "evidenceIds": [
+              "E3"
+            ]
+          },
+          "sustainability": {
+            "value": 5,
+            "reason": "Community green space with tree planting and a retention pond; the flood benefit depends on a drainage study not yet done.",
+            "evidenceIds": [
+              "E5"
+            ]
+          },
+          "socialBenefit": {
+            "value": 4,
+            "reason": "Open space within walking distance of three housing estates.",
+            "evidenceIds": [
+              "E4"
+            ]
+          }
+        },
+        "capitalCostMyr": 1200000,
+        "annualNetCostMyr": 80000,
+        "fundingStatus": "unconfirmed",
+        "risks": [
+          "No maintenance budget",
+          "Flood benefit unproven"
+        ],
+        "nonMonetisedImpacts": [
+          "Green space and tree cover",
+          "Possible local flood relief",
+          "Recreation"
+        ],
+        "leadAgency": "KBS Development Division",
+        "consultedAgencies": [
+          "JKPTG",
+          "Local council",
+          "JPS (drainage and irrigation)"
+        ],
+        "requiredApprovals": [
+          "Federal Lands Commissioner consent to change of use"
+        ],
+        "nextAction": "Gather missing demand evidence",
+        "reviewDate": "2027-02-28"
+      }
+    ]
+  }
+]

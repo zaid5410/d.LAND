@@ -157,7 +157,8 @@ describe("db:seed and db:reset refuse production from the command line", () => {
 
 describe("validateFixture", () => {
   it("accepts the real parcels.json", () => {
-    expect(validateFixture(fixture).parcels).toHaveLength(12);
+    expect(validateFixture(fixture).parcels).toHaveLength(fixture.length);
+    expect(fixture.length).toBeGreaterThan(12);
   });
 
   it("rejects invalid data with every issue listed", () => {

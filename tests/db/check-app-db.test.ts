@@ -44,11 +44,11 @@ async function check(env: Record<string, string>): Promise<{ code: number; stdou
 }
 
 describe("npm run db:check", () => {
-  it("passes for the app login role and loads the 12 parcels", async () => {
+  it("passes for the app login role and loads every parcel in the fixture", async () => {
     const result = await check({ DATABASE_URL: appLogin.toString() });
     expect(result.stderr).not.toMatch(/failed/);
     expect(result.code).toBe(0);
-    expect(result.stdout).toMatch(new RegExp(`connected as ${appLogin.username}, which has the dland_app rights only\\. 12 parcels load`));
+    expect(result.stdout).toMatch(new RegExp(`connected as ${appLogin.username}, which has the dland_app rights only\\. ${(fixture as unknown[]).length} parcels load`));
   });
 
   it("passes when the app role is swapped into an owner DATABASE_URL, as on Vercel", async () => {
