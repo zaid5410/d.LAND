@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { Main, PageHeader, Stepper } from "@/components/layout";
 import { LandRegister } from "@/components/register/land-register";
+import { requireUser } from "@/lib/auth/session";
 import { getParcels } from "@/lib/db/parcels";
 import { distinctValues } from "@/lib/overview";
 import { buildRegisterParcels } from "@/lib/register";
@@ -14,6 +15,8 @@ export const metadata: Metadata = { title: "Land register" };
 // selected parcel's evidence, as the URL changes.
 
 export default async function LandRegisterPage() {
+  // Signed-in, active accounts only (§10.6). Always first.
+  await requireUser();
   // Read the database per request, never at build time (§10.1).
   await connection();
   const parcels = await getParcels();

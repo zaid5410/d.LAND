@@ -43,3 +43,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Signed-in browser state saved by the Playwright setup (ticket 21)
+/playwright/.auth/

@@ -4,7 +4,9 @@ import { createMigratedDatabase, type TestDatabase } from "./helpers";
 
 // §16 least privilege: the app's login role (a member of `dland_app`) can read
 // parcel data and save action tracker edits, but cannot change the schema,
-// change parcel data or rewrite the change log.
+// change parcel data or rewrite the change log. From ticket 21 it can also
+// create pending accounts, record sign-in attempts and manage sessions, but
+// cannot activate an account, change a role or a password, or delete users.
 
 let db: TestDatabase;
 let owner: Client;
@@ -62,6 +64,40 @@ describe("the dland_app role", () => {
       { event: "update" },
       { event: "reset" },
     ]);
+  });
+
+  it("creates a pending user account, records sign-ins, and starts and ends sessions (ticket 21)", async () => {
+    const created = await app.query<{ id: string; role: string; status: string }>(
+      `INSERT INTO users (email, name, password_hash) VALUES ('roles@example.gov.my', 'Roles Test', 'scrypt$x')
+       RETURNING id, role, status`,
+    );
+    expect(created.rows[0]).toMatchObject({ role: "user", status: "pending" });
+    const id = created.rows[0]!.id;
+    await app.query("UPDATE users SET failed_logins = failed_logins + 1, locked_until = now() WHERE id = $1", [id]);
+    await app.query("UPDATE users SET failed_logins = 0, locked_until = NULL, last_sign_in_at = now() WHERE id = $1", [id]);
+    await app.query("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (sha256('t'), $1, now() + interval '1 hour')", [id]);
+    expect((await app.query("SELECT count(*)::int AS n FROM sessions")).rows).toEqual([{ n: 1 }]);
+    await app.query("DELETE FROM sessions WHERE user_id = $1", [id]);
+    await owner.query("DELETE FROM users WHERE id = $1", [id]);
+  });
+
+  it.each([
+    ["create an active account", "INSERT INTO users (email, name, password_hash, status) VALUES ('a@example.gov.my', 'A', 'scrypt$x', 'active')"],
+    ["create an administrator", "INSERT INTO users (email, name, password_hash, role) VALUES ('b@example.gov.my', 'B', 'scrypt$x', 'admin')"],
+    ["choose a user ID", "INSERT INTO users (id, email, name, password_hash) VALUES (gen_random_uuid(), 'c@example.gov.my', 'C', 'scrypt$x')"],
+    ["activate an account", "UPDATE users SET status = 'active'"],
+    ["make an administrator", "UPDATE users SET role = 'admin'"],
+    ["change a password", "UPDATE users SET password_hash = 'scrypt$y'"],
+    ["change an email", "UPDATE users SET email = 'x@example.gov.my'"],
+    ["change a name", "UPDATE users SET name = 'X'"],
+    ["delete a user", "DELETE FROM users"],
+    ["truncate users", "TRUNCATE users"],
+    ["extend a session", "UPDATE sessions SET expires_at = now() + interval '1 year'"],
+    ["truncate sessions", "TRUNCATE sessions"],
+    ["drop the users table", "DROP TABLE users"],
+    ["alter the users table", "ALTER TABLE users DROP CONSTRAINT users_role_known"],
+  ])("cannot %s (ticket 21)", async (_label, sql) => {
+    await expectDenied(sql);
   });
 
   it.each([

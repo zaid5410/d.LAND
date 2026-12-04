@@ -5,6 +5,7 @@ import { ResetButton } from "@/components/actions/reset-button";
 import { Main, PageHeader, Stepper } from "@/components/layout";
 import { Card } from "@/components/ui";
 import { buildTrackerRows, editedSummary } from "@/lib/action-tracker";
+import { requireUser } from "@/lib/auth/session";
 import { getActionRows } from "@/lib/db/actions";
 import { getParcels } from "@/lib/db/parcels";
 
@@ -15,6 +16,8 @@ export const metadata: Metadata = { title: "Action tracker" };
 // the Server Actions in ./actions.ts, which refresh this page.
 
 export default async function ActionsPage() {
+  // Signed-in, active accounts only (§10.6). Always first.
+  await requireUser();
   // Read the database per request, never at build time (§10.1).
   await connection();
   const [parcels, saved] = await Promise.all([getParcels(), getActionRows()]);

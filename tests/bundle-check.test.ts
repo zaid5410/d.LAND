@@ -15,6 +15,21 @@ const ENV = {
   DATABASE_APP_PASSWORD: APP_PASSWORD,
 };
 
+describe("findLeaks: stored password hashes (ticket 21)", () => {
+  const HASH = "scrypt$ln=17,r=8,p=1$c2FsdHNhbHRzYWx0c2FsdA$aGFzaGhhc2hoYXNoaGFzaGhhc2hoYXNoaGFzaGhhc2g";
+
+  it("reports a password hash in a client file", () => {
+    expect(findLeaks("server/app/index.html", `<p>${HASH}</p>`, [])).toEqual([
+      { file: "server/app/index.html", what: "a stored password hash" },
+    ]);
+  });
+
+  it("does not report the hash format described in code or comments", () => {
+    const source = "// scrypt$ln=17,r=8,p=1$<salt, base64url>$<hash, base64url>\nconst F=/^scrypt\\$ln=(\\d{1,2})/;";
+    expect(findLeaks("static/chunks/a.js", source, [])).toEqual([]);
+  });
+});
+
 describe("secretsFrom", () => {
   it("collects whole values and connection-string passwords, without duplicates", () => {
     const labels = secretsFrom(ENV).map((s) => s.label);

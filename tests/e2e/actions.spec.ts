@@ -41,9 +41,12 @@ const cells = (page: Page, id: string) => row(page, id).getByRole("cell");
 const editor = (page: Page, id: string) => page.getByRole("form", { name: `Edit action for ${id}` });
 const summary = (page: Page) => page.getByTestId("edited-summary");
 
-/** A second, separate browser at the same width: no shared cookies or state. */
+/**
+ * A second, separate browser at the same width: no shared state, but signed
+ * in as the same test user (ticket 21).
+ */
 async function secondBrowser(browser: Browser, testInfo: TestInfo): Promise<Page> {
-  const context = await browser.newContext({ viewport: testInfo.project.use.viewport });
+  const context = await browser.newContext({ viewport: testInfo.project.use.viewport, storageState: testInfo.project.use.storageState });
   return context.newPage();
 }
 

@@ -81,3 +81,31 @@ describe("layer rules: components never import lib/db/", () => {
     expect(await restrictedImports("components/register/parcel-table.tsx", source)).toEqual([]);
   });
 });
+
+describe("layer rules: lib/auth/ (ticket 21)", () => {
+  it.each([
+    'import { cookies } from "next/headers";',
+    'import { cache } from "react";',
+    'import { getSessionUser } from "@/lib/db/sessions";',
+    'import "server-only";',
+  ])("the pure lib/auth/password.ts and lib/auth/routes.ts reject %s", async (source) => {
+    expect(await restrictedImports("lib/auth/password.ts", source)).toHaveLength(1);
+    expect(await restrictedImports("lib/auth/routes.ts", source)).toHaveLength(1);
+  });
+
+  it("the server-only lib/auth/session.ts may use Next.js, React and lib/db/", async () => {
+    const source = [
+      'import "server-only";',
+      'import { cookies } from "next/headers";',
+      'import { cache } from "react";',
+      'import { getSessionUser } from "@/lib/db/sessions";',
+    ].join("\n");
+    expect(await restrictedImports("lib/auth/session.ts", source)).toEqual([]);
+    expect(await restrictedImports("lib/auth/accounts.ts", source)).toEqual([]);
+  });
+
+  it("the server-only auth files never import the engine or view-model", async () => {
+    expect(await restrictedImports("lib/auth/session.ts", 'import { formatRM } from "@/lib/format";')).toHaveLength(1);
+    expect(await restrictedImports("lib/auth/accounts.ts", 'import { recommendParcel } from "../decision-engine";')).toHaveLength(1);
+  });
+});

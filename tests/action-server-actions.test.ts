@@ -2,18 +2,41 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Ticket 18: the action tracker's Server Actions (ARCHITECTURE.md §10.4). The
 // database layer is replaced here; tests/db/actions.test.ts covers it against
-// a real Postgres.
+// a real Postgres. Ticket 21: each action checks the session first
+// (tests/db/action-auth.test.ts runs that against a real Postgres too).
 
 const db = vi.hoisted(() => ({ updateActionRow: vi.fn(), resetActionRows: vi.fn() }));
 const cache = vi.hoisted(() => ({ refresh: vi.fn() }));
+const auth = vi.hoisted(() => ({ requireUser: vi.fn() }));
 vi.mock("@/lib/db/actions", () => db);
 vi.mock("next/cache", () => cache);
+vi.mock("@/lib/auth/session", () => auth);
 
 const { resetActions, updateAction } = await import("@/app/actions/actions");
 
 beforeEach(() => {
   vi.clearAllMocks();
+  auth.requireUser.mockResolvedValue({ id: "u-1", name: "Aisha", role: "user" });
   vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+describe("without a valid session", () => {
+  // requireUser() redirects to /login by throwing; the actions must let that
+  // through, before they read or write anything.
+  const redirect = Object.assign(new Error("NEXT_REDIRECT"), { digest: "NEXT_REDIRECT;replace;/login;307;" });
+
+  it("updateAction is refused and saves nothing", async () => {
+    auth.requireUser.mockRejectedValue(redirect);
+    await expect(updateAction({ parcelId: "DL-SEL-001" })).rejects.toBe(redirect);
+    expect(db.updateActionRow).not.toHaveBeenCalled();
+    expect(cache.refresh).not.toHaveBeenCalled();
+  });
+
+  it("resetActions is refused and resets nothing", async () => {
+    auth.requireUser.mockRejectedValue(redirect);
+    await expect(resetActions()).rejects.toBe(redirect);
+    expect(db.resetActionRows).not.toHaveBeenCalled();
+  });
 });
 
 describe("updateAction", () => {

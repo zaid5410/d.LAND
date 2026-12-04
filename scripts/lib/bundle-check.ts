@@ -1,8 +1,9 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
-// Checks that no database connection string or password reaches the browser
-// (ticket 11 acceptance; ARCHITECTURE.md §16). Run after `next build`, on
+// Checks that no database connection string or password, and no stored
+// password hash, reaches the browser (ticket 11 and 21 acceptance;
+// ARCHITECTURE.md §16). Run after `next build`, on
 // every Vercel build, with the real environment variables of that build.
 //
 // Never prints a secret: findings name the file and which variable leaked.
@@ -12,6 +13,13 @@ export const SECRET_VARIABLES = ["DATABASE_URL", "DATABASE_URL_UNPOOLED", "DATAB
 
 /** Any Postgres connection string with an embedded password. */
 const CONNECTION_STRING = /postgres(?:ql)?:\/\/[^\s"'`:@/]+:[^\s"'`@/]+@/i;
+
+/**
+ * A stored password hash (lib/auth/password.ts, ticket 21). Password hashes are
+ * only ever in the database, so one in a client file means user data leaked
+ * into the build.
+ */
+const PASSWORD_HASH = /scrypt\$ln=\d+,r=\d+,p=\d+\$[A-Za-z0-9_-]{16,}\$[A-Za-z0-9_-]{16,}/;
 
 /** Shorter values are too likely to match by chance (and are not real secrets). */
 const MIN_SECRET_LENGTH = 8;
@@ -57,6 +65,7 @@ export interface Leak {
 export function findLeaks(file: string, text: string, secrets: readonly Secret[]): Leak[] {
   const leaks: Leak[] = [];
   if (CONNECTION_STRING.test(text)) leaks.push({ file, what: "a Postgres connection string with a password" });
+  if (PASSWORD_HASH.test(text)) leaks.push({ file, what: "a stored password hash" });
   for (const secret of secrets) {
     if (text.includes(secret.value)) leaks.push({ file, what: `the value of ${secret.label}` });
   }

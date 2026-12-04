@@ -8,7 +8,14 @@
 // can import `server-only`, as it does inside Next.js.
 
 import { loadLocalEnv } from "./lib/env";
-import { appRoleProblems, type PrivilegeRow } from "./lib/app-role-check";
+import {
+  appRoleProblems,
+  CHECKED_PRIVILEGES,
+  EXPECTED_COLUMN_PRIVILEGES,
+  EXPECTED_PRIVILEGES,
+  type ColumnPrivilegeRow,
+  type PrivilegeRow,
+} from "./lib/app-role-check";
 
 async function main(): Promise<void> {
   loadLocalEnv();
@@ -22,9 +29,20 @@ async function main(): Promise<void> {
     const privileges = await query<PrivilegeRow>(
       `SELECT t.name AS "table", p.privilege, has_table_privilege(current_user, format('public.%I', t.name), p.privilege) AS granted
          FROM unnest($1::text[]) AS t(name), unnest($2::text[]) AS p(privilege)`,
-      [["parcels", "action_rows", "action_history", "schema_migrations"], ["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE"]],
+      [Object.keys(EXPECTED_PRIVILEGES), [...CHECKED_PRIVILEGES]],
     );
-    const problems = appRoleProblems(who?.role ?? "", who?.owner ?? null, privileges);
+    // Every column of each table with column-level rights, for each such right.
+    const columnPrivileges = await query<ColumnPrivilegeRow>(
+      // pg_attribute, not information_schema, which hides columns the role cannot use.
+      `SELECT t.name AS "table", a.attname::text AS "column", p.privilege,
+              has_column_privilege(current_user, a.attrelid, a.attnum, p.privilege) AS granted
+         FROM unnest($1::text[]) AS t(name)
+         JOIN pg_catalog.pg_attribute a ON a.attrelid = to_regclass(format('public.%I', t.name))
+        CROSS JOIN unnest($2::text[]) AS p(privilege)
+        WHERE a.attnum > 0 AND NOT a.attisdropped`,
+      [Object.keys(EXPECTED_COLUMN_PRIVILEGES), ["INSERT", "UPDATE"]],
+    );
+    const problems = appRoleProblems(who?.role ?? "", who?.owner ?? null, privileges, columnPrivileges);
     if (problems.length > 0) {
       console.error(`db:check failed for role ${who?.role ?? "(unknown)"}:`);
       for (const problem of problems) console.error(`- ${problem}`);

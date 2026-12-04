@@ -8,9 +8,16 @@ import { defineConfig, devices } from "@playwright/test";
 //
 // The app reads DATABASE_URL (and DATABASE_APP_USER / DATABASE_APP_PASSWORD if
 // set) from the environment, or from .env.local locally.
+//
+// Signing in (ticket 21): the "setup" project creates an active test user and
+// admin in the test database (with DATABASE_URL_UNPOOLED, the owner role, as
+// db:seed uses), signs each in through the login form, and saves the browser
+// state. Every other project starts signed in as the test user.
+// tests/e2e/auth.spec.ts starts signed out and makes its own accounts.
 
 const PORT = 3100;
 const isCI = Boolean(process.env.CI);
+const SIGNED_IN = { storageState: "playwright/.auth/user.json" };
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -23,33 +30,37 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   projects: [
+    { name: "setup", testMatch: /auth\.setup\.ts/ },
     {
       // Every journey test runs at 1280 px. The action tracker has its own
       // projects below, because its tests change shared data.
       name: "desktop-1280",
-      use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } },
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 }, ...SIGNED_IN },
       testIgnore: ["actions.spec.ts"],
+      dependencies: ["setup"],
     },
     {
-      // The land register, the method page and the accessibility check also
-      // run at 360 px (§12.3).
+      // The land register, the method page, the accessibility check and the
+      // sign-in journey also run at 360 px (§12.3).
       name: "mobile-360",
-      use: { ...devices["Desktop Chrome"], viewport: { width: 360, height: 800 } },
-      testMatch: ["register.spec.ts", "method.spec.ts", "accessibility.spec.ts"],
+      use: { ...devices["Desktop Chrome"], viewport: { width: 360, height: 800 }, ...SIGNED_IN },
+      testMatch: ["register.spec.ts", "method.spec.ts", "accessibility.spec.ts", "auth.spec.ts"],
+      dependencies: ["setup"],
     },
     // The action tracker runs at 1280 px and 360 px (§12.3). Its tests save and
     // reset the shared action rows, so the two widths must not run at the
     // same time: the 360 px run starts once the 1280 px run has finished.
     {
       name: "actions-1280",
-      use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } },
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 }, ...SIGNED_IN },
       testMatch: ["actions.spec.ts"],
+      dependencies: ["setup"],
     },
     {
       name: "actions-360",
-      use: { ...devices["Desktop Chrome"], viewport: { width: 360, height: 800 } },
+      use: { ...devices["Desktop Chrome"], viewport: { width: 360, height: 800 }, ...SIGNED_IN },
       testMatch: ["actions.spec.ts"],
-      dependencies: ["actions-1280"],
+      dependencies: ["setup", "actions-1280"],
     },
   ],
   webServer: {

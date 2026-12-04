@@ -115,3 +115,35 @@ test("the action tracker's edit form meets WCAG 2.2 AA", async ({ page }) => {
   await expect(page.getByRole("button", { name: /^Save/ })).toBeVisible();
   await expectNoAxeViolations(page);
 });
+
+// Ticket 21: the public pages, seen signed out.
+test.describe("signed out", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  const PUBLIC_SCREENS = [
+    { name: "Sign in", path: "/login" },
+    { name: "Request an account", path: "/signup" },
+    { name: "Waiting for activation", path: "/pending" },
+  ];
+
+  for (const screen of PUBLIC_SCREENS) {
+    test(`${screen.name} meets WCAG 2.2 AA, has one h1, and can be walked through with the keyboard`, async ({ page }) => {
+      await page.goto(screen.path);
+      await expect(page.locator("h1")).toHaveCount(1);
+      await expectNoAxeViolations(page);
+      await expectKeyboardWalkThrough(page);
+    });
+  }
+
+  test("the sign-in and sign-up forms meet WCAG 2.2 AA while showing errors", async ({ page }) => {
+    await page.goto("/login");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.getByText("Email or password is incorrect.")).toBeVisible();
+    await expectNoAxeViolations(page);
+
+    await page.goto("/signup");
+    await page.getByRole("button", { name: "Request account" }).click();
+    await expect(page.getByText("Enter your name.")).toBeVisible();
+    await expectNoAxeViolations(page);
+  });
+});

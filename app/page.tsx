@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Main, PageHeader, Stepper } from "@/components/layout";
 import { OverviewDashboard } from "@/components/portfolio/overview-dashboard";
 import { ButtonLink } from "@/components/ui";
+import { requireUser } from "@/lib/auth/session";
 import { SCORING_CONFIG } from "@/lib/config/scoring";
 import { getParcels } from "@/lib/db/parcels";
 import { buildOverviewParcels, distinctValues } from "@/lib/overview";
@@ -12,6 +13,8 @@ import { buildOverviewParcels, distinctValues } from "@/lib/overview";
 // URL filters change.
 
 export default async function OverviewPage() {
+  // Signed-in, active accounts only (§10.6). Always first.
+  await requireUser();
   // Read the database per request, never at build time (§10.1).
   await connection();
   const parcels = await getParcels();

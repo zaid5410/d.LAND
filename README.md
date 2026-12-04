@@ -19,6 +19,9 @@ A working prototype of the d.LAND MVP described in [`BRIEF.md`](./BRIEF.md) and 
 | `/scenarios/[id]` | Scenario comparison: every option against the retain baseline, with indicative / modelled costs, funding, risks and non-monetised impacts |
 | `/actions` | Action tracker: one row per parcel, edited inline and saved for everyone using the demo, with a reset to the defaults |
 | `/method` | Method and limitations, rendered from the scoring configuration |
+| `/login`, `/signup`, `/pending` | Sign in; request an account; "waiting for an administrator to activate it". The only pages anyone can open without signing in |
+
+Every other page, and every save, needs a signed-in, active account (ARCHITECTURE.md §10.6). A new sign-up is pending until an administrator activates it.
 
 Filters are kept in the URL, so a filtered view can be shared or reloaded. Every screen except `/method` is computed per request from the database by the decision engine (`lib/decision-engine.ts`); nothing it suggests is stored.
 
@@ -52,7 +55,15 @@ You need Node.js 22 (see `.nvmrc`; `nvm use` picks it up) and access to the Neon
    npm run db:reset
    ```
 
-4. Start the app and open http://localhost:3000:
+4. Create your administrator account (it asks for your name and a password, which is not shown as you type):
+
+   ```bash
+   npm run user:create-admin -- you@example.gov.my
+   ```
+
+   `db:reset` drops every account, so run this again after each reset.
+
+5. Start the app, open http://localhost:3000 and sign in:
 
    ```bash
    npm run dev
@@ -78,9 +89,13 @@ You need Node.js 22 (see `.nvmrc`; `nvm use` picks it up) and access to the Neon
 | `npm run db:seed` | Validates `data/parcels.json`, then replaces all parcel data and clears saved action tracker edits |
 | `npm run db:reset` | Drops the d.LAND tables, migrates and seeds |
 | `npm run db:check` | Connects as the app does; fails unless its role has the `dland_app` rights only |
-| `npm run check:bundle` | After a build, fails if a connection string or database password reached any file sent to browsers |
+| `npm run check:bundle` | After a build, fails if a connection string, database password or password hash reached any file sent to browsers |
+| `npm run user:create-admin -- <email>` | Makes `<email>` an active administrator: promotes and activates an existing account, or creates one after asking for a name and a password (hidden prompt, never on the command line) |
+| `npm run user:activate -- <email>` | Activates a pending account so it can sign in (until the admin pages of ticket 22) |
 
 The database scripts read `.env.local` when it exists; variables already set in the environment win.
+
+`db:seed` never touches accounts. `user:create-admin` and `user:activate` connect with `DATABASE_URL_UNPOOLED` (the owner role), because the app's own role can only create pending accounts. They are not blocked on production: that is where the first administrator is made.
 
 A seed also deletes the saved action tracker edits and their `update` entries in the change log (`reset` entries are kept). `db:reset` drops **every** table, view, sequence and function in the `public` schema that the connected role owns, not only d.LAND's, so point it only at a database used for d.LAND.
 
@@ -122,7 +137,9 @@ npm run db:seed
 npm run test:e2e
 ```
 
-There is one journey test per screen in `tests/e2e/`, plus `smoke.spec.ts` (every route, the banner, the Content Security Policy and the not-found pages) and `accessibility.spec.ts` (WCAG 2.2 AA rules with axe, one `<h1>` per page, and a keyboard walk-through of every screen with a visible focus ring on every stop). They run at 1280 px, and the register, action tracker, method and accessibility tests also at 360 px.
+The browser tests sign in first: a setup project (`tests/e2e/auth.setup.ts`) uses `DATABASE_URL_UNPOOLED` to create an active test user and admin (`@example.test` addresses, random passwords), signs each in through the login form and saves the session for the other tests. `auth.spec.ts` covers sign-up, sign-in, sign-out and the redirects, starting signed out.
+
+There is one journey test per screen in `tests/e2e/`, plus `smoke.spec.ts` (every route, the banner, the Content Security Policy and the not-found pages) and `accessibility.spec.ts` (WCAG 2.2 AA rules with axe, one `<h1>` per page, and a keyboard walk-through of every screen with a visible focus ring on every stop). They run at 1280 px, and the register, action tracker, method, accessibility and sign-in tests also at 360 px.
 
 Before a demonstration, run the manual check in ARCHITECTURE.md §12.5 on the production URL. The last results, with the artboard comparison and the §15 traceability, are in [`docs/demo-check.md`](./docs/demo-check.md).
 

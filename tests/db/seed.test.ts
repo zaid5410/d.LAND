@@ -67,6 +67,17 @@ describe("seed", () => {
     expect(await dump(client)).toEqual(expected(fixture));
   });
 
+  it("never touches accounts or sessions (ticket 21)", async () => {
+    const { rows } = await client.query<{ id: string }>(
+      "INSERT INTO users (email, name, password_hash, status) VALUES ('keep@example.gov.my', 'K', 'scrypt$x', 'active') RETURNING id",
+    );
+    await client.query("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (sha256('k'), $1, now() + interval '1 hour')", [rows[0]!.id]);
+    const before = (await client.query("SELECT * FROM users, sessions")).rows;
+    await seed(client, fixture);
+    expect((await client.query("SELECT * FROM users, sessions")).rows).toEqual(before);
+    await client.query("TRUNCATE users, sessions");
+  });
+
   it("gives the same result when run twice", async () => {
     const first = await dump(client);
     const summary = await seed(client, fixture);
@@ -182,6 +193,19 @@ describe("reset", () => {
     expect((await client.query("SELECT to_regclass('leftover') AS t")).rows).toEqual([{ t: null }]);
     const recorded = await client.query<{ version: string }>("SELECT version FROM schema_migrations ORDER BY version");
     expect(recorded.rows.map((r) => r.version)).toEqual(migrations.map((m) => m.version));
+  });
+
+  it("drops every account and session too (ticket 21)", async () => {
+    await resetDatabase(client, await loadMigrations(), fixture);
+    const { rows } = await client.query<{ id: string }>(
+      "INSERT INTO users (email, name, password_hash, status) VALUES ('reset@example.gov.my', 'R', 'scrypt$x', 'active') RETURNING id",
+    );
+    await client.query("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (sha256('t'), $1, now() + interval '1 hour')", [rows[0]!.id]);
+
+    await resetDatabase(client, await loadMigrations(), fixture);
+    expect((await client.query("SELECT (SELECT count(*)::int FROM users) AS users, (SELECT count(*)::int FROM sessions) AS sessions")).rows).toEqual([
+      { users: 0, sessions: 0 },
+    ]);
   });
 
   it("leaves the dland_app role in place and grants it access to the new tables", async () => {
