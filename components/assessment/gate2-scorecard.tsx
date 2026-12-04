@@ -1,4 +1,4 @@
-import { Card, Pill, TableScroll } from "@/components/ui";
+import { Callout, Card, Pill, TableScroll } from "@/components/ui";
 import { BAND_LABELS, type ContributionRow, type OptionView } from "@/lib/assessment";
 import { NOT_RECORDED } from "@/lib/format";
 import { EvidenceLinks } from "./evidence-links";
@@ -13,7 +13,7 @@ interface Props {
 }
 
 function Rating({ value }: { value: ContributionRow["rating"] }) {
-  if (value === null) return <span className="font-semibold text-warn-ink">{NOT_RECORDED}</span>;
+  if (value === null) return <span className="font-semibold text-amber-ink">{NOT_RECORDED}</span>;
   return (
     <div className="flex items-center gap-2">
       <span className="min-w-[34px] font-bold">{value} / 5</span>
@@ -39,7 +39,7 @@ export function Gate2Scorecard({ parcelId, option, others, bandsText }: Props) {
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-col gap-1">
             <h2 id={headingId} className="text-lg font-bold text-navy">Gate 2 · Not assessed</h2>
-            <span className="text-[13px] text-subtle">
+            <span className="text-[13px] text-muted">
               Ratings on file are shown for transparency only. No score is calculated for an option blocked at Gate 1.
             </span>
           </div>
@@ -47,7 +47,7 @@ export function Gate2Scorecard({ parcelId, option, others, bandsText }: Props) {
         </div>
         <ul aria-label={`Ratings on file for ${option.label}`} className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-2.5">
           {g.ratingsOnFile.map((r) => (
-            <li key={r.dimension} className="flex flex-col gap-1 rounded-lg border border-dashed border-field p-3 text-muted">
+            <li key={r.dimension} className="flex flex-col gap-1 rounded-control border border-dashed border-field p-3 text-muted">
               <span className="text-[13px] font-semibold">{r.label}</span>
               <span className="text-sm">Rating on file: {r.rating === null ? NOT_RECORDED : `${r.rating} / 5`}</span>
             </li>
@@ -63,7 +63,7 @@ export function Gate2Scorecard({ parcelId, option, others, bandsText }: Props) {
       <div className="flex flex-wrap items-center justify-between gap-2.5 px-5 pb-3 pt-5">
         <div className="flex flex-col gap-1">
           <h2 id={headingId} className="text-lg font-bold text-navy">Gate 2 · Is the option worthwhile and deliverable?</h2>
-          <span className="text-[13px] text-subtle">
+          <span className="text-[13px] text-muted">
             Points = weight × rating ÷ 5. Weights are illustrative and unvalidated. Higher is always better.
           </span>
         </div>
@@ -74,13 +74,13 @@ export function Gate2Scorecard({ parcelId, option, others, bandsText }: Props) {
             <Pill tone={BAND_TONE[g.band]} className="px-3 py-1 text-[13px]">{BAND_LABELS[g.band]} band</Pill>
           </div>
         ) : (
-          <Pill tone="warn" className="px-3 py-1.5 text-[13px]">Incomplete: not scored</Pill>
+          <Pill tone="unknown" className="px-3 py-1.5 text-[13px]">Incomplete: not scored</Pill>
         )}
       </div>
       {!complete && (
-        <p className="mx-5 mb-3 rounded-lg bg-warn-soft px-3 py-2.5 text-sm text-warn-ink">
+        <Callout role={null} className="mx-5 mb-3">
           No rating recorded for {g.missing.join(", ")}. No partial total is shown until every dimension is rated.
-        </p>
+        </Callout>
       )}
       <TableScroll label={`Gate 2 scorecard for ${option.label}, scrolls sideways on small screens`}>
         <table className="w-full min-w-[820px] border-collapse text-sm">
@@ -96,7 +96,7 @@ export function Gate2Scorecard({ parcelId, option, others, bandsText }: Props) {
           </thead>
           <tbody>
             {g.contributions.map((r) => (
-              <tr key={r.dimension} className={`border-t border-line-soft ${r.rating === null ? "bg-warn-soft/40" : ""}`}>
+              <tr key={r.dimension} className={`border-t border-line-soft ${r.rating === null ? "bg-amber-soft/40" : ""}`}>
                 <th scope="row" className="px-5 py-3 text-left font-semibold">{r.label}</th>
                 <td className="px-3 py-3 text-right tabular-nums">{r.weight}%</td>
                 <td className="px-3 py-3">
@@ -108,7 +108,7 @@ export function Gate2Scorecard({ parcelId, option, others, bandsText }: Props) {
                 </td>
               </tr>
             ))}
-            <tr className="border-t-2 border-line bg-[#f8fafc]">
+            <tr className="border-t-2 border-line bg-canvas">
               <th scope="row" className="px-5 py-3 text-left">Total</th>
               <td className="px-3 py-3 text-right">100%</td>
               <td className="px-3 py-3" />

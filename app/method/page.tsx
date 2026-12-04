@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Method and limits" };
 // page still checks the session (§10.6): the header shows the signed-in user,
 // so it is rendered per request anyway.
 
-const BAND_TONES = { high: "navy", moderate: "navySoft", low: "neutral" } as const;
+const BAND_TONES = { high: "navy", moderate: "info", low: "neutral" } as const;
 
 function Terms({ title, items }: { title: string; items: Term[] }) {
   return (
@@ -43,7 +43,7 @@ export default async function MethodPage() {
   return (
     <Main>
       <div className="flex max-w-[820px] flex-col gap-2">
-        <h1 className="text-3xl font-bold leading-tight tracking-tight text-navy">Method and limitations</h1>
+        <h1 className="text-display font-bold tracking-tight text-navy">Method and limitations</h1>
         <p className="text-base leading-relaxed text-body">
           d.LAND tests a governance and decision-making concept for idle and underutilised federal land. It is not a land
           register, a valuation tool or an approval system. Every suggestion is advisory and needs human review.
@@ -71,7 +71,7 @@ export default async function MethodPage() {
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></svg>
                 </span>
               )}
-              <div className="flex flex-[1_1_280px] flex-col gap-2 rounded-[10px] border border-line p-4">
+              <div className="flex flex-[1_1_280px] flex-col gap-2 rounded-card border border-line p-4">
                 <span className="text-xs font-bold uppercase tracking-wider text-teal-ink">{g.name}</span>
                 <strong className="text-base">{g.question}</strong>
                 <span className="text-sm leading-relaxed text-body">{g.description}</span>
@@ -85,7 +85,7 @@ export default async function MethodPage() {
         <Card aria-labelledby="w-h" className="min-w-0 flex-[3_1_480px] overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-2 px-5 pb-2.5 pt-5">
             <h2 id="w-h" className="text-xl font-bold text-navy">Gate 2 weights</h2>
-            <Pill tone="warn">
+            <Pill tone="unknown">
               Version <span data-testid="scoring-version">{view.version}</span> · {view.status}
             </Pill>
           </div>
@@ -138,7 +138,7 @@ export default async function MethodPage() {
       <Card aria-labelledby="les-h" className="overflow-hidden">
         <div className="flex flex-col gap-1 px-5 pb-2.5 pt-5">
           <h2 id="les-h" className="text-xl font-bold text-navy">How CPS-SC lessons shaped the design</h2>
-          <span className="text-[13px] text-subtle">{view.sdgNote}</span>
+          <span className="text-[13px] text-muted">{view.sdgNote}</span>
         </div>
         <TableScroll label="Lessons table, scrolls sideways on small screens">
           <table className="w-full min-w-[640px] border-collapse text-sm">

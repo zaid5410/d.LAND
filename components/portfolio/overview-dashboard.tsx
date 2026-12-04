@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import { FilterBar } from "@/components/register/filter-bar";
-import { Card } from "@/components/ui";
+import { Card, EmptyNote } from "@/components/ui";
 import { applyFilters, hasActiveFilters, parseFilters } from "@/lib/filters";
 import { sortRisks, type OverviewParcel } from "@/lib/overview";
 import { formatHectares } from "@/lib/format";
@@ -43,13 +43,13 @@ export function OverviewDashboard({ parcels, states, ministries }: Props) {
       <FilterBar idPrefix="f" filters={filters} states={states} ministries={ministries} countText={countText} />
 
       {shown.length === 0 && hasActiveFilters(filters) && (
-        <p className="rounded-[10px] border border-line bg-white px-5 py-4 text-[15px] text-body">
+        <EmptyNote>
           No parcels match these filters —{" "}
           <Link href="/" scroll={false} className="font-semibold">
             clear filters
           </Link>
           .
-        </p>
+        </EmptyNote>
       )}
 
       <MetricTiles summary={summary} totalParcels={parcels.length} />
@@ -58,10 +58,10 @@ export function OverviewDashboard({ parcels, states, ministries }: Props) {
       <Link
         href={filters.ministry ? `/states?ministry=${encodeURIComponent(filters.ministry)}` : "/states"}
         data-testid="tile-by-state"
-        className="flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-[10px] border border-line bg-white p-[18px] no-underline hover:border-teal"
+        className="flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-card border border-line bg-white p-[18px] no-underline shadow-card hover:border-teal"
       >
         <span className="text-[13px] font-semibold text-muted">Idle and underutilised land</span>
-        <span className="text-2xl font-bold tracking-tight text-navy">{formatHectares(idle.ha)}</span>
+        <span className="text-2xl font-bold tracking-tight text-navy tabular-nums">{formatHectares(idle.ha)}</span>
         <span className="text-sm text-body">
           {idle.parcels} {idle.parcels === 1 ? "parcel" : "parcels"}
         </span>
@@ -74,7 +74,7 @@ export function OverviewDashboard({ parcels, states, ministries }: Props) {
             <h2 id="map-h" className="text-lg font-bold text-navy">
               Schematic location preview
             </h2>
-            <span className="text-xs text-subtle">Not to scale</span>
+            <span className="text-xs text-muted">Not to scale</span>
           </div>
           <SchematicMap parcels={shown} />
         </Card>

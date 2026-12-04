@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useOptimistic, useRef, useState, useTransition, type FormEvent, type Ref } from "react";
 import { updateAction, type SaveActionResult } from "@/app/actions/actions";
-import { Pill, TableScroll, type Tone } from "@/components/ui";
+import { Button, Pill, TableScroll, inputClass, type Tone } from "@/components/ui";
 import {
   APPROVAL_STATUS_LABELS,
   checkDraft,
@@ -27,7 +27,7 @@ const STATUS_TONE: Readonly<Record<ApprovalStatus, Tone>> = {
   not_started: "neutral",
   in_consultation: "info",
   pending_approval: "pass",
-  on_hold: "warn",
+  on_hold: "unknown",
 };
 
 /** The message above the form for a rejected edit: a problem with the whole edit, or a pointer to the fields. */
@@ -48,7 +48,6 @@ interface Editing {
 }
 
 const td = "px-3 py-3";
-const inputCls = "min-h-11 w-full rounded-md border bg-white px-3 py-2.5 text-sm text-ink";
 
 export function ActionTracker({ rows }: { rows: TrackerRow[] }) {
   const [shown, showSaving] = useOptimistic(rows, (state: TrackerRow[], saving: ActionRow) =>
@@ -135,7 +134,7 @@ export function ActionTracker({ rows }: { rows: TrackerRow[] }) {
       </p>
       <TableScroll label="Action table, scrolls sideways on small screens">
         <table className="w-full min-w-[1060px] border-collapse text-sm">
-          <caption className="px-4 py-3.5 text-left text-[13px] text-subtle">
+          <caption className="px-4 py-3.5 text-left text-[13px] text-muted">
             {shown.length} parcels · approval status is simulated; nothing here records a real approval
           </caption>
           <thead>
@@ -175,7 +174,7 @@ export function ActionTracker({ rows }: { rows: TrackerRow[] }) {
                           edited && <span className="text-[11px] font-bold text-teal-ink">Edited</span>
                         )}
                         {!isSaving && lastChange && (
-                          <span data-testid={`last-change-${a.parcelId}`} className="max-w-44 whitespace-normal text-[11px] font-normal text-subtle">
+                          <span data-testid={`last-change-${a.parcelId}`} className="max-w-44 whitespace-normal text-[11px] font-normal text-muted">
                             {lastChange}
                           </span>
                         )}
@@ -193,8 +192,9 @@ export function ActionTracker({ rows }: { rows: TrackerRow[] }) {
                       {isEditing ? (
                         <span className="text-[13px] font-semibold text-teal-ink">Editing</span>
                       ) : (
-                        <button
-                          type="button"
+                        <Button
+                          variant="secondary"
+                          size="sm"
                           ref={(el) => {
                             if (el) editButtons.current.set(a.parcelId, el);
                             else editButtons.current.delete(a.parcelId);
@@ -202,15 +202,14 @@ export function ActionTracker({ rows }: { rows: TrackerRow[] }) {
                           onClick={() => open(a)}
                           disabled={pending}
                           aria-label={`Edit action for ${a.parcelId}`}
-                          className="min-h-11 rounded-md border border-field bg-white px-3 py-2 text-[13px] font-semibold text-navy hover:bg-line-soft disabled:cursor-not-allowed disabled:opacity-60"
                         >
                           Edit
-                        </button>
+                        </Button>
                       )}
                     </td>
                   </tr>
                   {isEditing && editing && (
-                    <tr className="bg-[#f0f9f7]">
+                    <tr className="bg-teal-wash">
                       <td colSpan={8} className="px-4 pb-4">
                         <ActionEditor
                           ref={formRef}
@@ -254,7 +253,7 @@ function ActionEditor({
   const { draft, errors, message } = editing;
   const id = (field: DraftField) => `edit-${parcelId}-${field}`;
   const describe = (field: DraftField) => (errors[field] ? `${id(field)}-error` : undefined);
-  const border = (field: DraftField) => (errors[field] ? "border-red" : "border-field");
+  const inputCls = (field: DraftField) => `${inputClass({ invalid: Boolean(errors[field]) })} w-full text-sm`;
   const error = (field: DraftField) =>
     errors[field] && (
       <p id={`${id(field)}-error`} className="text-[13px] font-semibold text-red-ink">
@@ -277,7 +276,7 @@ function ActionEditor({
         onChange={(e) => onChange(field, e.target.value)}
         aria-invalid={errors[field] ? true : undefined}
         aria-describedby={describe(field)}
-        className={`${inputCls} ${border(field)}`}
+        className={inputCls(field)}
       />
       {error(field)}
     </div>
@@ -291,14 +290,14 @@ function ActionEditor({
       noValidate
       // Stays in view while the table is scrolled sideways on a small screen,
       // and never wider than the table (min 1060 px), so it cannot widen it.
-      className="sticky left-4 grid max-w-[min(calc(100vw-5rem),1020px)] grid-cols-[repeat(auto-fit,minmax(220px,1fr))] items-start gap-x-4 gap-y-3.5 rounded-[10px] border border-teal bg-white p-4"
+      className="sticky left-4 grid max-w-[min(calc(100vw-5rem),1020px)] grid-cols-[repeat(auto-fit,minmax(220px,1fr))] items-start gap-x-4 gap-y-3.5 rounded-card border border-teal bg-white p-4 shadow-card"
     >
       {message && (
         <p
           role="alert"
           tabIndex={-1}
           data-form-message
-          className="col-span-full rounded-md border border-red-line bg-red-wash px-3 py-2.5 text-sm font-semibold text-red-ink"
+          className="col-span-full rounded-control border border-red-line bg-red-wash px-3 py-2.5 text-sm font-semibold text-red-ink"
         >
           {message}
         </p>
@@ -313,7 +312,7 @@ function ActionEditor({
           onChange={(e) => onChange("approvalStatus", e.target.value)}
           aria-invalid={errors.approvalStatus ? true : undefined}
           aria-describedby={describe("approvalStatus")}
-          className={`${inputCls} ${border("approvalStatus")}`}
+          className={inputCls("approvalStatus")}
         >
           {APPROVAL_STATUSES.map((s) => (
             <option key={s} value={s}>
@@ -333,29 +332,20 @@ function ActionEditor({
           onChange={(e) => onChange("dueDate", e.target.value)}
           aria-invalid={errors.dueDate ? true : undefined}
           aria-describedby={describe("dueDate")}
-          className={`${inputCls} ${border("dueDate")}`}
+          className={inputCls("dueDate")}
         />
         {error("dueDate")}
       </div>
       {text("nextAction", "Next action", true)}
       {text("reviewTrigger", "Review trigger", true)}
       <div className="col-span-full flex flex-wrap items-center gap-2.5">
-        <button
-          type="submit"
-          disabled={pending}
-          className="min-h-11 rounded-lg bg-teal px-[18px] py-2.5 text-[15px] font-semibold text-white hover:bg-teal-hover disabled:cursor-not-allowed disabled:opacity-70"
-        >
+        <Button type="submit" disabled={pending}>
           {pending ? "Saving…" : "Save"}
-        </button>
-        <button
-          type="button"
-          onClick={onCancel}
-          disabled={pending}
-          className="min-h-11 rounded-lg border border-field bg-white px-[18px] py-2.5 text-[15px] font-semibold text-body hover:bg-line-soft disabled:cursor-not-allowed disabled:opacity-70"
-        >
+        </Button>
+        <Button variant="secondary" onClick={onCancel} disabled={pending}>
           Cancel
-        </button>
-        <span className="text-[13px] text-subtle">Saved edits are shared with everyone signed in, with your name.</span>
+        </Button>
+        <span className="text-[13px] text-muted">Saved edits are shared with everyone signed in, with your name.</span>
       </div>
     </form>
   );

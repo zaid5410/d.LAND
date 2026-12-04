@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { AccountTable } from "@/components/admin/account-table";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { Main, PageHeader } from "@/components/layout";
-import { Card } from "@/components/ui";
+import { Callout, Card } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth/session";
 import { listAccounts } from "@/lib/db/user-admin";
 import { accountsSummary, buildAccountRows } from "@/lib/user-admin";
@@ -29,12 +29,12 @@ export default async function AdminUsersPage() {
         title="Accounts"
         intro="Activate new accounts, and disable, re-enable or change the role of existing ones. A password reset gives a temporary password to pass on in person."
       />
-      <div role="note" className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-[10px] bg-info-soft px-4 py-3 text-sm text-info-ink">
+      <Callout tone="info" className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
         <strong>Administrators only.</strong>
         <span>
           Accounts waiting for activation are listed first. <span data-testid="accounts-summary">{accountsSummary(rows)}</span>.
         </span>
-      </div>
+      </Callout>
       <Card aria-label="Accounts" className="overflow-hidden">
         <AccountTable rows={rows} />
       </Card>

@@ -10,7 +10,7 @@ import {
   resetPassword,
   type AccountActionResult,
 } from "@/app/admin/users/actions";
-import { Pill, TableScroll, type Tone } from "@/components/ui";
+import { Button, Pill, TableScroll, type Tone } from "@/components/ui";
 import {
   ACCOUNT_CHANGE_FAILED,
   ACTION_CONFIRMATIONS,
@@ -36,7 +36,7 @@ const SERVER_ACTIONS: Readonly<Record<AccountAction, (userId: string) => Promise
 };
 
 const STATUS_TONE: Readonly<Record<AccountStatus, Tone>> = {
-  pending: "warn",
+  pending: "unknown",
   active: "pass",
   disabled: "neutral",
 };
@@ -48,8 +48,6 @@ interface Notice {
 }
 
 const td = "px-3 py-3";
-const button =
-  "min-h-11 rounded-md border px-3 py-2 text-[13px] font-semibold disabled:cursor-not-allowed disabled:opacity-60";
 
 export function AccountTable({ rows }: { rows: AccountRow[] }) {
   const [pending, startTransition] = useTransition();
@@ -109,7 +107,7 @@ export function AccountTable({ rows }: { rows: AccountRow[] }) {
           tabIndex={-1}
           role={notice.ok ? "status" : "alert"}
           data-testid="account-notice"
-          className={`m-4 flex flex-col gap-2.5 rounded-[10px] border px-4 py-3 text-sm ${
+          className={`m-4 flex flex-col gap-2.5 rounded-card border px-4 py-3 text-sm ${
             notice.ok ? "border-teal bg-teal-wash text-teal-ink" : "border-red-line bg-red-wash text-red-ink"
           }`}
         >
@@ -127,13 +125,9 @@ export function AccountTable({ rows }: { rows: AccountRow[] }) {
                 when they next sign in.
               </p>
               <div>
-                <button
-                  type="button"
-                  onClick={() => setNotice(null)}
-                  className={`${button} border-field bg-white text-navy hover:bg-line-soft`}
-                >
+                <Button variant="secondary" size="sm" onClick={() => setNotice(null)}>
                   Done, hide the password
-                </button>
+                </Button>
               </div>
             </>
           )}
@@ -141,7 +135,7 @@ export function AccountTable({ rows }: { rows: AccountRow[] }) {
       )}
       <TableScroll label="Accounts table, scrolls sideways on small screens">
         <table className="w-full min-w-[980px] border-collapse text-sm">
-          <caption className="px-4 py-3.5 text-left text-[13px] text-subtle">
+          <caption className="px-4 py-3.5 text-left text-[13px] text-muted">
             {rows.length} {rows.length === 1 ? "account" : "accounts"} · waiting for activation first
           </caption>
           <thead>
@@ -179,48 +173,33 @@ export function AccountTable({ rows }: { rows: AccountRow[] }) {
                       <div
                         role="group"
                         aria-labelledby={`confirm-${row.id}`}
-                        className="flex max-w-80 flex-col gap-2.5 rounded-[10px] border border-red-line bg-red-wash p-3 text-[13px] text-red-ink"
+                        className="flex max-w-80 flex-col gap-2.5 rounded-card border border-red-line bg-red-wash p-3 text-[13px] text-red-ink"
                       >
                         <p id={`confirm-${row.id}`}>{question}</p>
                         <div className="flex flex-wrap gap-2">
-                          <button
-                            ref={confirmRef}
-                            type="button"
-                            onClick={() => run(row, asking)}
-                            disabled={pending}
-                            className={`${button} border-red bg-red text-white hover:bg-red-ink`}
-                          >
+                          <Button ref={confirmRef} variant="danger" size="sm" onClick={() => run(row, asking)} disabled={pending}>
                             Yes, {ACTION_LABELS[asking].toLowerCase()}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => cancel(row)}
-                            disabled={pending}
-                            className={`${button} border-field bg-white text-body hover:bg-line-soft`}
-                          >
+                          </Button>
+                          <Button variant="secondary" size="sm" onClick={() => cancel(row)} disabled={pending}>
                             Cancel
-                          </button>
+                          </Button>
                         </div>
                       </div>
                     ) : row.actions.length === 0 ? (
-                      <span className="text-[13px] text-subtle">{row.isSelf ? "Your own account" : "No changes available"}</span>
+                      <span className="text-[13px] text-muted">{row.isSelf ? "Your own account" : "No changes available"}</span>
                     ) : (
                       <div id={`account-actions-${row.id}`} className="flex flex-wrap gap-2">
                         {row.actions.map((action) => (
-                          <button
+                          <Button
                             key={action}
-                            type="button"
+                            variant={action === "activate" ? "primary" : "secondary"}
+                            size="sm"
                             onClick={() => choose(row, action)}
                             disabled={pending}
                             aria-label={`${ACTION_LABELS[action]}: ${row.name}`}
-                            className={`${button} ${
-                              action === "activate"
-                                ? "border-teal bg-teal text-white hover:bg-teal-hover"
-                                : "border-field bg-white text-navy hover:bg-line-soft"
-                            }`}
                           >
                             {ACTION_LABELS[action]}
-                          </button>
+                          </Button>
                         ))}
                       </div>
                     )}

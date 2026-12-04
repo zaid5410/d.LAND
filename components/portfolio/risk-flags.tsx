@@ -4,7 +4,7 @@ import { RISK_KIND_LABELS, type RiskItem, type RiskKind } from "@/lib/overview";
 
 const TONE: Readonly<Record<RiskKind, Tone>> = {
   restricted: "fail",
-  verification_required: "warn",
+  verification_required: "unknown",
   no_eligible_options: "fail",
   missing_evidence: "info",
   tie: "info",
@@ -22,7 +22,7 @@ export function RiskFlags({ items, places }: { items: readonly RiskItem[]; place
         <h2 id="risk-h" className="text-lg font-bold text-navy">
           Risk flags needing attention
         </h2>
-        <span className="text-[13px] text-subtle">
+        <span className="text-[13px] text-muted">
           {items.length} {items.length === 1 ? "flag" : "flags"} across {parcelCount}{" "}
           {parcelCount === 1 ? "parcel" : "parcels"}
         </span>

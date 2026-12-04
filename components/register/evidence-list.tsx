@@ -14,13 +14,13 @@ export function EvidenceList({ evidence, headingId }: { evidence: readonly Evide
       ) : (
         <ul aria-labelledby={headingId} className="flex flex-col gap-2.5">
           {evidence.map((e) => (
-            <li key={e.id} className="flex flex-col gap-1 rounded-lg border border-line-soft px-3 py-2.5">
+            <li key={e.id} className="flex flex-col gap-1 rounded-control border border-line-soft px-3 py-2.5">
               <div className="flex items-baseline justify-between gap-2">
                 <span className="text-sm font-semibold">
                   {e.id} · {e.description}
                 </span>
                 {e.synthetic && (
-                  <Pill tone="amber" className="text-[11px]">
+                  <Pill tone="unknown" className="text-[11px]">
                     Synthetic
                   </Pill>
                 )}

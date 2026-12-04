@@ -7,7 +7,7 @@ import { Gate2Scorecard } from "@/components/assessment/gate2-scorecard";
 import { Gate3Panel } from "@/components/assessment/gate3-panel";
 import { OptionPicker, type PickerOption } from "@/components/assessment/option-picker";
 import { Breadcrumb, Main, Stepper } from "@/components/layout";
-import { ButtonLink } from "@/components/ui";
+import { ButtonLink, Callout, EmptyNote } from "@/components/ui";
 import { buildAssessmentView, GATE1_STATUS_LABELS, type AssessmentView } from "@/lib/assessment";
 import { requireUser } from "@/lib/auth/session";
 import { getParcel } from "@/lib/db/parcels";
@@ -70,7 +70,7 @@ export default async function AssessmentPage({ params }: PageProps<"/assessment/
         <Breadcrumb items={[{ label: "Land register", href: "/land" }, { label: view.parcelId }, { label: "Decision matrix" }]} />
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="flex flex-col gap-1.5">
-            <h1 className="text-3xl font-bold leading-tight tracking-tight text-navy">Decision matrix · {view.parcelId}</h1>
+            <h1 className="text-display font-bold tracking-tight text-navy">Decision matrix · {view.parcelId}</h1>
             <p className="text-[15px] text-muted">
               {view.facts} · Scoring config <span data-testid="scoring-version">{view.scoringVersion}</span>
             </p>
@@ -83,7 +83,7 @@ export default async function AssessmentPage({ params }: PageProps<"/assessment/
         </div>
 
         {view.blockedAlert && (
-          <div className="flex items-start gap-3.5 rounded-[10px] border border-red-line bg-red-soft px-5 py-4 text-[#6e1414]">
+          <Callout tone="danger" role={null} className="flex items-start gap-3.5 px-5 py-4">
             <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mt-px flex-none">
               <circle cx="12" cy="12" r="10" />
               <path d="m4.9 4.9 14.2 14.2" />
@@ -96,11 +96,11 @@ export default async function AssessmentPage({ params }: PageProps<"/assessment/
                 ))}
               </ul>
             </div>
-          </div>
+          </Callout>
         )}
 
         {view.options.length === 0 ? (
-          <p className="rounded-[10px] border border-line bg-white p-5 text-sm text-body">No options recorded for this parcel.</p>
+          <EmptyNote>No options recorded for this parcel.</EmptyNote>
         ) : (
           <Suspense>
             <OptionPicker key={view.parcelId} options={pickerOptions(view)} defaultOptionId={view.defaultOptionId} panels={panels} />

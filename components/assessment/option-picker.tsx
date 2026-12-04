@@ -79,7 +79,7 @@ export function OptionPicker({ options, defaultOptionId, panels }: Props) {
       <Card aria-labelledby="opt-h" className="flex flex-col gap-3.5 p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="opt-h" className="text-lg font-bold text-navy">Candidate options</h2>
-          <span className="text-[13px] text-subtle">Each option is assessed separately. Retain is the baseline.</span>
+          <span className="text-[13px] text-muted">Each option is assessed separately. Retain is the baseline.</span>
         </div>
         <fieldset className="grid grid-cols-[repeat(auto-fit,minmax(230px,1fr))] gap-3">
           <legend className="sr-only">Select options to include</legend>
@@ -87,12 +87,12 @@ export function OptionPicker({ options, defaultOptionId, panels }: Props) {
             const included = !hidden.has(o.id);
             const onlyOne = included && visible.length === 1;
             const highlight = o.isSuggested
-              ? "border-teal bg-[#f0f9f7]"
+              ? "border-teal bg-teal-wash"
               : o.gate1Status === "restricted"
                 ? "border-red-line bg-red-wash"
                 : "border-line bg-white";
             return (
-              <label key={o.id} className={`flex cursor-pointer flex-col gap-2.5 rounded-[10px] border p-3.5 ${highlight}`}>
+              <label key={o.id} className={`flex cursor-pointer flex-col gap-2.5 rounded-card border p-3.5 ${highlight}`}>
                 <span className="flex items-start gap-2.5">
                   <input
                     type="checkbox"
@@ -116,7 +116,7 @@ export function OptionPicker({ options, defaultOptionId, panels }: Props) {
             );
           })}
         </fieldset>
-        <p id="opt-last" className="text-[13px] text-subtle">
+        <p id="opt-last" className="text-[13px] text-muted">
           {visible.length} of {options.length} options included. At least one option stays included.
         </p>
       </Card>

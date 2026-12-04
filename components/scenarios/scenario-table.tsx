@@ -9,21 +9,21 @@ import { BaselineDelta } from "./baseline-delta";
 import { NonMonetisedImpacts } from "./non-monetised-impacts";
 
 const HEAD_CLS: Readonly<Record<ColumnTone, string>> = {
-  baseline: "bg-navy-soft text-navy",
+  baseline: "bg-info-soft text-navy",
   suggested: "bg-teal-soft text-teal-ink",
-  blocked: "bg-[#f6f0ef] text-[#6e1414]",
+  blocked: "bg-red-wash text-red-ink",
   other: "bg-canvas text-navy",
 };
 
 const CELL_CLS: Readonly<Record<ColumnTone, string>> = {
   baseline: "",
-  suggested: "bg-[#f7fcfb] font-medium",
-  blocked: "bg-[#fbf8f8] text-[#5f6875]",
+  suggested: "bg-teal-wash font-medium",
+  blocked: "bg-red-wash text-muted",
   other: "",
 };
 
 function List({ label, items }: { label: string; items: readonly string[] }) {
-  if (items.length === 0) return <span className="text-subtle">None recorded</span>;
+  if (items.length === 0) return <span className="text-muted">None recorded</span>;
   return (
     <ul aria-label={label} className="flex list-disc flex-col gap-0.5 pl-4">
       {items.map((x, i) => (
@@ -97,7 +97,7 @@ export function ScenarioTable({ columns, baselineId }: Props) {
                 />
                 <span>
                   {c.name}
-                  {c.id === baselineId && <span className="text-subtle"> (baseline, always shown)</span>}
+                  {c.id === baselineId && <span className="text-muted"> (baseline, always shown)</span>}
                 </span>
               </label>
             );

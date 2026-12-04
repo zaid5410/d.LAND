@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Breadcrumb, Main, Stepper } from "@/components/layout";
 import { ScenarioTable } from "@/components/scenarios/scenario-table";
-import { ButtonLink, Card } from "@/components/ui";
+import { ButtonLink, Callout, Card, EmptyNote, MetricTile } from "@/components/ui";
 import { requireUser } from "@/lib/auth/session";
 import { getParcel } from "@/lib/db/parcels";
 import { buildScenariosView, COST_BASIS } from "@/lib/scenarios";
@@ -44,11 +44,11 @@ export default async function ScenariosPage({ params }: PageProps<"/scenarios/[i
         />
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="flex flex-col gap-1.5">
-            <h1 className="text-3xl font-bold leading-tight tracking-tight text-navy">Scenario comparison · {view.parcelId}</h1>
+            <h1 className="text-display font-bold tracking-tight text-navy">Scenario comparison · {view.parcelId}</h1>
             <p className="text-[15px] text-muted">
               Each option against retain (status quo). Costs are {COST_BASIS}, not realised figures.
             </p>
-            <p className="text-[13px] text-subtle">
+            <p className="text-[13px] text-muted">
               {view.facts} · Scoring config <span data-testid="scoring-version">{view.scoringVersion}</span>
             </p>
           </div>
@@ -58,24 +58,20 @@ export default async function ScenariosPage({ params }: PageProps<"/scenarios/[i
         </div>
 
         {view.baselineId === null && (
-          <div role="note" className="rounded-[10px] border border-line bg-grey-soft px-5 py-4 text-[15px] text-body">
+          <Callout tone="neutral" className="text-[15px]">
             <strong>No baseline.</strong> This parcel has no retain option, so its options cannot be compared with the status quo
             and no score differences are shown.
-          </div>
+          </Callout>
         )}
 
         <section aria-label="Comparison highlights" className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-4">
           {view.highlights.map((h) => (
-            <div key={h.label} className="flex flex-col gap-1.5 rounded-[10px] border border-line bg-white p-[18px]">
-              <span className="text-[13px] font-semibold text-muted">{h.label}</span>
-              <span className="text-[22px] font-bold text-navy">{h.value}</span>
-              <span className="text-[13px] text-subtle">{h.note}</span>
-            </div>
+            <MetricTile key={h.label} label={h.label} value={h.value} note={h.note} />
           ))}
         </section>
 
         {view.columns.length === 0 ? (
-          <p className="rounded-[10px] border border-line bg-white p-5 text-sm text-body">No options recorded for this parcel.</p>
+          <EmptyNote>No options recorded for this parcel.</EmptyNote>
         ) : (
           <Card aria-labelledby="cmp-h" className="overflow-hidden">
             <h2 id="cmp-h" className="px-5 pb-2.5 pt-[18px] text-lg font-bold text-navy">
@@ -84,7 +80,7 @@ export default async function ScenariosPage({ params }: PageProps<"/scenarios/[i
             <Suspense>
               <ScenarioTable key={view.parcelId} columns={view.columns} baselineId={view.baselineId} />
             </Suspense>
-            <div id="cmp-note" className="flex flex-col gap-1 border-t border-line-soft px-5 py-3.5 text-[13px] text-subtle">
+            <div id="cmp-note" className="flex flex-col gap-1 border-t border-line-soft px-5 py-3.5 text-[13px] text-muted">
               {view.blockedNotes.map((n) => (
                 <p key={n}>{n}</p>
               ))}
@@ -102,7 +98,7 @@ export default async function ScenariosPage({ params }: PageProps<"/scenarios/[i
           </h2>
           <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-3 text-sm">
             {view.watch.map((w) => (
-              <div key={w.title} className="flex flex-col gap-1.5 rounded-lg bg-canvas px-3.5 py-3">
+              <div key={w.title} className="flex flex-col gap-1.5 rounded-control bg-canvas px-3.5 py-3">
                 <h3 className="font-bold text-navy">{w.title}</h3>
                 <ul className="flex list-disc flex-col gap-0.5 pl-[18px] text-body">
                   {w.items.map((x, i) => (

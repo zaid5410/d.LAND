@@ -4,11 +4,11 @@ import { OUTCOMES, type PortfolioSummary } from "@/lib/portfolio";
 import type { Outcome } from "@/lib/types";
 
 const BAR: Readonly<Record<Outcome, string>> = {
-  retain: "bg-navy",
-  repurpose: "bg-teal",
-  lease_shared: "bg-lease",
-  consider_disposal: "bg-idle",
-  further_review: "bg-unknown",
+  retain: "bg-path-retain",
+  repurpose: "bg-path-repurpose",
+  lease_shared: "bg-path-lease",
+  consider_disposal: "bg-path-disposal",
+  further_review: "bg-path-review",
 };
 
 export function PathwayBreakdown({ summary }: { summary: PortfolioSummary }) {
@@ -20,7 +20,7 @@ export function PathwayBreakdown({ summary }: { summary: PortfolioSummary }) {
         <h2 id="path-h" className="text-lg font-bold text-navy">
           Provisional pathway breakdown
         </h2>
-        <p className="text-[13px] text-subtle">
+        <p className="text-[13px] text-muted">
           Advisory classification of {total} {total === 1 ? "parcel" : "parcels"}. Further review covers blocked,
           unresolved, tied or low-scoring cases.
         </p>
@@ -36,14 +36,14 @@ export function PathwayBreakdown({ summary }: { summary: PortfolioSummary }) {
                   {count} of {total}
                 </span>
               </div>
-              <div aria-hidden="true" className="h-3 overflow-hidden rounded-md bg-line-soft">
-                <div className={`h-3 rounded-md ${BAR[outcome]}`} style={{ width: `${total === 0 ? 0 : (count / total) * 100}%` }} />
+              <div aria-hidden="true" className="h-3 overflow-hidden rounded-control bg-line-soft">
+                <div className={`h-3 rounded-control ${BAR[outcome]}`} style={{ width: `${total === 0 ? 0 : (count / total) * 100}%` }} />
               </div>
             </li>
           );
         })}
       </ul>
-      <p className="rounded-lg bg-canvas px-3 py-2.5 text-[13px] text-body">
+      <p className="rounded-control bg-canvas px-3 py-2.5 text-[13px] text-body">
         Ready for review: <strong>{summary.readinessCount}</strong> · Further review: <strong>{further}</strong>. Counts
         reconcile to the {total} {total === 1 ? "parcel" : "parcels"} shown.
       </p>
