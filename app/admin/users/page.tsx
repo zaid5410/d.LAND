@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { AccountTable } from "@/components/admin/account-table";
+import { AdminNav } from "@/components/admin/admin-nav";
 import { Main, PageHeader } from "@/components/layout";
 import { Card } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth/session";
@@ -23,6 +24,7 @@ export default async function AdminUsersPage() {
 
   return (
     <Main>
+      <AdminNav />
       <PageHeader
         title="Accounts"
         intro="Activate new accounts, and disable, re-enable or change the role of existing ones. A password reset gives a temporary password to pass on in person."

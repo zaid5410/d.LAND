@@ -11,7 +11,7 @@ const BANNER = "Synthetic demonstration data — not for official decisions.";
 const BANNED = /\b(approved|recommended action|savings|live)\b/i;
 const REFUSED = "Email or password is incorrect.";
 
-const PROTECTED = ["/", "/land", "/assessment/DL-SEL-001", "/scenarios/DL-SEL-001", "/states", "/actions", "/method", "/no-such-page"];
+const PROTECTED = ["/", "/land", "/assessment/DL-SEL-001", "/scenarios/DL-SEL-001", "/states", "/actions", "/method", "/admin/users", "/admin/ministries", "/no-such-page"];
 
 const created: string[] = [];
 

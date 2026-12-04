@@ -38,7 +38,7 @@ export default defineConfig({
       // projects below, because its tests change shared data.
       name: "desktop-1280",
       use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 }, ...SIGNED_IN },
-      testIgnore: ["actions.spec.ts", "admin-users.spec.ts"],
+      testIgnore: ["actions.spec.ts", "admin-users.spec.ts", "admin-ministries.spec.ts"],
       dependencies: ["setup"],
     },
     {
@@ -49,19 +49,20 @@ export default defineConfig({
       testMatch: ["register.spec.ts", "method.spec.ts", "accessibility.spec.ts", "auth.spec.ts", "states.spec.ts"],
       dependencies: ["setup"],
     },
-    // Account administration (ticket 22) runs at 1280 px and 360 px, signed in
-    // as the test admin. Each test makes its own accounts, so the two widths
-    // can run at the same time.
+    // Account administration (ticket 22) and the land summary by ministry
+    // (ticket 24) run at 1280 px and 360 px, signed in as the test admin. Each
+    // account test makes its own accounts, and the ministry summary only
+    // reads, so the two widths can run at the same time.
     {
       name: "admin-1280",
       use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 }, ...SIGNED_IN_ADMIN },
-      testMatch: ["admin-users.spec.ts"],
+      testMatch: ["admin-users.spec.ts", "admin-ministries.spec.ts"],
       dependencies: ["setup"],
     },
     {
       name: "admin-360",
       use: { ...devices["Desktop Chrome"], viewport: { width: 360, height: 800 }, ...SIGNED_IN_ADMIN },
-      testMatch: ["admin-users.spec.ts"],
+      testMatch: ["admin-users.spec.ts", "admin-ministries.spec.ts"],
       dependencies: ["setup"],
     },
     // The action tracker runs at 1280 px and 360 px (§12.3). Its tests save and

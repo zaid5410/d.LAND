@@ -22,6 +22,7 @@ A working prototype of the d.LAND MVP described in [`BRIEF.md`](./BRIEF.md) and 
 | `/login`, `/signup`, `/pending` | Sign in; request an account; "waiting for an administrator to activate it". The only pages anyone can open without signing in |
 | `/account/password` | Change your own password (select your name in the header). After an administrator resets a password, the user must choose a new one here before seeing anything else |
 | `/admin/users` | Administrators only: activate, disable, re-enable, make or remove administrators, and reset passwords (a temporary password shown once). Others get the not-found page |
+| `/admin/ministries` | Administrators only: land by ministry, with each ministry's parcels and hectares split by utilisation, its share of the total, and a state filter. Others get the not-found page |
 
 Every other page, and every save, needs a signed-in, active account (ARCHITECTURE.md §10.6). A new sign-up is pending until an administrator activates it.
 
@@ -141,7 +142,7 @@ npm run test:e2e
 
 The browser tests sign in first: a setup project (`tests/e2e/auth.setup.ts`) uses `DATABASE_URL_UNPOOLED` to create an active test user and admin (`@example.test` addresses, random passwords), signs each in through the login form and saves the session for the other tests. `auth.spec.ts` covers sign-up, sign-in, sign-out and the redirects, starting signed out.
 
-There is one journey test per screen in `tests/e2e/`, plus `smoke.spec.ts` (every route, the banner, the Content Security Policy and the not-found pages) and `accessibility.spec.ts` (WCAG 2.2 AA rules with axe, one `<h1>` per page, and a keyboard walk-through of every screen with a visible focus ring on every stop). They run at 1280 px, and the register, action tracker, method, accessibility, sign-in and by-state tests also at 360 px.
+There is one journey test per screen in `tests/e2e/`, plus `smoke.spec.ts` (every route, the banner, the Content Security Policy and the not-found pages) and `accessibility.spec.ts` (WCAG 2.2 AA rules with axe, one `<h1>` per page, and a keyboard walk-through of every screen with a visible focus ring on every stop). They run at 1280 px, and the register, action tracker, method, accessibility, sign-in, by-state and admin tests also at 360 px.
 
 Before a demonstration, run the manual check in ARCHITECTURE.md §12.5 on the production URL. The last results, with the artboard comparison and the §15 traceability, are in [`docs/demo-check.md`](./docs/demo-check.md).
 
