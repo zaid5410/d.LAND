@@ -32,7 +32,8 @@ async function expectNoAxeViolations(page: Page) {
 
 /**
  * Keyboard walk-through: tabs through the whole page and checks that every
- * element that receives focus draws a visible outline, that each link, button
+ * element that receives focus draws a visible outline with at least 3:1
+ * contrast against the background behind it (WCAG 1.4.11), that each link, button
  * and form control on the page is itself reached (so there is no keyboard
  * trap), and that focus moves in document order.
  */
@@ -58,14 +59,34 @@ async function expectKeyboardWalkThrough(page: Page) {
       const el = document.activeElement as HTMLElement | null;
       if (!el || el === document.body) return null;
       const style = getComputedStyle(el);
+      // The ring is drawn outside the element (outline-offset), so it is
+      // measured against the first opaque background behind the element.
+      const rgb = (c: string) => (c.match(/[\d.]+/g) ?? []).map(Number);
+      const luminance = ([r = 0, g = 0, b = 0]: number[]) => {
+        const lin = (v: number) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+        return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+      };
+      let behind = "rgb(255, 255, 255)";
+      for (let node = el.parentElement; node; node = node.parentElement) {
+        const bg = getComputedStyle(node).backgroundColor;
+        const alpha = rgb(bg)[3];
+        if (bg !== "transparent" && (alpha === undefined || alpha === 1)) {
+          behind = bg;
+          break;
+        }
+      }
+      const ring = luminance(rgb(style.outlineColor));
+      const back = luminance(rgb(behind));
       return {
         walk: el.dataset.walk ?? null,
         label: `${el.tagName.toLowerCase()} "${(el.textContent || el.getAttribute("aria-label") || "").trim().slice(0, 40)}"`,
         outline: style.outlineStyle !== "none" && parseFloat(style.outlineWidth) >= 2,
+        contrast: Math.round(((Math.max(ring, back) + 0.05) / (Math.min(ring, back) + 0.05)) * 100) / 100,
       };
     });
     if (!focus) continue;
     expect(focus.outline, `no visible focus ring on ${focus.label}`).toBe(true);
+    expect(focus.contrast, `focus ring contrast on ${focus.label}`).toBeGreaterThanOrEqual(3);
     if (focus.walk !== null && !reached.has(focus.walk)) {
       reached.add(focus.walk);
       order.push(Number(focus.walk));

@@ -18,6 +18,7 @@ Each screen was screenshotted at 1280 px next to its artboard in the [mockup can
 | 8 · Land register (no results) | `/land?q=zzzz` | Matches |
 
 **Fixed in this ticket**
+- **Focus ring on navy.** See §2.
 - **Link underlines.** The artboards underline text links, such as breadcrumbs, evidence links, register parcel IDs, "Clear filters", the risk-flag "View assessment" links and the footer. The app did not, so those links differed from text by colour alone (WCAG 1.4.1). Text links are now underlined. Navigation, the brand and button-style links keep no underline. Checked by screenshot at 1280 px and 360 px.
 - **Method footer.** The artboard's footer reads "Back to overview". The app linked "Method & limits" to the page it was on.
 
@@ -34,6 +35,7 @@ Automated in `tests/e2e/accessibility.spec.ts`, at 1280 px and 360 px, on every 
 
 - axe-core, with the WCAG 2.0, 2.1 and 2.2 A and AA rules: contrast, labelled controls, accessible names, landmarks and target size.
 - Exactly one `<h1>` per page.
+- Focus ring contrast. Every focus ring has at least 3:1 contrast against the background behind it (WCAG 1.4.11). On navy (the header and the decision summary), the teal ring measured only 2.7:1, so those areas now use a light ring (`teal-mist`, 9.8:1).
 - Keyboard walk-through. Tab reaches every link, button and form control (so there is no keyboard trap), every stop shows a visible focus ring, and focus moves in document order. The assessment option tabs use a roving tab stop, and `tests/e2e/assessment.spec.ts` checks their arrow-key navigation.
 
 Status colours are always paired with text: every pill carries its label (Pass, Idle, Blocked at Gate 1, …), and the map legend names each colour.

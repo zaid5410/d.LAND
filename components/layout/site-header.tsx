@@ -17,7 +17,7 @@ const NAV = [
 export function SiteHeader() {
   const pathname = usePathname() ?? "/";
   return (
-    <header className="bg-navy text-white">
+    <header className="on-dark bg-navy text-white">
       <div className="mx-auto flex min-h-16 max-w-[1200px] flex-wrap items-center gap-x-8 gap-y-2 px-6 py-2">
         <Link href="/" className="flex items-baseline gap-2.5 text-white no-underline hover:text-white">
           <span className="text-[22px] font-bold tracking-tight">d.LAND</span>

@@ -64,4 +64,9 @@
     outline: 3px solid var(--color-teal);
     outline-offset: 2px;
   }
+  /* On navy (the header and the decision summary) the teal ring is only
+     2.7:1; a light ring keeps it above 3:1 (WCAG 1.4.11). */
+  .on-dark :focus-visible {
+    outline-color: var(--color-teal-mist);
+  }
 }
