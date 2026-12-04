@@ -10,6 +10,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 # d.LAND house rules
 
+- Before starting a ticket, check GitHub for an open or merged pull request, or a remote branch, for that ticket number. If one exists, stop and tell the owner instead of building it again.
 - Read `ARCHITECTURE.md` and the ticket in `TICKETS.md` before writing code. Build one ticket per branch and pull request.
 - Every ticket goes through the review loop in `TICKETS.md`: after building, run the `ticket-reviewer` agent (Sonnet) on the branch, post its findings on the pull request, and fix or answer each one until the verdict is Clean.
 - Never review your own work in place of the reviewer, and never merge without a Clean verdict and the owner's go-ahead.
