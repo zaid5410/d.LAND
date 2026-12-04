@@ -83,7 +83,13 @@ test("a filter updates the URL, tiles, map and flags together, and survives a re
 
 test("filters can be operated with the keyboard", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("State").focus();
+  const state = page.getByLabel("State");
+  // Wait until React has hydrated the select: a key press before then changes
+  // the value without running the filter's change handler (flaky under load).
+  await expect
+    .poll(() => state.evaluate((el) => Object.keys(el).some((key) => key.startsWith("__reactProps"))))
+    .toBe(true);
+  await state.focus();
   await page.keyboard.press("ArrowDown");
   await expect(page).toHaveURL(/\?state=/);
   await expect(page.getByRole("status")).toHaveText("Showing 1 of 12 parcels");

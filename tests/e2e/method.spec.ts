@@ -36,3 +36,13 @@ test("Method page renders the scoring configuration and the limits", async ({ pa
   // No sideways page scroll at either width; wide tables scroll inside their own box.
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
+
+test("the footer links back to the overview from the method page, and to the method page elsewhere", async ({ page }) => {
+  await page.goto("/method");
+  const footer = page.getByRole("contentinfo");
+  await expect(footer.getByRole("link", { name: "Back to overview" })).toHaveAttribute("href", "/");
+  await expect(footer.getByRole("link", { name: "Method & limits" })).toHaveCount(0);
+
+  await page.goto("/");
+  await expect(footer.getByRole("link", { name: "Method & limits" })).toHaveAttribute("href", "/method");
+});

@@ -34,7 +34,7 @@ function List({ title, items, dark }: { title: string; items: readonly string[];
 export function DecisionSummary({ parcelId, summary }: { parcelId: string; summary: Summary }) {
   if (summary.kind === "suggested") {
     return (
-      <section aria-labelledby="sum-h" className="flex flex-col gap-[18px] rounded-[10px] bg-navy p-6 text-white">
+      <section aria-labelledby="sum-h" className="on-dark flex flex-col gap-[18px] rounded-[10px] bg-navy p-6 text-white">
         <div className="flex flex-col gap-1.5">
           <span className="text-xs font-bold uppercase tracking-wider text-teal-mist">Decision summary</span>
           <h2 id="sum-h" className="text-2xl font-bold">{summary.heading}</h2>

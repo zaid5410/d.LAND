@@ -31,10 +31,11 @@ export default defineConfig({
       testIgnore: ["actions.spec.ts"],
     },
     {
-      // The land register and the method page also run at 360 px (§12.3).
+      // The land register, the method page and the accessibility check also
+      // run at 360 px (§12.3).
       name: "mobile-360",
       use: { ...devices["Desktop Chrome"], viewport: { width: 360, height: 800 } },
-      testMatch: ["register.spec.ts", "method.spec.ts"],
+      testMatch: ["register.spec.ts", "method.spec.ts", "accessibility.spec.ts"],
     },
     // The action tracker runs at 1280 px and 360 px (§12.3). Its tests save and
     // reset the shared action rows, so the two widths must not run at the
