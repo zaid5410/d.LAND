@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import parcelsJson from "@/data/parcels.json";
+import originalParcelsJson from "./data/original-parcels.json";
 import { SCORING_CONFIG } from "@/lib/config/scoring";
-import { recommendParcel } from "@/lib/decision-engine";
+import { evaluateGate1, recommendParcel } from "@/lib/decision-engine";
 import { applyFilters, EMPTY_FILTERS, type ParcelFilters } from "@/lib/filters";
 import {
   buildOverviewParcels,
@@ -23,6 +24,12 @@ const validation = validateParcels(parcelsJson);
 if (!validation.ok) throw new Error("data/parcels.json is invalid");
 const parcels: Parcel[] = validation.data;
 const overview = buildOverviewParcels(parcels);
+
+// The 12 parcels from before ticket 23, for checks with exact figures. Checks
+// on the whole fixture compute their expected values from the data instead.
+const originalValidation = validateParcels(originalParcelsJson);
+if (!originalValidation.ok) throw new Error("tests/data/original-parcels.json is invalid");
+const originals: Parcel[] = originalValidation.data;
 
 const BANNED = /\b(approved|recommended action|savings|live)\b/i;
 
@@ -200,18 +207,37 @@ describe("sortRisks", () => {
     const sorted = sortRisks(overview);
     const kindIndex = sorted.map((r) => RISK_KINDS.indexOf(r.kind));
     expect(kindIndex).toEqual([...kindIndex].sort((a, b) => a - b));
+    // Within a kind, parcels keep their order in the data.
+    const restrictedIds = parcels
+      .filter((p) => p.options.some((o) => evaluateGate1(o).status === "restricted"))
+      .map((p) => p.id);
+    expect(restrictedIds.length).toBeGreaterThan(0);
+    expect(sorted.filter((r) => r.kind === "restricted").map((r) => r.parcelId)).toEqual(restrictedIds);
+    expect(sorted).toHaveLength(overview.flatMap((p) => p.risks).length);
+  });
+
+  it("orders the restricted risks of the 12 original parcels as expected", () => {
+    const sorted = sortRisks(buildOverviewParcels(originals));
     expect(sorted.filter((r) => r.kind === "restricted").map((r) => r.parcelId)).toEqual([
       "DL-SEL-001",
       "DL-WPK-002",
       "DL-JHR-004",
     ]);
-    expect(sorted).toHaveLength(overview.flatMap((p) => p.risks).length);
   });
 });
 
 describe("metricTiles", () => {
-  it("shows the holding cost with its denominator", () => {
+  it("counts every parcel in the fixture", () => {
     const tiles = metricTiles(summarisePortfolio(parcels, EMPTY_FILTERS), parcels.length);
+    const n = parcels.length;
+    const missing = parcels.filter((p) => p.annualHoldingCostMyr === null).length;
+    expect(tiles[0]).toEqual({ label: "Synthetic parcels", value: String(n), note: `All ${n} in the data` });
+    expect(tiles[1]!.note).toBe(`Sum of ${n} parcels`);
+    expect(tiles[2]!.note).toBe(`Across ${n - missing} of ${n} parcels; ${missing} not recorded`);
+  });
+
+  it("shows the holding cost with its denominator (12 original parcels)", () => {
+    const tiles = metricTiles(summarisePortfolio(originals, EMPTY_FILTERS), originals.length);
     expect(tiles.map((t) => [t.label, t.value, t.note])).toEqual([
       ["Synthetic parcels", "12", "All 12 in the data"],
       ["Total area", "66.5 ha", "Sum of 12 parcels"],
@@ -225,7 +251,10 @@ describe("metricTiles", () => {
   it("follows the filters", () => {
     const filters = { ...EMPTY_FILTERS, ministry: "KPM" };
     const tiles = metricTiles(summarisePortfolio(parcels, filters), parcels.length);
-    expect(tiles[0]).toEqual({ label: "Synthetic parcels", value: "3", note: "Filtered from 12" });
+    const kpm = parcels.filter((p) => p.ministry === "KPM").length;
+    expect(tiles[0]).toEqual({ label: "Synthetic parcels", value: String(kpm), note: `Filtered from ${parcels.length}` });
+    const originalTiles = metricTiles(summarisePortfolio(originals, filters), originals.length);
+    expect(originalTiles[0]).toEqual({ label: "Synthetic parcels", value: "3", note: "Filtered from 12" });
   });
 
   it("shows Not recorded, never RM 0, when no parcel records a holding cost", () => {

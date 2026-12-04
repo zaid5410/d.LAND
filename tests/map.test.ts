@@ -3,6 +3,7 @@ import parcelsJson from "@/data/parcels.json";
 import { MAP_VIEWBOX, MARKER_SPACING, projectLocation, projectParcels, spreadPoints, type MapPoint } from "@/lib/map";
 import { MALAYSIA_BOUNDS, validateParcels } from "@/lib/validation";
 import type { Parcel } from "@/lib/types";
+import { stateInfo } from "@/lib/config/geography";
 
 // Ticket 7: schematic map projection (ARCHITECTURE.md §10.5).
 
@@ -57,7 +58,8 @@ describe("projectParcels", () => {
 
   it("returns parcels with location: null separately", () => {
     expect(unplaced.map((p) => p.id)).toEqual(parcels.filter((p) => p.location === null).map((p) => p.id));
-    expect(unplaced.map((p) => p.id)).toEqual(["DL-SBH-010"]);
+    expect(unplaced.length).toBeGreaterThan(0);
+    expect(unplaced.map((p) => p.id)).toContain("DL-SBH-010");
     expect(placed.length + unplaced.length).toBe(parcels.length);
   });
 
@@ -71,6 +73,11 @@ describe("projectParcels", () => {
     expect(region("DL-SWK-011")).toBe("borneo");
     expect(region("DL-SEL-001")).toBe("peninsular");
     expect(region("DL-JHR-004")).toBe("peninsular");
+  });
+
+  it("draws every parcel on the side of the map its state is on (W.P. Labuan on Borneo)", () => {
+    for (const { parcel, point } of placed) expect(point.region, parcel.id).toBe(stateInfo(parcel.state)?.region);
+    expect(placed.some(({ parcel, point }) => parcel.state === "W.P. Labuan" && point.region === "borneo")).toBe(true);
   });
 
   it("does not change its input", () => {
@@ -97,6 +104,15 @@ describe("spreadPoints (ticket 14)", () => {
   it("separates markers at the same position", () => {
     const [a, b] = spreadPoints([at(50, 50), at(50, 50)]);
     expect(Math.hypot(a!.x - b!.x, a!.y - b!.y)).toBeGreaterThanOrEqual(MARKER_SPACING - 0.1);
+  });
+
+  it("clears a dense cluster that pushing alone cannot separate", () => {
+    // 25 markers on top of each other: pushing away from one lands on another.
+    const placed = spreadPoints(Array.from({ length: 25 }, () => at(80, 150)));
+    for (const [i, p] of placed.entries()) {
+      for (const q of placed.slice(0, i)) expect(Math.hypot(p.x - q.x, p.y - q.y)).toBeGreaterThanOrEqual(MARKER_SPACING - 0.1);
+    }
+    expect(spreadPoints(Array.from({ length: 25 }, () => at(80, 150)))).toEqual(placed);
   });
 
   it("keeps every marker clear of the others and inside the drawing for the fixture", () => {

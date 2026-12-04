@@ -70,7 +70,7 @@ describe("seed", () => {
   it("gives the same result when run twice", async () => {
     const first = await dump(client);
     const summary = await seed(client, fixture);
-    expect(summary).toMatchObject({ parcels: 12, clearedActionRows: 0 });
+    expect(summary).toMatchObject({ parcels: fixture.length, clearedActionRows: 0 });
     expect(await dump(client)).toEqual(first);
   });
 
@@ -189,7 +189,7 @@ describe("reset", () => {
     const app = await db.connect(await db.createAppLogin());
     try {
       const parcels = await app.query("SELECT count(*)::int AS n FROM parcels");
-      expect(parcels.rows).toEqual([{ n: 12 }]);
+      expect(parcels.rows).toEqual([{ n: fixture.length }]);
       await app.query(
         `INSERT INTO action_rows (parcel_id, responsible_agency, next_action, approval_status, review_trigger, version)
          VALUES ($1, 'KPM', 'Confirm current use', 'not_started', 'New evidence recorded', 1)`,

@@ -66,9 +66,10 @@ export function makeOption(overrides: Partial<LandOption> = {}): LandOption {
 export function makeParcel(overrides: Partial<Parcel> = {}): Parcel {
   return {
     id: "DL-TST-001",
-    state: "Synthetic State",
+    // State and ministry must be listed in lib/config (validation, ticket 23).
+    state: "Selangor",
     district: "Synthetic District",
-    ministry: "Synthetic Ministry",
+    ministry: "KPM",
     areaHa: 1.5,
     utilisation: "idle",
     titleStatus: "Synthetic title",
