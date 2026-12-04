@@ -92,7 +92,7 @@ describe("the Tailwind theme matches lib/config/palette.ts", () => {
   });
 });
 
-describe("no hard-coded hex colours outside the theme and palette.ts", () => {
+describe("no hard-coded colours outside the theme and palette.ts", () => {
   const ALLOWED = new Set(["app/globals.css", "lib/config/palette.ts"]);
   const SOURCE = /\.(ts|tsx|css)$/;
 
@@ -103,14 +103,17 @@ describe("no hard-coded hex colours outside the theme and palette.ts", () => {
     });
   }
 
-  it("finds hex colours in app/, components/ and lib/ only where allowed", () => {
+  // Hex values, and colours written as rgb(), hsl(), oklch() and the like.
+  const COLOUR = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(/g;
+
+  it("finds colours in app/, components/ and lib/ only where allowed", () => {
     const offenders: string[] = [];
     for (const file of ["app", "components", "lib"].flatMap((d) => files(join(root, d)))) {
       if (ALLOWED.has(file)) continue;
       readFileSync(join(root, file), "utf8")
         .split("\n")
         .forEach((line, i) => {
-          for (const m of line.matchAll(/#[0-9a-fA-F]{3,8}\b/g)) offenders.push(`${file}:${i + 1} ${m[0]}`);
+          for (const m of line.matchAll(COLOUR)) offenders.push(`${file}:${i + 1} ${m[0]}`);
         });
     }
     expect(offenders).toEqual([]);

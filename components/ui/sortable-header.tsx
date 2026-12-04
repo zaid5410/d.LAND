@@ -3,6 +3,9 @@ import type { ReactNode } from "react";
 
 export type SortDirection = "ascending" | "descending" | "none";
 
+/** How the header sorts: through the URL, or in place. Exactly one is given. */
+type SortTarget = { href: string; onSort?: never } | { onSort: () => void; href?: never };
+
 /**
  * A table column header that sorts the table (ticket 26, D22). The sorted
  * column carries `aria-sort`; the arrow is drawn for sighted users and the
@@ -19,11 +22,9 @@ export function SortableHeader({
 }: {
   label: string;
   direction: SortDirection;
-  href?: string;
-  onSort?: () => void;
   align?: "left" | "right";
   className?: string;
-}) {
+} & SortTarget) {
   const next = direction === "ascending" ? "descending" : "ascending";
   const arrow = direction === "ascending" ? "↑" : direction === "descending" ? "↓" : "↕";
   const content: ReactNode = (

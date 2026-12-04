@@ -191,6 +191,10 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
   text("primary button hover", WHITE, T["teal-hover"]),
   text("secondary button", T["navy-700"], WHITE),
   text("danger button", WHITE, T.red),
+  text("danger button hover", WHITE, T["red-ink"]),
+  text("danger secondary button hover", T.red, T["red-wash"]),
+  text("secondary button hover", T["navy-700"], T["line-soft"]),
+  text("filter chip hover", T.body, T["line-soft"]),
   // Text on navy (header, decision summary)
   text("white on navy", WHITE, T.navy),
   text("on-dark on navy", T["on-dark"], T.navy),
