@@ -6,7 +6,7 @@ import { Main, PageHeader, Stepper } from "@/components/layout";
 import { Card } from "@/components/ui";
 import { buildTrackerRows, editedSummary } from "@/lib/action-tracker";
 import { requireUser } from "@/lib/auth/session";
-import { getActionRows } from "@/lib/db/actions";
+import { getActionChanges, getActionRows } from "@/lib/db/actions";
 import { getParcels } from "@/lib/db/parcels";
 
 export const metadata: Metadata = { title: "Action tracker" };
@@ -20,8 +20,8 @@ export default async function ActionsPage() {
   await requireUser();
   // Read the database per request, never at build time (§10.1).
   await connection();
-  const [parcels, saved] = await Promise.all([getParcels(), getActionRows()]);
-  const rows = buildTrackerRows(parcels, saved);
+  const [parcels, saved, changes] = await Promise.all([getParcels(), getActionRows(), getActionChanges()]);
+  const rows = buildTrackerRows(parcels, saved, changes);
 
   return (
     <>
@@ -33,9 +33,9 @@ export default async function ActionsPage() {
           action={<ResetButton />}
         />
         <div role="note" className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-[10px] bg-info-soft px-4 py-3 text-sm text-info-ink">
-          <strong>Shared with everyone using this demo.</strong>
+          <strong>Shared with everyone signed in.</strong>
           <span>
-            Saved edits are visible to all users, are not linked to any person and are not an official record.{" "}
+            Saved edits show who made them. This is a change log, not an official record.{" "}
             <span data-testid="edited-summary">{editedSummary(rows)}</span>.
           </span>
         </div>

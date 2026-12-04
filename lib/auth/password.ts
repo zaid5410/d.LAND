@@ -1,4 +1,4 @@
-import { randomBytes, scrypt, timingSafeEqual, type ScryptOptions } from "node:crypto";
+import { randomBytes, randomInt, scrypt, timingSafeEqual, type ScryptOptions } from "node:crypto";
 
 // Password hashing (ARCHITECTURE.md §10.6, D18; ticket 21). Pure apart from
 // node:crypto: no database, no Next.js, no new dependency.
@@ -101,4 +101,27 @@ let dummy: Promise<string> | undefined;
 export function dummyPasswordHash(): Promise<string> {
   dummy ??= hashPassword(randomBytes(32).toString("base64url"));
   return dummy;
+}
+
+/**
+ * Lower-case letters and digits that are hard to confuse when copied by
+ * hand: none of 0/o, 1/i/l, 2/z, 5/s or 8/b. 25 characters.
+ */
+export const TEMPORARY_PASSWORD_ALPHABET = "acdefghjkmnpqrtuvwxy34679";
+
+/**
+ * A one-time temporary password for an administrator's password reset
+ * (ARCHITECTURE.md §10.6; ticket 22): four groups of five characters, such as
+ * `k7mqa-xe3vr-9tdwp-hc4nj` (23 characters, about 93 bits of randomness). Each character is
+ * drawn without bias (randomInt). It meets the 12–128 character rule, and the
+ * user must replace it at their next sign-in.
+ */
+export function generateTemporaryPassword(): string {
+  const groups: string[] = [];
+  for (let g = 0; g < 4; g += 1) {
+    let group = "";
+    for (let c = 0; c < 5; c += 1) group += TEMPORARY_PASSWORD_ALPHABET[randomInt(TEMPORARY_PASSWORD_ALPHABET.length)];
+    groups.push(group);
+  }
+  return groups.join("-");
 }

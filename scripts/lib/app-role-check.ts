@@ -1,5 +1,5 @@
 // What the app's database role may and may not do (ARCHITECTURE.md §16;
-// db/migrations/0002_app_role.sql and 0003_accounts.sql). Used by
+// db/migrations/0002_app_role.sql, 0003_accounts.sql and 0005_account_admin.sql). Used by
 // `npm run db:check`.
 
 export interface PrivilegeRow {
@@ -24,14 +24,27 @@ export const EXPECTED_PRIVILEGES: Readonly<Record<string, readonly string[]>> = 
 export const CHECKED_PRIVILEGES = ["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE"] as const;
 
 /**
- * Column-level rights (0003_accounts.sql): on `users`, the app may insert
- * only a new account's name, email and password hash, and update only the
- * sign-in counters. Every other column of the table must be refused.
+ * Column-level rights on `users`. The app may insert only a new account's
+ * name, email and password hash (0003_accounts.sql). It may update the
+ * sign-in counters (0003), and, for account administration and password
+ * changes, the status, role, password and activation columns
+ * (0005_account_admin.sql; ticket 22). It can never change an account's ID,
+ * email, name or creation time. Every other column must be refused.
  */
 export const EXPECTED_COLUMN_PRIVILEGES: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {
   users: {
     INSERT: ["email", "name", "password_hash"],
-    UPDATE: ["failed_logins", "locked_until", "last_sign_in_at"],
+    UPDATE: [
+      "failed_logins",
+      "locked_until",
+      "last_sign_in_at",
+      "status",
+      "role",
+      "password_hash",
+      "must_change_password",
+      "activated_at",
+      "activated_by",
+    ],
   },
 };
 

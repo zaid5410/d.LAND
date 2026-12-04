@@ -75,3 +75,30 @@ export function formatDate(value: string | null | undefined): string {
   const [year, month, day] = value.split("-").map(Number) as [number, number, number];
   return `${day} ${MONTHS[month - 1]} ${year}`;
 }
+
+/** Times are shown in Malaysian time, wherever the server runs. */
+export const DISPLAY_TIME_ZONE = "Asia/Kuala_Lumpur";
+
+const TIMESTAMP_PARTS = new Intl.DateTimeFormat("en-GB", {
+  timeZone: DISPLAY_TIME_ZONE,
+  year: "numeric",
+  month: "numeric",
+  day: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/**
+ * A moment (an ISO timestamp) as a Malaysian date, `4 Dec 2026`, or with
+ * `withTime`, `4 Dec 2026, 13:05`. `null` shows `fallback` (default
+ * NOT_RECORDED). Used for account and change-log times (ticket 22).
+ */
+export function formatTimestamp(value: string | null | undefined, withTime = false, fallback = NOT_RECORDED): string {
+  if (value === null || value === undefined) return fallback;
+  const time = Date.parse(value);
+  if (Number.isNaN(time)) throw new RangeError(`formatTimestamp expects an ISO timestamp, got ${JSON.stringify(value)}`);
+  const parts = Object.fromEntries(TIMESTAMP_PARTS.formatToParts(time).map((p) => [p.type, p.value]));
+  const date = `${Number(parts.day)} ${MONTHS[Number(parts.month) - 1]} ${parts.year}`;
+  return withTime ? `${date}, ${parts.hour}:${parts.minute}` : date;
+}

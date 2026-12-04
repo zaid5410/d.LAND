@@ -1,7 +1,7 @@
 // npm run user:activate -- <email> (ARCHITECTURE.md §10.6; ticket 21).
 //
-// Activates a pending account, so it can sign in. Until ticket 22 adds
-// /admin/users, this is how an administrator activates accounts.
+// Activates a pending account, so it can sign in. Administrators usually do
+// this at /admin/users (ticket 22); this script is kept for the command line.
 //
 // Connects with DATABASE_URL_UNPOOLED (the owner role). Never prints it.
 

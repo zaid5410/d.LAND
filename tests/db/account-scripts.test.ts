@@ -23,7 +23,8 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
-  await owner.query("TRUNCATE users, sessions");
+  // A DELETE, not TRUNCATE: action_history refers to users (ticket 22). Sessions go by cascade.
+  await owner.query("DELETE FROM users");
 });
 
 async function add(email: string, status: string, extra = ""): Promise<void> {

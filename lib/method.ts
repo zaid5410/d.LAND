@@ -115,7 +115,7 @@ const DATA_SOURCES: readonly string[] = [
 const LIMITATIONS: readonly string[] = [
   "Coded rules represent a proposed process; they are not legal authority.",
   "Roles shown are indicative, not a delegation of legal powers.",
-  "Action tracker edits are shared with everyone using the demonstration, are not linked to any person, and are not audited or an official record.",
+  "Action tracker edits are shared with everyone signed in and show who last changed each row; they are not audited, and the change log is not an official record.",
   "No real cadastre, boundaries, AI, sign-in or real authorisations.",
   "Jurisdiction and approvals must be confirmed for each real case.",
 ];

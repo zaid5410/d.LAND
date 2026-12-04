@@ -144,7 +144,7 @@ describe("sign-in", () => {
 
     const user = await owner.query("SELECT failed_logins, last_sign_in_at FROM users WHERE id = $1", [id]);
     expect(user.rows[0]).toMatchObject({ failed_logins: 0, last_sign_in_at: expect.any(Date) });
-    await expect(getCurrentUser()).resolves.toEqual({ id, name: "Test active", role: "user" });
+    await expect(getCurrentUser()).resolves.toEqual({ id, name: "Test active", role: "user", mustChangePassword: false });
   });
 
   it("refuses an unknown email, a wrong password and a disabled account alike, without a session", async () => {
@@ -212,7 +212,7 @@ describe("sessions", () => {
   it("are valid only until they expire, and only while the user is active", async () => {
     const id = await addUser("s@example.gov.my");
     const { token } = await createSession(id, 60_000);
-    await expect(getSessionUser(token)).resolves.toEqual({ id, name: "Test s", role: "user" });
+    await expect(getSessionUser(token)).resolves.toEqual({ id, name: "Test s", role: "user", mustChangePassword: false });
 
     for (const status of ["pending", "disabled"]) {
       await owner.query("UPDATE users SET status = $2 WHERE id = $1", [id, status]);

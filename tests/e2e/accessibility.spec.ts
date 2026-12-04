@@ -20,6 +20,7 @@ const SCREENS: { name: string; path: string }[] = [
   { name: "Action tracker", path: "/actions" },
   { name: "Method & limits", path: "/method" },
   { name: "Not found", path: "/assessment/DL-XXX-999" },
+  { name: "Change password", path: "/account/password" },
 ];
 
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"];

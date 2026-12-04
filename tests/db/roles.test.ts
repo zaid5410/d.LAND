@@ -5,8 +5,9 @@ import { createMigratedDatabase, type TestDatabase } from "./helpers";
 // §16 least privilege: the app's login role (a member of `dland_app`) can read
 // parcel data and save action tracker edits, but cannot change the schema,
 // change parcel data or rewrite the change log. From ticket 21 it can also
-// create pending accounts, record sign-in attempts and manage sessions, but
-// cannot activate an account, change a role or a password, or delete users.
+// create pending accounts, record sign-in attempts and manage sessions, and
+// (ticket 22) change an account's status, role and password, but cannot
+// change an email, name or ID, or delete users.
 
 let db: TestDatabase;
 let owner: Client;
@@ -81,13 +82,26 @@ describe("the dland_app role", () => {
     await owner.query("DELETE FROM users WHERE id = $1", [id]);
   });
 
+  it("activates, disables and promotes accounts, resets passwords and names changes (ticket 22)", async () => {
+    const created = await app.query<{ id: string }>(
+      `INSERT INTO users (email, name, password_hash) VALUES ('admin-roles@example.gov.my', 'Admin Roles', 'scrypt$x') RETURNING id`,
+    );
+    const id = created.rows[0]!.id;
+    await app.query("UPDATE users SET status = 'active', activated_at = now(), activated_by = $1 WHERE id = $1", [id]);
+    await app.query("UPDATE users SET role = 'admin' WHERE id = $1", [id]);
+    await app.query("UPDATE users SET password_hash = 'scrypt$y', must_change_password = true WHERE id = $1", [id]);
+    await app.query("UPDATE users SET status = 'disabled' WHERE id = $1", [id]);
+    // Locking rows for a change needs UPDATE on some column, which it has.
+    await app.query("SELECT id FROM users WHERE id = $1 FOR UPDATE", [id]);
+    await app.query("INSERT INTO action_history (event, changed_by) VALUES ('reset', $1)", [id]);
+    await owner.query("DELETE FROM action_history WHERE changed_by = $1", [id]);
+    await owner.query("DELETE FROM users WHERE id = $1", [id]);
+  });
+
   it.each([
     ["create an active account", "INSERT INTO users (email, name, password_hash, status) VALUES ('a@example.gov.my', 'A', 'scrypt$x', 'active')"],
     ["create an administrator", "INSERT INTO users (email, name, password_hash, role) VALUES ('b@example.gov.my', 'B', 'scrypt$x', 'admin')"],
     ["choose a user ID", "INSERT INTO users (id, email, name, password_hash) VALUES (gen_random_uuid(), 'c@example.gov.my', 'C', 'scrypt$x')"],
-    ["activate an account", "UPDATE users SET status = 'active'"],
-    ["make an administrator", "UPDATE users SET role = 'admin'"],
-    ["change a password", "UPDATE users SET password_hash = 'scrypt$y'"],
     ["change an email", "UPDATE users SET email = 'x@example.gov.my'"],
     ["change a name", "UPDATE users SET name = 'X'"],
     ["delete a user", "DELETE FROM users"],
@@ -96,7 +110,10 @@ describe("the dland_app role", () => {
     ["truncate sessions", "TRUNCATE sessions"],
     ["drop the users table", "DROP TABLE users"],
     ["alter the users table", "ALTER TABLE users DROP CONSTRAINT users_role_known"],
-  ])("cannot %s (ticket 21)", async (_label, sql) => {
+    ["change an account's creation time", "UPDATE users SET created_at = now()"],
+    ["change an account's ID", "UPDATE users SET id = gen_random_uuid()"],
+    ["change who made a change", "UPDATE action_history SET changed_by = NULL"],
+  ])("cannot %s (tickets 21 and 22)", async (_label, sql) => {
     await expectDenied(sql);
   });
 

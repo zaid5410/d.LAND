@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, formatHectares, formatHectaresNumber, formatMyr, formatPercent, NOT_RECORDED } from "@/lib/format";
+import { formatDate, formatHectares, formatHectaresNumber, formatMyr, formatPercent, formatTimestamp, NOT_RECORDED } from "@/lib/format";
 
 // Ticket 7: display formatting (ARCHITECTURE.md §11).
 
@@ -100,5 +100,23 @@ describe("formatHectaresNumber", () => {
     expect(formatHectaresNumber(22)).toBe("22.0");
     expect(formatHectaresNumber(1234.56)).toBe("1,234.6");
     expect(formatHectaresNumber(0)).toBe("0.0");
+  });
+});
+
+describe("formatTimestamp (ticket 22)", () => {
+  it("shows a moment as a Malaysian date, with the time if asked", () => {
+    expect(formatTimestamp("2026-12-04T05:07:00.000Z")).toBe("4 Dec 2026");
+    expect(formatTimestamp("2026-12-04T05:07:00.000Z", true)).toBe("4 Dec 2026, 13:07");
+    // 16:30 UTC is 00:30 the next day in Kuala Lumpur (UTC+8).
+    expect(formatTimestamp("2026-12-31T16:30:00Z", true)).toBe("1 Jan 2027, 00:30");
+  });
+
+  it("shows a missing moment as not recorded, or the fallback given", () => {
+    expect(formatTimestamp(null)).toBe(NOT_RECORDED);
+    expect(formatTimestamp(undefined, true, "Never")).toBe("Never");
+  });
+
+  it("refuses a value that is not a timestamp", () => {
+    expect(() => formatTimestamp("not a date")).toThrow(RangeError);
   });
 });

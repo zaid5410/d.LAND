@@ -2,7 +2,17 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { PASSWORD_CHANGE_PATH } from "@/lib/auth/routes";
 import { SignOutButton } from "./sign-out-button";
+
+/** What the header needs to know about the signed-in user. */
+export interface HeaderUser {
+  name: string;
+  /** Shows the "Admin" link (ticket 22). Only a convenience: /admin/* checks the role itself. */
+  isAdmin: boolean;
+  /** A reset password must be changed first, so the navigation is hidden until then (ticket 22). */
+  mustChangePassword: boolean;
+}
 
 const NAV = [
   { href: "/", label: "Overview", match: (p: string) => p === "/" },
@@ -16,12 +26,18 @@ const NAV = [
   { href: "/method", label: "Method & limits", match: (p: string) => p.startsWith("/method") },
 ];
 
+/** Shown to administrators only (ticket 22). */
+const ADMIN_NAV = { href: "/admin/users", label: "Admin", match: (p: string) => p.startsWith("/admin") };
+
 /**
- * The header. Signed in, it shows the navigation, the user's name and "Sign
- * out"; signed out (on /login, /signup and /pending) only the product name.
+ * The header. Signed in, it shows the navigation (with "Admin" for
+ * administrators), the user's name, which links to /account/password, and
+ * "Sign out"; signed out (on /login, /signup and /pending) only the product
+ * name. A user who must change a reset password sees no navigation.
  */
-export function SiteHeader({ user }: { user: { name: string } | null }) {
+export function SiteHeader({ user }: { user: HeaderUser | null }) {
   const pathname = usePathname() ?? "/";
+  const nav = user?.mustChangePassword ? [] : user?.isAdmin ? [...NAV, ADMIN_NAV] : NAV;
   return (
     <header className="on-dark bg-navy text-white">
       <div className="mx-auto flex min-h-16 max-w-[1200px] flex-wrap items-center gap-x-8 gap-y-2 px-6 py-2">
@@ -32,7 +48,7 @@ export function SiteHeader({ user }: { user: { name: string } | null }) {
         {user && (
           <>
             <nav aria-label="Main" className="ml-auto flex flex-wrap gap-1">
-              {NAV.map((item) => {
+              {nav.map((item) => {
                 const active = item.match(pathname);
                 return (
                   <Link
@@ -51,10 +67,15 @@ export function SiteHeader({ user }: { user: { name: string } | null }) {
               })}
             </nav>
             <div className="flex items-center gap-3">
-              <span className="text-[15px] text-[#dce4f0]">
+              <Link
+                href={PASSWORD_CHANGE_PATH}
+                aria-current={pathname === PASSWORD_CHANGE_PATH ? "page" : undefined}
+                className="flex flex-col py-1 text-[15px] leading-tight text-[#dce4f0] no-underline hover:text-white"
+              >
                 <span className="sr-only">Signed in as </span>
                 <span data-testid="signed-in-user">{user.name}</span>
-              </span>
+                <span className="text-[12px] text-[#c3cfe2] underline">Change password</span>
+              </Link>
               <SignOutButton />
             </div>
           </>

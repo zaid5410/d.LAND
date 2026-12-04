@@ -72,7 +72,7 @@ describe("npm run db:check", () => {
     const result = await check({ DATABASE_URL: wide.toString() });
     expect(result.code).toBe(1);
     expect(result.stderr).toMatch(/it can UPDATE on users, which the app role must not/);
-    expect(result.stderr).toMatch(/it can UPDATE users\.role, which the app role must not/);
+    expect(result.stderr).toMatch(/it can UPDATE users\.email, which the app role must not/);
   });
 
   it("fails for the owner role, without printing the connection string", async () => {
