@@ -24,7 +24,7 @@ This document describes how the d.LAND MVP is put together: its layers, modules,
 5. Keep the synthetic data in a Postgres database (Neon), so action tracker edits are saved centrally and shared by everyone viewing the demo.
 
 ### Non-goals (from brief §11, as revised by D11)
-No live government APIs, production GIS or authoritative boundaries, AI/LLM features, real approvals, inter-agency messaging or enterprise audit logs. The database holds **synthetic data only** and is not an official record. The action history table (§9.2) is a simple change log for the demo, **not** an audit trail.
+No live government APIs, production GIS or authoritative boundaries (the Phase 3 state map, D21, is illustrative), AI/LLM features, real approvals, inter-agency messaging or enterprise audit logs. The database holds **synthetic data only** and is not an official record. The action history table (§9.2) is a simple change log for the demo, **not** an audit trail.
 
 *Changed 4 Dec 2026 (D18):* sign-up, login and admin-activated accounts are now in scope (§10.6). Self-service password reset by email, single sign-on and fine-grained roles beyond `user` and `admin` remain non-goals.
 
@@ -187,7 +187,8 @@ The repository root is the Next.js application (the brief's `dland/` folder), so
 │  ├─ filters.ts                 # Filter types, parse/serialise URL params, applyFilters
 │  ├─ actions.ts                 # Pure: default action rows from Gate 3, merge with saved edits
 │  ├─ format.ts                  # RM, hectares, dates (en-GB), percentages
-│  └─ map.ts                     # Schematic map projection: lat/lng → SVG (§10.5)
+│  ├─ geo/                       # Simplified Natural Earth state outlines + SOURCE.md (ticket 28, D21)
+│  └─ map.ts                     # Map projection and marker spreading: lat/lng → SVG (§10.5)
 ├─ tests/
 │  ├─ decision-engine.test.ts
 │  ├─ portfolio.test.ts
@@ -570,6 +571,8 @@ All figures come from the filtered parcel data loaded from the database. None ar
 - **Shared, not private**: edits are saved centrally and **everyone signed in sees them**, with who last changed each row. The page says so, and says the log is a change log, not an official record.
 
 ### 10.5 Schematic map
+*From ticket 28 (D21), an interactive state map replaces the schematic map: accurate but simplified Natural Earth state outlines bundled in `lib/geo/`, with shading by idle plus underutilised hectares, state selection, zoom and pan, shaped markers and a table view. It is still illustrative and loads nothing from another site. Ticket 28 rewrites this section. The text below describes the MVP map.*
+
 A dependency-free SVG component (`SchematicMap`) draws a simplified outline of Peninsular Malaysia and Borneo, with parcel markers placed by a linear projection of the illustrative lat/lng. The projection is the pure helper `projectParcels` in `lib/map.ts`: one linear projection for Peninsular Malaysia and one for Sabah and Sarawak, so every point inside the validation bounding box lands inside the drawing. Markers are coloured by utilisation (and have a text label for each, so colour is not the only cue). It has no tiles, no external requests and no boundaries. It always carries the caption "Schematic, illustrative locations — not parcel boundaries." Parcels with `location: null` are listed beside the map as "location not recorded". Each marker carries a number, keyed below the map, and markers that would overlap are moved apart (`spreadPoints`) so no number is hidden; in a dense cluster, a marker that pushing cannot clear takes the nearest clear spot on rings around its position.
 
 ### 10.6 Accounts and sign-in (tickets 21–22, D18)
@@ -588,7 +591,7 @@ A dependency-free SVG component (`SchematicMap`) draws a simplified outline of P
 
 ## 11. UI, accessibility and content
 
-- **Theme tokens** (Tailwind): `navy` (primary, headers), `teal` (accents, actions), white and slate neutrals. Status colours (pass, fail, unknown, not applicable; high, moderate, low) are always paired with a text label or icon.
+- **Theme tokens** (Tailwind): `navy` (primary, headers), `teal` (accents, actions), white and slate neutrals. *From ticket 26 (D22), the Phase 3 design system replaces these: navy 900 `#0B1F3F`, teal 700 `#0F766E`, canvas `#F5F7FA`, utilisation colours idle `#B45309`, underutilised `#6D4AA8`, utilised `#0F766E`, unknown `#5F6B7A`, and self-hosted Inter. The full set is on the Phase 3 design canvas and in `lib/config/palette.ts`.* Status colours (pass, fail, unknown, not applicable; high, moderate, low) are always paired with a text label or icon.
 - **Synthetic banner**: rendered in `app/layout.tsx`, so it appears on every page and cannot be dismissed: "**Synthetic demonstration data — not for official decisions.**"
 - **Accessibility**: semantic landmarks, one `<h1>` per page, labelled form controls, keyboard-operable filters and editors, visible focus, WCAG 2.2 AA contrast, `<table>` with `<caption>` and `scope` headers. On small screens, tables scroll horizontally inside a labelled region or collapse into cards.
 - **Locale**: UK English. `format.ts` uses `Intl` with `en-GB` / `en-MY` for dates (`2 Dec 2026`), `RM 1,234,567`, and `12.5 ha`. Missing values show "Not recorded", never `0` or a dash alone.
@@ -717,7 +720,7 @@ Every route loads, filters work and appear in the URL, all `[id]` pages exist an
 | D6 | Integer-exact scoring with a `===` tie check | Weights × ratings / 5 are integers for the current config; the engine asserts this | Rounding with a tolerance |
 | D7 | `further_review` is an output only; tracker has no "approved" status | Enforces the advisory nature of the tool in the type system | Free-text status |
 | D8 | Gate 2 typed as a discriminated union with `not_assessed` | Makes "score overrides Gate 1" impossible to write, not just untested | Nullable score field |
-| D9 | Dependency-free SVG schematic map | No tiles, keys or authoritative-looking boundaries | Leaflet or Mapbox with base tiles |
+| D9 | Dependency-free SVG schematic map (**superseded by D21** in Phase 3) | No tiles, keys or authoritative-looking boundaries | Leaflet or Mapbox with base tiles |
 | D10 | Material trade-off rule (≤ 1 vs baseline ≥ 3) kept in config | Brief requires flagging trade-offs; the rule is explicit and adjustable | Not flagging; free-form judgement |
 | D11 | Store parcels and action tracker edits in Neon Postgres (**deviation from brief §11, approved 2 Dec 2026**) | Product owner request: shared, persistent action tracker edits, and a foundation for later phases | Keep the brief's JSON fixtures + `localStorage` design |
 | D12 | Plain SQL migrations and hand-written queries, no ORM | Small schema; SQL stays readable for reviewers; no extra runtime dependency. Domain types already exist in `lib/types.ts` | Drizzle ORM (a reasonable swap if the schema grows) |
@@ -729,6 +732,9 @@ Every route loads, filters work and appear in the URL, all `[id]` pages exist an
 | D18 | Sign-up and login with admin activation, built in the app with `node:crypto` (scrypt) and database sessions (**changes §1 non-goals; requested by the product owner, 4 Dec 2026**) | The owner wants nobody to see the prototype without an account an admin has activated. Hand-written code keeps to D4 and D12 (no runtime dependency, plain SQL migrations) and runs unchanged against the Postgres container in CI (D17). Database sessions can be ended at once when an account is disabled | Auth.js or Better Auth (their own table schemas and migration tools); Neon Auth (a managed service CI's Postgres container can't run); signed stateless cookies (can't be ended before they expire) |
 | D19 | About 40 synthetic parcels covering all 16 states and federal territories (**deviation from the brief's 12 parcels; requested by the product owner, 4 Dec 2026**) | State and ministry summaries need every state represented. The original 12 parcels are kept unchanged, so every earlier test and demo case still holds | Keep 12 parcels (summaries would leave out four states); real data (needs the safeguards in §16 first) |
 | D20 | Ministry summary for admins only; idle and underutilised land by state for every signed-in user (product owner, 4 Dec 2026) | The ministry view compares agencies, so it is for administrators; the state view supports everyone's work. Both are pure functions over `getParcels()`, like the Overview | Both for everyone; both admin-only |
+| D21 | Interactive state map from bundled Natural Earth admin-1 outlines (public domain), simplified to about 9 KB (product owner, 4 Dec 2026) | The owner asked for an accurate, interactive Malaysia map. Bundled outlines keep CSP `default-src 'self'`, need no keys or tiles, and work offline. A caption and the synthetic markers keep it illustrative, not an authoritative boundary map | Street or satellite tiles via MapLibre and OpenStreetMap (an outside service, attribution, an authoritative look); keep the schematic outline |
+| D22 | "Modern government" design system: navy and teal kept, a richer data palette, self-hosted Inter, tokens in Tailwind and `lib/config/palette.ts` (product owner, 4 Dec 2026) | A more attractive, consistent UI that still reads as trustworthy and meets WCAG 2.2 AA | Bold and vibrant; Malaysian-identity palette |
+| D23 | A sidebar in four groups (Portfolio, Follow-up, Reference, Administration) replaces the top tabs; a menu drawer below 960 px; a "Find a parcel" search in the top bar (product owner, 4 Dec 2026) | Seven flat tabs no longer fit, and admin pages need their own group. Filters stay in the URL only (D3 unchanged) | Keep the top tabs; remember each user's filters |
 
 ---
 

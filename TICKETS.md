@@ -592,3 +592,212 @@ Added 4 December 2026 at the product owner's request, after the MVP (tickets 1�
 - [ ] Playwright: `tests/e2e/states.spec.ts`, at 360 px and 1280 px.
 
 **Architecture:** §2, §10.2, §10.3, D20.
+
+---
+
+# Phase 3 — interactive map, visual refresh and UX
+
+Added 4 December 2026. The product owner approved the **Phase 3 design canvas**, [d.LAND Phase 3 design](https://claude.ai/artifact/1Ms4k4wwR8uqqPUpwq4DAy), and its recommended answers to the design's open questions. Decisions D21–D23 in `ARCHITECTURE.md` §14 record them. Each Phase 3 screen ticket must match its artboard on that canvas, which replaces the MVP canvas for the screens it covers. The same definition of done and review loop apply.
+
+**Owner's answers to the design questions (4 Dec 2026):**
+1. The map is shaded by idle plus underutilised **hectares** by default; the parcel-count view stays as a toggle.
+2. A **left sidebar** replaces the top tabs.
+3. The Overview's **"Next steps to review"** block keeps the four prompts shown on the canvas.
+4. Filters stay **in the URL only** (D3). Nothing is remembered per user.
+5. Each federal territory keeps **its own row** and its own map callout.
+
+**Order:** **26 → 27 → 28 → 29 → 30 → 31 → 32**. Ticket 28 (the map) needs only 26, so it may be built alongside 27. Tickets 30 and 31 need only 26 and 27, so they may be built alongside 28 and 29.
+
+**Rules that still hold:** the synthetic-data banner on every page; advisory wording only ("approved", "recommended action", "savings" and "live" stay banned on rendered pages); sign-in on every page; admin-only areas; CSP `default-src 'self'`, so nothing is loaded from another site, fonts and map data included; WCAG 2.2 AA.
+
+| # | Ticket | Depends on |
+|---|---|---|
+| 26 | Design system: tokens, type and UI components | 20, 25 |
+| 27 | App shell: sidebar navigation, top bar search, page header | 26 |
+| 28 | Interactive Malaysia state map | 26 |
+| 29 | Overview redesign | 27, 28 |
+| 30 | Land register: search, sort, filters and phone cards | 27 |
+| 31 | By state and land by ministry: sortable tables and bars | 27 |
+| 32 | Phase 3 design, accessibility and demo check | 26–31 |
+
+---
+
+## 26. Design system: tokens, type and UI components
+
+**Design:** artboard **0 · Design system**.
+
+**Goal.** One set of colours, type and components that every screen uses, so later tickets only arrange them.
+
+**Scope**
+- **Tokens** in the Tailwind theme (`app/globals.css`): the canvas palette with its hex values, including navy 900 `#0B1F3F`, teal 700 `#0F766E`, canvas `#F5F7FA` and muted text `#556070`. Utilisation colours: idle `#B45309`, underutilised `#6D4AA8`, utilised `#0F766E`, unknown `#5F6B7A`. Pathway colours, with further review neutral grey, never red. The five-step map scale. Spacing, radius (cards 12–16 px) and shadow.
+- **Type:** Inter, **self-hosted** with `next/font` (no request to another site, so the CSP is unchanged), with tabular figures for numbers. The canvas's type scale.
+- **Components** in `components/ui/`: buttons (primary, secondary, quiet), status pills (colour **and** word), filter chips with counts, search field, select, metric tile, advisory callout, card, sortable table header (`aria-sort`), empty state and segmented toggle. Replace the existing primitives; don't keep two versions.
+- `lib/config/palette.ts`: the utilisation, pathway and map-scale colours as data, for charts and the map, and a unit test that checks every text/background pair the canvas lists meets its contrast ratio (4.5:1 for text, 3:1 for graphics).
+- Apply the new tokens and components to every existing screen **without** changing layouts; later tickets change layouts.
+
+**Acceptance criteria**
+- [ ] Every colour pair on the design-system board meets WCAG 2.2 AA (unit test).
+- [ ] No hard-coded hex colours outside the theme and `palette.ts` (a lint rule or test).
+- [ ] The font loads from the app's own domain; no CSP violations.
+- [ ] Every existing journey test still passes.
+
+**Architecture:** §11, D22.
+
+---
+
+## 27. App shell: sidebar navigation, top bar search, page header
+
+**Design:** artboard **3 · Navigation** and the side navigation and top bar components.
+
+**Goal.** An easier way around the app that also works on a phone.
+
+**Scope**
+- A **sidebar** with four groups:
+  - **Portfolio:** Overview, By state, Land register
+  - **Follow-up:** Action tracker
+  - **Reference:** Method and limits
+  - **Administration:** Accounts, Land by ministry. Admins only, and not rendered for anyone else.
+  The current page is marked with `aria-current="page"`.
+- **Breakpoints:** 1200 px and up, the full sidebar; 960–1199 px, an icon-only sidebar with labels as tooltips and accessible names; below 960 px, a top bar with a **Menu** button that opens a drawer (search first, focus trapped, Esc closes, focus returns to the button).
+- **Top bar:** the banner, the signed-in user's name, sign-out, and a **"Find a parcel"** search. It matches parcel ID, district, state and ministry, and goes to the parcel's assessment page, or to the land register filtered by the text when several match.
+- **Page header**, the same on every page: breadcrumb, one `<h1>`, a one-line purpose, and at most one primary action.
+
+**Acceptance criteria**
+- [ ] Matches the Navigation artboard at 1280 px, 1024 px and 360 px.
+- [ ] A non-admin never receives the Administration group in the HTML.
+- [ ] The drawer and search are fully keyboard-operable; focus is visible and never lost.
+- [ ] Playwright: `tests/e2e/navigation.spec.ts` (sidebar at 1280 px, drawer at 360 px, "Find a parcel" for one match and for several).
+
+**Architecture:** §10.2, §11, D23.
+
+---
+
+## 28. Interactive Malaysia state map
+
+**Design:** the interactive state map component, and artboards **1** and **2** (Overview with a selected state).
+
+**Goal.** Replace the schematic map with an accurate, interactive state map that stays illustrative and loads nothing from another site.
+
+**Scope**
+- **Boundary data:** Natural Earth admin-1 at 1:10m (public domain), cut to Malaysia's 13 states and 3 federal territories. Simplify it, dropping tiny islets, as in the design (about 9 KB), and bundle it in `lib/geo/` with a `SOURCE.md` that records the source, version, licence and how it was simplified. A script in `scripts/` rebuilds it from the source file, so it can be checked. State names map exactly to `lib/config/geography.ts`; a unit test fails if any of the 16 is missing or extra.
+- **Projection and layout** as pure helpers in `lib/map.ts`: Peninsular Malaysia and Borneo side by side on one scale, with the sea gap shortened. Markers are placed from parcel coordinates and pushed apart when they overlap (`spreadPoints`). Unit-tested like today's helpers.
+- **Component** `components/map/state-map.tsx` (client), replacing `SchematicMap`:
+  - **Shading:** each state shaded by idle plus underutilised hectares, in 5 classes, **by default**, with a toggle to shade by parcel count. The class limits are a config value. A legend shows each class.
+  - **Selecting a state:** hover, click, or Tab then Enter selects it. Each state has `role="button"` and a full accessible name. The selected state is outlined in amber over a navy halo, at least 3:1 against every shade. A panel, announced through a live region, shows that state's parcels and hectares by utilisation, with links to the land register filtered to that state.
+  - **Federal territories:** Kuala Lumpur, Putrajaya and Labuan get callout bubbles that can be clicked like states.
+  - **Moving around:** +/− zoom, pan buttons, **drag to pan**, and region buttons for All, Peninsular, and Sabah and Sarawak. The map starts on All at 1280 px and on Peninsular at 360 px.
+  - **Markers:** one shape per utilisation (circle idle, diamond underutilised, square utilised, triangle unknown), so colour is never the only cue. Clicking one opens a summary card with a link to the parcel's assessment.
+  - **"View as table":** a switch to a table with the same figures, as the text alternative.
+  - **Caption:** "Illustrative map, not an authoritative boundary or cadastral map", naming the source.
+- **Filters:** the map follows the page's existing filters (URL parameters), and selecting a state doesn't change the URL.
+- Update ARCHITECTURE.md §10.5 to describe the new map; it replaces the schematic map.
+
+**Acceptance criteria**
+- [ ] All 16 states and territories render, and every one can be reached and selected with the keyboard.
+- [ ] The figures for each state match `summariseIdleByState` (unit test), and the table view shows the same numbers as the map.
+- [ ] No network request leaves the app's own domain; no CSP violations.
+- [ ] The map works at 360 px (touch: tap to select, drag to pan) and at 1280 px.
+- [ ] Playwright: `tests/e2e/map.spec.ts` (select by click and by keyboard, zoom and region buttons, a marker card, the table view, at 360 px and 1280 px).
+
+**Architecture:** §10.5, D21.
+
+---
+
+## 29. Overview redesign
+
+**Design:** artboards **1 · Overview 1280** and **2 · Overview 360**.
+
+**Goal.** An Overview that answers "where do we stand and what needs attention" at a glance.
+
+**Scope**
+- **Four key figures**, all from the engine and view-model, never hard-coded:
+  - parcels and total hectares;
+  - idle plus underutilised hectares (with idle and underutilised shown separately);
+  - parcels with an option suggested for review, against those needing further review;
+  - annual holding cost with its denominator ("RM x across 37 of 40 parcels").
+- **"Next steps to review"**, with the four prompts approved on the canvas, each computed by a pure function in `lib/overview.ts` and linking to a filtered view:
+  1. parcels with no option eligible at Gate 1;
+  2. parcels missing evidence;
+  3. the two states holding the most idle plus underutilised hectares;
+  4. open next steps in the action tracker.
+- The **interactive map** (ticket 28), the **suggested-pathway bars**, and **utilisation by area** with its table.
+- The existing filters keep working and update every part of the page together.
+
+**Acceptance criteria**
+- [ ] Matches both Overview artboards.
+- [ ] Every figure reconciles with `summarisePortfolio` for the same filter (unit tests), and the "next steps" counts are unit-tested.
+- [ ] No figure is hard-coded.
+- [ ] Playwright: update `tests/e2e/overview.spec.ts` (filter → figures, map and next steps change together; at 360 px and 1280 px).
+
+**Architecture:** §10.2, §10.3, §10.5.
+
+---
+
+## 30. Land register: search, sort, filters and phone cards
+
+**Design:** artboard **4 · Land register**.
+
+**Goal.** Finding and comparing parcels is quick, on a desk or a phone.
+
+**Scope**
+- **Search and filters:** live search; filters for state, ministry and **suggested pathway** (new); utilisation chips that show their counts.
+- **Status line:** "Showing N of 40 · X ha", a **Clear all filters** link, and an explicit empty state.
+- **Sorting:** every column header is a sort button with `aria-sort`, and the sort is held in the URL (`?sort=area&dir=desc`), like the filters.
+- A **selected-parcel panel** with its evidence, as today.
+- **Below 640 px, rows become cards** with the same information and actions.
+- Extend `lib/filters.ts` with the pathway filter and sort (pure, unit-tested, used on server and client).
+
+**Acceptance criteria**
+- [ ] Matches the Land register artboard at 1280 px and 360 px.
+- [ ] Sorting, filtering and search combine correctly, and survive a reload (unit tests plus Playwright).
+- [ ] Every control is keyboard-operable and announced correctly.
+- [ ] Playwright: update `tests/e2e/register.spec.ts`.
+
+**Architecture:** §10.1, D3.
+
+---
+
+## 31. By state and land by ministry: sortable tables and bars
+
+**Design:** artboards **5 · By state** and **6 · Admin, land by ministry**.
+
+**Goal.** The two summary screens are easy to scan, sort and filter.
+
+**Scope**
+- **By state:**
+  - a ministry filter, a state search, and a "Hide states with none" switch;
+  - a sortable table, with stacked idle and underutilised bars on one shared scale;
+  - the note on parcels whose utilisation is not recorded.
+  The Malaysia total row stays last, whatever the sort.
+- **Land by ministry** (admins only):
+  - a state filter, a hectares/parcels toggle, and sorting;
+  - 100% utilisation bars, each with its split in text, and a share column;
+  - marked "Administrators only".
+- Sort, filters and toggles are held in the URL. Every bar has its value in text; colour is never the only cue.
+- Reuse `summariseIdleByState` and `summariseByMinistry` unchanged, or extend them with unit tests.
+
+**Acceptance criteria**
+- [ ] Matches both artboards at 1280 px and 360 px.
+- [ ] The total rows still reconcile with the portfolio totals for every filter (existing unit tests still pass).
+- [ ] Playwright: update `tests/e2e/states.spec.ts` and `tests/e2e/admin-ministries.spec.ts`.
+
+**Architecture:** §10.2, D20.
+
+---
+
+## 32. Phase 3 design, accessibility and demo check
+
+**Goal.** A final check of Phase 3 on the live site, like ticket 20.
+
+**Scope**
+- Compare every screen side by side with its Phase 3 artboard at 1280 px and 360 px, and fix the differences.
+- Accessibility: a keyboard-only walk-through of every screen, including the map and the drawer; visible focus; one `<h1>` per page; labelled controls; AA contrast; no colour-only cues. Run an automated check (axe) in Playwright on every screen.
+- Repeat the manual demonstration check (§12.5) on production, signed in as an admin and as a user.
+- Update README (screens, the map data source and licence) and `docs/demo-check.md`.
+
+**Acceptance criteria**
+- [ ] Every item in §12.5 passes on production.
+- [ ] The automated accessibility check reports no serious or critical issues on any screen.
+- [ ] README and ARCHITECTURE.md match what was built.
+
+**Architecture:** §11, §12.5.
