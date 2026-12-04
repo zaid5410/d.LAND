@@ -34,6 +34,14 @@ type Option = Parcel["options"][number];
 const rawTotal = (o: Option) =>
   DIMENSIONS.reduce((sum, d) => sum + ((o.ratings[d].value ?? 0) * WEIGHTS[d]) / 5, 0);
 
+/**
+ * The green-space case (§9.1) needs a green-space use and flood uncertainty
+ * that is still open. Matching "flood" alone also matched settled statements
+ * such as "Low flood exposure" on other parcels.
+ */
+const isGreenSpaceWithFloodUncertainty = (reason: string) =>
+  /green space/i.test(reason) && /flood/i.test(reason) && /not yet|pending|unknown|uncertain|depends on/i.test(reason);
+
 const recommendations = parcels.map((p) => recommendParcel(p));
 const recommendationFor = (id: string) => {
   const r = recommendations.find((rec) => rec.parcelId === id);
@@ -113,14 +121,13 @@ describe("data/parcels.json: required cases visible in the data (§9.1)", () => 
   });
 
   it("green space: a repurpose option with a high sustainability rating and recorded flood uncertainty", () => {
-    expect(
-      options.some(
-        ({ option }) =>
-          option.pathway === "repurpose" &&
-          (option.ratings.sustainability.value ?? 0) >= 4 &&
-          /flood/i.test(option.ratings.sustainability.reason),
-      ),
-    ).toBe(true);
+    const found = options.filter(
+      ({ option }) =>
+        option.pathway === "repurpose" &&
+        (option.ratings.sustainability.value ?? 0) >= 4 &&
+        isGreenSpaceWithFloodUncertainty(option.ratings.sustainability.reason),
+    );
+    expect(found.map(({ parcel }) => parcel.id)).toEqual(["DL-TRG-012"]);
   });
 
   it("housing / encroachment: an option failing or unknown on rights and encroachment", () => {
@@ -259,12 +266,14 @@ describe("data/parcels.json: checks switched on by later tickets", () => {
     expect(scored.some((a) => (contribution(a, "socialBenefit")?.rating ?? 0) >= 4)).toBe(true);
 
     // Green space: an eligible, scored repurpose option with high sustainability and flood uncertainty.
-    expect(
-      scored.some((a) => {
+    const greenSpace = recommendations.filter((r) =>
+      r.assessments.some((a) => {
+        if (a.pathway !== "repurpose" || a.gate2.status !== "complete") return false;
         const c = contribution(a, "sustainability");
-        return (c?.rating ?? 0) >= 4 && /flood/i.test(c?.reason ?? "");
+        return (c?.rating ?? 0) >= 4 && isGreenSpaceWithFloodUncertainty(c?.reason ?? "");
       }),
-    ).toBe(true);
+    );
+    expect(greenSpace.map((r) => r.parcelId)).toEqual(["DL-TRG-012"]);
 
     // Housing / encroachment: a rights-and-encroachment check blocking an option.
     expect(
