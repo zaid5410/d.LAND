@@ -195,7 +195,7 @@ class Issues {
       this.error(path, "must not be empty");
       return null;
     }
-    return value;
+    return this.storable(value, path);
   }
 
   /** Any string, including an empty one. */
@@ -203,6 +203,18 @@ class Issues {
     if (value === undefined) return null;
     if (typeof value !== "string") {
       this.error(path, `must be text, got ${describe(value)}`);
+      return null;
+    }
+    return this.storable(value, path);
+  }
+
+  /**
+   * Postgres cannot store a NUL character (U+0000) in text, so a seed would
+   * fail at the database with an unclear error. Reject it here instead.
+   */
+  private storable(value: string, path: string): string | null {
+    if (value.includes("\u0000")) {
+      this.error(path, "contains a NUL character (U+0000), which the database cannot store");
       return null;
     }
     return value;
@@ -215,6 +227,8 @@ class Issues {
       this.error(path, `must be text or null, got ${describe(value)}`);
     } else if (value.trim() === "") {
       this.error(path, "must not be empty; use null when it is not known");
+    } else {
+      this.storable(value, path);
     }
   }
 
