@@ -10,6 +10,22 @@
 - **Status:** Proposed MVP specification, 30 November 2026
 - **Delivery:** December 2026 development; January 2027 demonstration and evaluation
 
+## Amendments approved by the product owner
+
+*Added 4 December 2026.* The text from §1 onwards is the original brief of 30 November 2026 and is kept word for word. The product owner has since approved the changes below. Where a change conflicts with the original text, **the change applies**. Each one is recorded in full as a decision in [`ARCHITECTURE.md`](./ARCHITECTURE.md) §14, which is the current description of the system.
+
+| Date | Change | Original brief section it amends | Decision |
+|---|---|---|---|
+| 2 Dec 2026 | Synthetic parcel data and action tracker edits are stored in a Postgres database (Neon), not JSON fixtures and browser `localStorage`. The data stays synthetic. | §3 (data, session state), §11 (no central database) | D11 |
+| 4 Dec 2026 | Sign-up and sign-in are required on every page. An administrator activates each account, and there are two roles, `user` and `admin`. Password reset by email, single sign-on and finer roles stay out of scope. | §3 (no authentication), §11 (no government SSO) | D18 |
+| 4 Dec 2026 | About 40 synthetic parcels covering all 13 states and 3 federal territories, not 12. The original 12 parcels are kept unchanged. | §6 (demonstration data) | D19 |
+| 4 Dec 2026 | Two more screens: idle and underutilised land by state, for every signed-in user, and land by ministry, for administrators only. Administrators also manage accounts. | §4 (core screens) | D20 |
+| 4 Dec 2026 | An interactive state map built from bundled, simplified Natural Earth outlines (public domain) replaces the schematic map. It is still illustrative, not an authoritative boundary or cadastral map, and loads nothing from another site. | §4 (schematic map), §11 (no authoritative boundary maps) | D21 |
+| 4 Dec 2026 | A "Modern government" design system: the navy and teal palette is kept and extended with a data-visualisation palette, self-hosted Inter, and shared components. Every colour pair meets WCAG 2.2 AA. | §4 (interface) | D22 |
+| 4 Dec 2026 | A sidebar in four groups (Portfolio, Follow-up, Reference, Administration) replaces the top tabs, with a menu drawer on phones and a "Find a parcel" search. Filters stay in the URL. | §4 (navigation) | D23 |
+
+Unchanged by these amendments: synthetic data only; no live government APIs, real approvals, AI or LLM features, inter-agency messaging or enterprise audit logs; advisory wording only; the synthetic-data banner on every page.
+
 ## 1. Purpose and problem
 
 Build a small, functional web application demonstrating a coordinated, sustainable and evidence-based process for identifying, comparing and activating suitable federal land. The problem is insufficiently integrated cross-ministry assessment and activation: information, development needs, valuation and approvals are dispersed, creating repetitive assessment, delays and potential opportunity costs. The capstone cites 3,483.05 hectares in a 2025 parliamentary reply; this is supplied context, not independently verified or a live dashboard statistic.
