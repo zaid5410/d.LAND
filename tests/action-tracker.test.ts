@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import parcelsJson from "@/data/parcels.json";
 import {
   buildTrackerRows,
+  lastChangeLabel,
   checkDraft,
   draftFrom,
   dueLabel,
@@ -56,8 +57,29 @@ describe("buildTrackerRows", () => {
   it("replaces a default with the saved row and marks it edited", () => {
     const saved = savedRow();
     const rows = buildTrackerRows(parcels, [saved]);
-    expect(rows[0]).toEqual({ action: saved, pathway: "Repurpose", edited: true });
+    expect(rows[0]).toEqual({ action: saved, pathway: "Repurpose", edited: true, lastChange: null });
     expect(rows.slice(1).map((r) => r.action)).toEqual(defaults.slice(1));
+  });
+
+  it("names who last changed an edited row, in Malaysian time (ticket 22)", () => {
+    const rows = buildTrackerRows(
+      parcels,
+      [savedRow()],
+      [
+        { parcelId: "DL-SEL-001", changedBy: "Aisha Rahman", changedAt: "2026-12-04T17:30:00.000Z" },
+        // A change for a row now showing its default (reset since) is ignored.
+        { parcelId: parcels[1]!.id, changedBy: "Ben Tan", changedAt: "2026-12-04T10:00:00.000Z" },
+      ],
+    );
+    // 17:30 UTC is 01:30 the next day in Kuala Lumpur.
+    expect(rows[0]!.lastChange).toBe("Last changed by Aisha Rahman, 5 Dec 2026");
+    expect(rows.slice(1).every((r) => r.lastChange === null)).toBe(true);
+  });
+
+  it("says when the editor of a change was not recorded", () => {
+    expect(lastChangeLabel({ changedBy: null, changedAt: "2026-12-03T02:00:00Z" })).toBe(
+      "Last changed 3 Dec 2026, editor not recorded",
+    );
   });
 
   it("ignores saved rows for parcels that no longer exist", () => {

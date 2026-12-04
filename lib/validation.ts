@@ -654,6 +654,16 @@ export function normaliseEmail(value: string): string {
   return value.trim().toLowerCase();
 }
 
+/** Why a new password is not allowed (12–128 characters, no control characters), or null if it is. */
+function newPasswordError(password: string): string | null {
+  const length = charLength(password);
+  if (password === "") return "Enter a password.";
+  if (hasControlCharacter(password)) return "Your password contains a character that cannot be used. Remove it and try again.";
+  if (length < PASSWORD_MIN_LENGTH) return `Your password must be at least ${PASSWORD_MIN_LENGTH} characters.`;
+  if (length > PASSWORD_MAX_LENGTH) return `Your password must be ${PASSWORD_MAX_LENGTH} characters or fewer.`;
+  return null;
+}
+
 /**
  * Checks the sign-up form (§10.6). Pure: the caller checks whether the email
  * is already taken. Names are trimmed and 1–100 characters; emails are
@@ -683,11 +693,8 @@ export function validateSignUp(input: unknown): SignUpResult {
   else if (charLength(email) > EMAIL_MAX_LENGTH) errors.email = `Your email address must be ${EMAIL_MAX_LENGTH} characters or fewer.`;
 
   const password = text("password") ?? "";
-  const passwordLength = charLength(password);
-  if (password === "") errors.password = "Enter a password.";
-  else if (hasControlCharacter(password)) errors.password = "Your password contains a character that cannot be used. Remove it and try again.";
-  else if (passwordLength < PASSWORD_MIN_LENGTH) errors.password = `Your password must be at least ${PASSWORD_MIN_LENGTH} characters.`;
-  else if (passwordLength > PASSWORD_MAX_LENGTH) errors.password = `Your password must be ${PASSWORD_MAX_LENGTH} characters or fewer.`;
+  const passwordError = newPasswordError(password);
+  if (passwordError) errors.password = passwordError;
 
   const confirmPassword = text("confirmPassword") ?? "";
   if (confirmPassword === "") errors.confirmPassword = "Enter your password again.";
@@ -695,4 +702,54 @@ export function validateSignUp(input: unknown): SignUpResult {
 
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   return { ok: true, data: { name, email, password } };
+}
+
+// ---------------------------------------------------------------------------
+// validatePasswordChange (ticket 22)
+// ---------------------------------------------------------------------------
+
+/** The change-password form, as submitted (/account/password). */
+export interface PasswordChangeInput {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+}
+
+export type PasswordChangeField = keyof PasswordChangeInput;
+
+/** One message per field, for the form. `form` is for problems that belong to no single field. */
+export type PasswordChangeErrors = Partial<Record<PasswordChangeField | "form", string>>;
+
+export type PasswordChangeResult =
+  | { ok: true; data: { currentPassword: string; newPassword: string } }
+  | { ok: false; errors: PasswordChangeErrors };
+
+/**
+ * Checks the change-password form (§10.6). Pure: the caller checks the
+ * current password against the stored hash. The new password follows the
+ * sign-up rules (12–128 characters, no control characters, not trimmed),
+ * must match its confirmation, and must differ from the current one, so a
+ * temporary password cannot be kept. Messages never repeat a password.
+ */
+export function validatePasswordChange(input: unknown): PasswordChangeResult {
+  if (!isPlainObject(input)) {
+    return { ok: false, errors: { form: "The form could not be read. Reload the page and try again." } };
+  }
+  const errors: PasswordChangeErrors = {};
+  const text = (key: PasswordChangeField): string => (typeof input[key] === "string" ? (input[key] as string) : "");
+
+  const currentPassword = text("currentPassword");
+  if (currentPassword === "") errors.currentPassword = "Enter your current password.";
+
+  const newPassword = text("newPassword");
+  const newError = newPasswordError(newPassword);
+  if (newError) errors.newPassword = newError.replace("Enter a password.", "Enter a new password.");
+  else if (newPassword === currentPassword) errors.newPassword = "Your new password must be different from your current password.";
+
+  const confirmPassword = text("confirmPassword");
+  if (confirmPassword === "") errors.confirmPassword = "Enter your new password again.";
+  else if (confirmPassword !== newPassword) errors.confirmPassword = "The passwords do not match.";
+
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
+  return { ok: true, data: { currentPassword, newPassword } };
 }

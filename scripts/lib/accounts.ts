@@ -3,9 +3,8 @@ import { isEmailAddress, normaliseEmail } from "../../lib/validation";
 
 // Account administration from the command line (ARCHITECTURE.md §10.6;
 // ticket 21): `npm run user:create-admin` and `npm run user:activate`. Both
-// connect as the owner role, because the app role cannot activate accounts or
-// change roles (db/migrations/0003_accounts.sql). Until ticket 22 ships these
-// are the only way to activate an account.
+// connect as the owner role. The first administrator can only be made this
+// way; after that, administrators manage accounts at /admin/users (ticket 22).
 
 export class AccountScriptError extends Error {
   override name = "AccountScriptError";

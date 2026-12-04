@@ -1,0 +1,16 @@
+-- 0005_account_admin: what the app role needs to manage accounts in the app
+-- (ARCHITECTURE.md §10.6, §16; ticket 22).
+--
+-- Forward-only. Once merged, this file is never edited.
+--
+-- Until now only the owner role could activate an account or change a role
+-- or password (npm run user:create-admin, npm run user:activate). Ticket 22
+-- moves that into the app: /admin/users activates, disables, re-enables,
+-- makes and removes administrators and resets passwords, and
+-- /account/password lets anyone change their own password. Every such
+-- change goes through a Server Action that checks the session first
+-- (requireAdmin() or requireUser()).
+--
+-- Column-level only, as in 0003_accounts.sql: the app still cannot change
+-- anyone's email, name, ID or creation time, and cannot delete an account.
+GRANT UPDATE (status, role, password_hash, must_change_password, activated_at, activated_by) ON users TO dland_app;

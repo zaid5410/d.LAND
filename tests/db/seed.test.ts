@@ -75,7 +75,7 @@ describe("seed", () => {
     const before = (await client.query("SELECT * FROM users, sessions")).rows;
     await seed(client, fixture);
     expect((await client.query("SELECT * FROM users, sessions")).rows).toEqual(before);
-    await client.query("TRUNCATE users, sessions");
+    await client.query("DELETE FROM users");
   });
 
   it("gives the same result when run twice", async () => {

@@ -81,8 +81,9 @@ test("shows every parcel's default action and the shared-edits notice (Actions)"
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Action tracker");
 
-  const notice = page.getByRole("note").filter({ hasText: "Shared with everyone using this demo." });
-  await expect(notice).toContainText("not linked to any person and are not an official record");
+  const notice = page.getByRole("note").filter({ hasText: "Shared with everyone signed in." });
+  await expect(notice).toContainText("Saved edits show who made them. This is a change log, not an official record.");
+  await expect(notice).not.toContainText("not linked to any person");
   await expect(summary(page)).toHaveText("12 parcels · none edited");
 
   // In the order the database lists them, by parcel ID.
@@ -130,10 +131,14 @@ test("an edit shows at once, survives a reload and is visible from a second brow
   await expect(cells(page, "DL-SEL-001")).toHaveText(saved);
   await expect(row(page, "DL-SEL-001")).toContainText("Edited");
   await expect(summary(page)).toHaveText("12 parcels · 1 edited");
+  // The change log names the editor (ticket 22): the test user from auth.setup.ts.
+  await expect(page.getByTestId("last-change-DL-SEL-001")).toHaveText(/^Last changed by E2E User, \d{1,2} [A-Z][a-z]{2} \d{4}$/);
+  await expect(page.getByTestId("last-change-DL-WPK-002")).toHaveCount(0);
 
   await page.reload();
   await expect(cells(page, "DL-SEL-001")).toHaveText(saved);
   await expect(row(page, "DL-SEL-001")).toContainText("Edited");
+  await expect(page.getByTestId("last-change-DL-SEL-001")).toContainText("Last changed by E2E User");
 
   const other = await secondBrowser(browser, testInfo);
   await other.goto("/actions");

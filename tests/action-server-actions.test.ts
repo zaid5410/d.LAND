@@ -16,7 +16,7 @@ const { resetActions, updateAction } = await import("@/app/actions/actions");
 
 beforeEach(() => {
   vi.clearAllMocks();
-  auth.requireUser.mockResolvedValue({ id: "u-1", name: "Aisha", role: "user" });
+  auth.requireUser.mockResolvedValue({ id: "u-1", name: "Aisha", role: "user", mustChangePassword: false });
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -45,7 +45,8 @@ describe("updateAction", () => {
     db.updateActionRow.mockResolvedValue(saved);
     const input = { parcelId: "DL-SEL-001", extra: 1 };
     await expect(updateAction(input)).resolves.toBe(saved);
-    expect(db.updateActionRow).toHaveBeenCalledWith(input);
+    // The change log names the signed-in user (ticket 22).
+    expect(db.updateActionRow).toHaveBeenCalledWith(input, "u-1");
     expect(cache.refresh).toHaveBeenCalledTimes(1);
   });
 
@@ -76,6 +77,7 @@ describe("resetActions", () => {
     db.resetActionRows.mockResolvedValue({ deleted: 3 });
     await expect(resetActions()).resolves.toEqual({ ok: true });
     expect(db.resetActionRows).toHaveBeenCalledTimes(1);
+    expect(db.resetActionRows).toHaveBeenCalledWith("u-1");
     expect(cache.refresh).toHaveBeenCalledTimes(1);
   });
 

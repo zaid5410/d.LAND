@@ -12,12 +12,14 @@ import { defineConfig, devices } from "@playwright/test";
 // Signing in (ticket 21): the "setup" project creates an active test user and
 // admin in the test database (with DATABASE_URL_UNPOOLED, the owner role, as
 // db:seed uses), signs each in through the login form, and saves the browser
-// state. Every other project starts signed in as the test user.
+// state. Every other project starts signed in as the test user, except the
+// admin-* projects (ticket 22), which start signed in as the test admin.
 // tests/e2e/auth.spec.ts starts signed out and makes its own accounts.
 
 const PORT = 3100;
 const isCI = Boolean(process.env.CI);
 const SIGNED_IN = { storageState: "playwright/.auth/user.json" };
+const SIGNED_IN_ADMIN = { storageState: "playwright/.auth/admin.json" };
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -36,7 +38,7 @@ export default defineConfig({
       // projects below, because its tests change shared data.
       name: "desktop-1280",
       use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 }, ...SIGNED_IN },
-      testIgnore: ["actions.spec.ts"],
+      testIgnore: ["actions.spec.ts", "admin-users.spec.ts"],
       dependencies: ["setup"],
     },
     {
@@ -45,6 +47,21 @@ export default defineConfig({
       name: "mobile-360",
       use: { ...devices["Desktop Chrome"], viewport: { width: 360, height: 800 }, ...SIGNED_IN },
       testMatch: ["register.spec.ts", "method.spec.ts", "accessibility.spec.ts", "auth.spec.ts"],
+      dependencies: ["setup"],
+    },
+    // Account administration (ticket 22) runs at 1280 px and 360 px, signed in
+    // as the test admin. Each test makes its own accounts, so the two widths
+    // can run at the same time.
+    {
+      name: "admin-1280",
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 }, ...SIGNED_IN_ADMIN },
+      testMatch: ["admin-users.spec.ts"],
+      dependencies: ["setup"],
+    },
+    {
+      name: "admin-360",
+      use: { ...devices["Desktop Chrome"], viewport: { width: 360, height: 800 }, ...SIGNED_IN_ADMIN },
+      testMatch: ["admin-users.spec.ts"],
       dependencies: ["setup"],
     },
     // The action tracker runs at 1280 px and 360 px (§12.3). Its tests save and

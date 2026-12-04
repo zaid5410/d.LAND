@@ -4,6 +4,6 @@ export { Breadcrumb } from "./breadcrumb";
 export { Main } from "./main";
 export { PageHeader } from "./page-header";
 export { SiteFooter } from "./site-footer";
-export { SiteHeader } from "./site-header";
+export { SiteHeader, type HeaderUser } from "./site-header";
 export { Stepper, type StepState } from "./stepper";
 export { BANNER_TEXT, SyntheticBanner } from "./synthetic-banner";

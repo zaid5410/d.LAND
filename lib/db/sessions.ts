@@ -15,6 +15,8 @@ export interface SessionUser {
   id: string;
   name: string;
   role: UserRole;
+  /** Set by an administrator's password reset: the user must choose a new password before anything else (ticket 22). */
+  mustChangePassword: boolean;
 }
 
 const TOKEN_BYTES = 32;
@@ -52,17 +54,30 @@ export async function createSession(userId: string, ttlMs: number): Promise<{ to
  */
 export async function getSessionUser(token: unknown): Promise<SessionUser | null> {
   if (!isSessionToken(token)) return null;
-  const [row] = await query<SessionUser>(
-    `SELECT u.id, u.name, u.role
+  const [row] = await query<{ id: string; name: string; role: UserRole; must_change_password: boolean }>(
+    `SELECT u.id, u.name, u.role, u.must_change_password
        FROM sessions s JOIN users u ON u.id = s.user_id
       WHERE s.token_hash = $1 AND s.expires_at > now() AND u.status = 'active'`,
     [hashToken(token)],
   );
-  return row ? { id: row.id, name: row.name, role: row.role } : null;
+  return row ? { id: row.id, name: row.name, role: row.role, mustChangePassword: row.must_change_password } : null;
 }
 
 /** Ends a session (sign-out). Unknown tokens are ignored. */
 export async function deleteSession(token: unknown): Promise<void> {
   if (!isSessionToken(token)) return;
   await query("DELETE FROM sessions WHERE token_hash = $1", [hashToken(token)]);
+}
+
+/**
+ * Ends every session of `userId`, except the one whose token is `keepToken`
+ * (the current one, after a password change). Returns how many were ended.
+ */
+export async function deleteUserSessions(userId: string, keepToken?: unknown): Promise<number> {
+  const keep = isSessionToken(keepToken) ? hashToken(keepToken) : null;
+  const result = await query<{ token_hash: Buffer }>(
+    "DELETE FROM sessions WHERE user_id = $1 AND ($2::bytea IS NULL OR token_hash <> $2) RETURNING token_hash",
+    [userId, keep],
+  );
+  return result.length;
 }

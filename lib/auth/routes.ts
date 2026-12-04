@@ -7,6 +7,9 @@ export const SESSION_COOKIE = "dland_session";
 /** Sessions last 12 hours from sign-in (§10.6). */
 export const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 
+/** Where a user changes their own password, and where a reset password must be changed (ticket 22). */
+export const PASSWORD_CHANGE_PATH = "/account/password";
+
 /** The only routes anyone can open without signing in. */
 export const PUBLIC_PATHS: readonly string[] = ["/login", "/signup", "/pending"];
 

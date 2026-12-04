@@ -17,9 +17,11 @@ A working prototype of the d.LAND MVP described in [`BRIEF.md`](./BRIEF.md) and 
 | `/land` | Land register: search, filters, a selected parcel's facts and evidence, and an empty state when nothing matches |
 | `/assessment/[id]` | Decision matrix: Gates 1–3 for each option, an option picker and the decision summary. For example `/assessment/DL-SEL-001` (an option suggested for review) and `/assessment/DL-WPK-002` (options blocked at Gate 1) |
 | `/scenarios/[id]` | Scenario comparison: every option against the retain baseline, with indicative / modelled costs, funding, risks and non-monetised impacts |
-| `/actions` | Action tracker: one row per parcel, edited inline and saved for everyone using the demo, with a reset to the defaults |
+| `/actions` | Action tracker: one row per parcel, edited inline and saved for everyone signed in, showing who last changed each row, with a reset to the defaults |
 | `/method` | Method and limitations, rendered from the scoring configuration |
 | `/login`, `/signup`, `/pending` | Sign in; request an account; "waiting for an administrator to activate it". The only pages anyone can open without signing in |
+| `/account/password` | Change your own password (select your name in the header). After an administrator resets a password, the user must choose a new one here before seeing anything else |
+| `/admin/users` | Administrators only: activate, disable, re-enable, make or remove administrators, and reset passwords (a temporary password shown once). Others get the not-found page |
 
 Every other page, and every save, needs a signed-in, active account (ARCHITECTURE.md §10.6). A new sign-up is pending until an administrator activates it.
 
@@ -91,11 +93,11 @@ You need Node.js 22 (see `.nvmrc`; `nvm use` picks it up) and access to the Neon
 | `npm run db:check` | Connects as the app does; fails unless its role has the `dland_app` rights only |
 | `npm run check:bundle` | After a build, fails if a connection string, database password or password hash reached any file sent to browsers |
 | `npm run user:create-admin -- <email>` | Makes `<email>` an active administrator: promotes and activates an existing account, or creates one after asking for a name and a password (hidden prompt, never on the command line) |
-| `npm run user:activate -- <email>` | Activates a pending account so it can sign in (until the admin pages of ticket 22) |
+| `npm run user:activate -- <email>` | Activates a pending account from the command line. Usually done at `/admin/users` instead |
 
 The database scripts read `.env.local` when it exists; variables already set in the environment win.
 
-`db:seed` never touches accounts. `user:create-admin` and `user:activate` connect with `DATABASE_URL_UNPOOLED` (the owner role), because the app's own role can only create pending accounts. They are not blocked on production: that is where the first administrator is made.
+`db:seed` never touches accounts. `user:create-admin` and `user:activate` connect with `DATABASE_URL_UNPOOLED` (the owner role). They are not blocked on production: that is where the first administrator is made. After that, administrators manage accounts at `/admin/users`.
 
 A seed also deletes the saved action tracker edits and their `update` entries in the change log (`reset` entries are kept). `db:reset` drops **every** table, view, sequence and function in the `public` schema that the connected role owns, not only d.LAND's, so point it only at a database used for d.LAND.
 

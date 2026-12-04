@@ -58,6 +58,34 @@ export async function getActionRows(): Promise<readonly ActionRow[]> {
   return Object.freeze(rows.map(toActionRow));
 }
 
+/** Who last changed a saved row, and when (ticket 22). */
+export interface ActionChange {
+  parcelId: string;
+  /** The editor's name, or null if it was not recorded (an edit from before ticket 22, or a deleted account). */
+  changedBy: string | null;
+  /** ISO timestamp. */
+  changedAt: string;
+}
+
+/**
+ * The latest `update` history entry of every parcel that has a saved row,
+ * with the editor's name. Parcels showing their default (never edited, or
+ * reset since) are not listed.
+ */
+export async function getActionChanges(): Promise<readonly ActionChange[]> {
+  const rows = await query<{ parcel_id: string; name: string | null; changed_at: Date }>(
+    `SELECT DISTINCT ON (h.parcel_id) h.parcel_id, u.name, h.changed_at
+       FROM action_history h
+       JOIN action_rows r ON r.parcel_id = h.parcel_id
+       LEFT JOIN users u ON u.id = h.changed_by
+      WHERE h.event = 'update'
+      ORDER BY h.parcel_id, h.id DESC`,
+  );
+  return Object.freeze(
+    rows.map((r) => Object.freeze({ parcelId: r.parcel_id, changedBy: r.name, changedAt: r.changed_at.toISOString() })),
+  );
+}
+
 /**
  * Saves one action tracker edit.
  *
@@ -65,11 +93,12 @@ export async function getActionRows(): Promise<readonly ActionRow[]> {
  * validateActionEdit() first; an invalid edit writes nothing. A valid edit is
  * saved, with an `update` entry in `action_history`, in one transaction. The
  * version check is part of the write statement itself, so two saves made from
- * the same version cannot both succeed.
+ * the same version cannot both succeed. `changedBy` is the signed-in user's ID,
+ * recorded in the history entry (ticket 22).
  */
-export async function updateActionRow(input: unknown): Promise<UpdateActionResult> {
+export async function updateActionRow(input: unknown, changedBy: string): Promise<UpdateActionResult> {
   try {
-    return await saveEdit(input);
+    return await saveEdit(input, changedBy);
   } catch (error) {
     // The parcel was deleted (by a re-seed) after it was checked above. The
     // foreign key rejected the write and the transaction was rolled back.
@@ -82,11 +111,17 @@ export async function updateActionRow(input: unknown): Promise<UpdateActionResul
 
 const UNKNOWN_PARCEL_MESSAGE = "This parcel does not exist. Reload the page to see the current list.";
 
+/**
+ * A foreign-key violation on a parcel ID. One on `changed_by` (the editor's
+ * account was deleted mid-save) is not about the parcel, so it is rethrown.
+ */
 function isForeignKeyViolation(error: unknown): boolean {
-  return typeof error === "object" && error !== null && (error as { code?: unknown }).code === "23503";
+  if (typeof error !== "object" || error === null) return false;
+  const { code, constraint } = error as { code?: unknown; constraint?: unknown };
+  return code === "23503" && constraint !== "action_history_changed_by_fkey";
 }
 
-async function saveEdit(input: unknown): Promise<UpdateActionResult> {
+async function saveEdit(input: unknown, changedBy: string): Promise<UpdateActionResult> {
   return withTransaction(async (client) => {
     const parcelId = typeof input === "object" && input !== null ? (input as { parcelId?: unknown }).parcelId : undefined;
     const known = isLookupId(parcelId) ? await parcelExists(client, parcelId) : false;
@@ -102,8 +137,8 @@ async function saveEdit(input: unknown): Promise<UpdateActionResult> {
 
     const row = toActionRow(saved);
     await client.query(
-      `INSERT INTO action_history (parcel_id, event, before, after) VALUES ($1, 'update', $2::jsonb, $3::jsonb)`,
-      [row.parcelId, before ? JSON.stringify(before) : null, JSON.stringify(row)],
+      `INSERT INTO action_history (parcel_id, event, before, after, changed_by) VALUES ($1, 'update', $2::jsonb, $3::jsonb, $4)`,
+      [row.parcelId, before ? JSON.stringify(before) : null, JSON.stringify(row), changedBy],
     );
     return { ok: true, row };
   });
@@ -111,12 +146,13 @@ async function saveEdit(input: unknown): Promise<UpdateActionResult> {
 
 /**
  * Deletes every saved row, which restores all the defaults, and records one
- * `reset` entry in `action_history`. Returns how many rows were deleted.
+ * `reset` entry in `action_history`, naming `changedBy` (the signed-in
+ * user's ID). Returns how many rows were deleted.
  */
-export async function resetActionRows(): Promise<{ deleted: number }> {
+export async function resetActionRows(changedBy: string): Promise<{ deleted: number }> {
   return withTransaction(async (client) => {
     const deleted = await client.query("DELETE FROM action_rows");
-    await client.query(`INSERT INTO action_history (event) VALUES ('reset')`);
+    await client.query(`INSERT INTO action_history (event, changed_by) VALUES ('reset', $1)`, [changedBy]);
     return { deleted: deleted.rowCount ?? 0 };
   });
 }

@@ -118,7 +118,7 @@ export function ActionTracker({ rows }: { rows: TrackerRow[] }) {
       // On failure the optimistic row is dropped when this transition ends,
       // so the table shows the stored row again.
       if (result.ok) {
-        setStatus(`Saved the action for ${base.parcelId}. Everyone using the demo now sees this edit.`);
+        setStatus(`Saved the action for ${base.parcelId}. Everyone signed in now sees this edit, with your name.`);
         close(base.parcelId);
       } else if (result.reason === "invalid") {
         showErrors(result.errors, notSaved(result.errors));
@@ -160,7 +160,7 @@ export function ActionTracker({ rows }: { rows: TrackerRow[] }) {
                 </td>
               </tr>
             )}
-            {shown.map(({ action: a, pathway, edited }) => {
+            {shown.map(({ action: a, pathway, edited, lastChange }) => {
               const isEditing = editing?.base.parcelId === a.parcelId;
               const isSaving = savingId === a.parcelId;
               return (
@@ -173,6 +173,11 @@ export function ActionTracker({ rows }: { rows: TrackerRow[] }) {
                           <span className="text-[11px] font-bold text-info-ink">Saving…</span>
                         ) : (
                           edited && <span className="text-[11px] font-bold text-teal-ink">Edited</span>
+                        )}
+                        {!isSaving && lastChange && (
+                          <span data-testid={`last-change-${a.parcelId}`} className="max-w-44 whitespace-normal text-[11px] font-normal text-subtle">
+                            {lastChange}
+                          </span>
                         )}
                       </div>
                     </th>
@@ -350,7 +355,7 @@ function ActionEditor({
         >
           Cancel
         </button>
-        <span className="text-[13px] text-subtle">Saved edits are shared with everyone using the demo.</span>
+        <span className="text-[13px] text-subtle">Saved edits are shared with everyone signed in, with your name.</span>
       </div>
     </form>
   );

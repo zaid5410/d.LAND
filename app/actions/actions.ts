@@ -11,7 +11,8 @@ import { resetActionRows, updateActionRow, type UpdateActionResult } from "@/lib
 // without a valid session (signed out, a stale cookie, or an account that is
 // not active) is redirected to /login and nothing is read or saved (§10.6).
 // The input is untrusted, so updateActionRow() validates it before anything
-// reaches the database, and the version check rejects stale edits.
+// reaches the database, and the version check rejects stale edits. Each
+// change is recorded in the change log with the signed-in user (ticket 22).
 
 export type SaveActionResult =
   | UpdateActionResult
@@ -22,10 +23,10 @@ export type ResetActionsResult = { ok: true } | { ok: false; message: string };
 
 /** Saves one edit, then refreshes the page so it shows the stored rows. */
 export async function updateAction(input: unknown): Promise<SaveActionResult> {
-  await requireUser();
+  const user = await requireUser();
   let result: UpdateActionResult;
   try {
-    result = await updateActionRow(input);
+    result = await updateActionRow(input, user.id);
   } catch (error) {
     console.error("updateAction failed", error);
     return { ok: false, reason: "error", errors: { form: SAVE_FAILED } };
@@ -36,9 +37,9 @@ export async function updateAction(input: unknown): Promise<SaveActionResult> {
 
 /** Deletes every saved edit, which restores all the defaults, then refreshes the page. */
 export async function resetActions(): Promise<ResetActionsResult> {
-  await requireUser();
+  const user = await requireUser();
   try {
-    await resetActionRows();
+    await resetActionRows(user.id);
   } catch (error) {
     console.error("resetActions failed", error);
     return { ok: false, message: RESET_FAILED };

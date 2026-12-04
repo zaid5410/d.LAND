@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { unstable_rethrow } from "next/navigation";
-import { SiteFooter, SiteHeader, SyntheticBanner } from "@/components/layout";
+import { SiteFooter, SiteHeader, SyntheticBanner, type HeaderUser } from "@/components/layout";
 import { describeError } from "@/lib/auth/messages";
 import { getCurrentUser } from "@/lib/auth/session";
 import "./globals.css";
@@ -16,14 +16,14 @@ export const metadata: Metadata = {
 };
 
 /**
- * The signed-in user's name for the header, or null. If the database cannot
+ * The signed-in user's name and role for the header, or null. If the database cannot
  * be reached the header is shown signed out; the page itself then calls
  * requireUser() and shows the error page (§9.5).
  */
-async function headerUser(): Promise<{ name: string } | null> {
+async function headerUser(): Promise<HeaderUser | null> {
   try {
     const user = await getCurrentUser();
-    return user ? { name: user.name } : null;
+    return user ? { name: user.name, isAdmin: user.role === "admin", mustChangePassword: user.mustChangePassword } : null;
   } catch (error) {
     // Next.js signals "this page needs the request" by throwing; let it through.
     unstable_rethrow(error);

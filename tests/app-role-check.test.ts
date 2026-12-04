@@ -59,10 +59,27 @@ describe("appRoleProblems", () => {
   it("expects read-only users and read, insert and delete on sessions (ticket 21)", () => {
     expect(EXPECTED_PRIVILEGES.users).toEqual(["SELECT"]);
     expect(EXPECTED_PRIVILEGES.sessions).toEqual(["SELECT", "INSERT", "DELETE"]);
-    expect(EXPECTED_COLUMN_PRIVILEGES.users).toEqual({
-      INSERT: ["email", "name", "password_hash"],
-      UPDATE: ["failed_logins", "locked_until", "last_sign_in_at"],
-    });
+    expect(EXPECTED_COLUMN_PRIVILEGES.users!.INSERT).toEqual(["email", "name", "password_hash"]);
+  });
+
+  it("expects updates to the sign-in counters and, for account administration, status, role, password and activation (ticket 22)", () => {
+    expect([...EXPECTED_COLUMN_PRIVILEGES.users!.UPDATE!].sort()).toEqual(
+      [
+        "activated_at",
+        "activated_by",
+        "failed_logins",
+        "last_sign_in_at",
+        "locked_until",
+        "must_change_password",
+        "password_hash",
+        "role",
+        "status",
+      ].sort(),
+    );
+    // Never the account's identity.
+    for (const column of ["id", "email", "name", "created_at"]) {
+      expect(EXPECTED_COLUMN_PRIVILEGES.users!.UPDATE).not.toContain(column);
+    }
   });
 
   it("accepts exactly the column rights on users", () => {
@@ -75,13 +92,13 @@ describe("appRoleProblems", () => {
       "owner",
       exact,
       exactColumns.map((r) =>
-        (r.column === "role" && r.privilege === "UPDATE") || (r.column === "failed_logins" && r.privilege === "UPDATE")
+        (r.column === "email" && r.privilege === "UPDATE") || (r.column === "failed_logins" && r.privilege === "UPDATE")
           ? { ...r, granted: !r.granted }
           : r,
       ),
     );
     expect(problems).toEqual([
-      "it can UPDATE users.role, which the app role must not",
+      "it can UPDATE users.email, which the app role must not",
       "it cannot UPDATE users.failed_logins, which the app needs",
     ]);
   });
