@@ -487,6 +487,7 @@ Design rules:
 - `not_applicable` and `fail` checks have a non-empty `reason`.
 - `location` is `null` or has lat/lng within Malaysia's bounding box.
 - Every `Evidence.synthetic === true`.
+- Text contains no NUL character (U+0000), which Postgres cannot store. The same rule applies to action tracker text.
 - Warning (not an error): no `retain` option on a parcel.
 
 Action tracker edits are validated by a second pure function, `validateActionEdit(input: unknown, knownParcelIds)`: the caller passes the IDs of the parcels that exist, so the function stays pure. Rules: the parcel exists, `approvalStatus` is one of the four allowed values, `dueDate` is `null` (or blank) or a valid ISO date, text fields are non-empty and at most 500 characters after trimming, and `version` is a whole number ≥ 0. It returns one error message per field for the form. The Server Action runs it before every write, and the database constraints in §9.2 act as a second check.

@@ -321,6 +321,31 @@ describe("validateParcels: one failing input per rule", () => {
     expectSingleError([parcel], "parcels[0].options[0].risks[1]", /must not be empty/);
   });
 
+  it.each([
+    ["a required text field", rawParcel({ district: "Petaling\u0000" }), "parcels[0].district"],
+    ["a nullable text field", rawParcel({ titleStatus: "Federal\u0000 land" }), "parcels[0].titleStatus"],
+    ["a parcel ID", rawParcel({ id: "DL-TST-\u0000001" }), "parcels[0].id"],
+    [
+      "a check reason, which may otherwise be empty",
+      rawParcel({ options: [rawOption({ checks: [{ ...makeCheck(), reason: "\u0000" }] })] }),
+      "parcels[0].options[0].checks[0].reason",
+    ],
+    [
+      "a text list entry",
+      rawParcel({ options: [rawOption({ risks: ["Flooding\u0000"] })] }),
+      "parcels[0].options[0].risks[0]",
+    ],
+  ])("rejects a NUL character in %s (the database cannot store it)", (_label, parcel, path) => {
+    expectSingleError([parcel], path, /NUL character/);
+  });
+
+  it("rejects a NUL character in an evidence ID and does not also report references to it as dangling", () => {
+    const parcel = makeParcel({
+      evidence: [makeEvidence(), makeEvidence({ id: "EV-\u0000" })],
+    });
+    expectSingleError([parcel], "parcels[0].evidence[1].id", /NUL character/);
+  });
+
   it("reports every error in one pass, in document order", () => {
     const parcel = rawParcel({ areaHa: -1, utilisation: "vacant" });
     const errors = errorsFor([parcel, makeParcel()]);
