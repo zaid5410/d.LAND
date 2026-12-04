@@ -441,3 +441,154 @@ If the reviewer agent is unavailable, run the same review in a separate Claude C
 - [ ] README lets a new developer run the app locally from a clean clone.
 
 **Architecture:** §11, §12.5, §15.
+
+---
+
+# Phase 2 — accounts and land summaries
+
+Added 4 December 2026 at the product owner's request, after the MVP (tickets 1–20) went live. Decisions D18–D20 in `ARCHITECTURE.md` §14 record why. The same definition of done and review loop apply.
+
+**Order:** **21 → 22 → 23 → 24 → 25**. Ticket 23 (data) does not depend on 21 or 22 and may be built alongside them. Tickets 24 and 25 need 21 (login) and 23 (data); 24 also needs 22 (admin pages).
+
+**Wording.** "Approved" is still a banned word on rendered pages (§11), including for accounts: an administrator **activates** an account, and the account is **active**. Test with the existing banned-word check.
+
+**New screens have no artboard yet.** Until the owner adds one to the mockup canvas, a new screen uses the existing shell, page header, tables, tiles and tokens, and the reviewer checks it against the screens already built instead of an artboard.
+
+| # | Ticket | Depends on |
+|---|---|---|
+| 21 | Accounts, sign-up, login and route protection | 10, 13 |
+| 22 | Admin: manage accounts, passwords and named change log | 21 |
+| 23 | Expanded synthetic data: every state and federal territory | 3, 4, 9 |
+| 24 | Admin: land summary by ministry | 7, 22, 23 |
+| 25 | Idle and underutilised land by state | 7, 21, 23 |
+
+---
+
+## 21. Accounts, sign-up, login and route protection
+
+**Goal.** Nobody can see any page or data, or save anything, without signing in to an active account.
+
+**Scope**
+- **Migration** `0003_accounts.sql` (§9.2): `users` and `sessions` tables, and the exact `dland_app` grants they need. `db:seed` never touches them; `db:reset` drops them like every other table.
+- **Passwords** (`lib/auth/password.ts`, pure apart from `node:crypto`): `scrypt` with a random 16-byte salt per user; the stored string records the algorithm and parameters, so they can be raised later. Comparison with `timingSafeEqual`. Rules: 12–128 characters. No new runtime dependency (D18).
+- **Sessions** (`lib/db/sessions.ts`, server-only): a 32-byte random token in the cookie `dland_session` (`HttpOnly`, `Secure` outside local development, `SameSite=Lax`, `Path=/`). The database stores only the token's SHA-256 hash. Sessions last 12 hours from sign-in; sign-out deletes the row. Only an `active` user's session is valid.
+- **Auth layer** (`lib/auth/session.ts`, server-only): `getCurrentUser()` (memoised per request with React `cache`), `requireUser()` (redirects to `/login`) and `requireAdmin()` (non-admins get the not-found page). Every page that reads data and every Server Action (`updateAction`, `resetActions`) calls one of them **first**. This is the real check (§10.6).
+- **Proxy** (`proxy.ts`, Next.js 16's renamed middleware): an optimistic check only. A request with no `dland_session` cookie is redirected to `/login?next=<path>`, except the public routes `/login`, `/signup`, `/pending` and static files. It never queries the database.
+- **Screens:** `/signup` (name, email, password, confirm password), `/login` (email, password), `/pending` ("Your account is waiting for an administrator to activate it"), and a sign-out button with the user's name in the header. The synthetic-data banner stays on every page, including these. `next` is followed only if it is a path on this site (starts with a single `/`), so it cannot redirect away.
+- **Sign-up** creates a `pending` user with the `user` role. A pending or disabled account can't sign in; it sees `/pending` (pending) or the generic login error (disabled).
+- **Login errors** are always the same generic message ("Email or password is incorrect"), and an unknown email takes about as long as a wrong password (hash a dummy password), so the form doesn't reveal which emails have accounts. After 5 wrong passwords in a row the account is locked for 15 minutes, with the same generic message.
+- **Emails** are trimmed, lower-cased and unique. Names are 1–100 characters. Validation is a pure function, `validateSignUp`, in `lib/validation.ts` (no NUL characters, per §9.4).
+- **First administrator:** `npm run user:create-admin` creates an active admin, or promotes and activates an existing account. It reads the email from an argument and the password from a hidden prompt, never from the command line. Until ticket 22 ships, `npm run user:activate -- <email>` activates a pending account.
+- **Tests:** the journey tests sign in through a Playwright setup project that creates an active user and an admin in the test database and saves their sessions (`storageState`). CI's existing steps are unchanged apart from that setup.
+
+**Acceptance criteria**
+- [ ] Signed out, every route except `/login`, `/signup` and `/pending` redirects to `/login`, and returns to the requested page after sign-in.
+- [ ] Calling `updateAction` or `resetActions` with no valid session (for example a stale cookie) is refused and saves nothing (integration test).
+- [ ] A new sign-up can't see any data until it is activated; a disabled account can't sign in.
+- [ ] Sign-out ends the session in the database, not only in the browser.
+- [ ] Login gives the same message for an unknown email, a wrong password and a locked account.
+- [ ] No password, hash or session token appears in logs, client bundles (`check:bundle`) or the page.
+- [ ] `npm run db:check` still passes: the app role has exactly the grants §16 lists.
+- [ ] Playwright: `tests/e2e/auth.spec.ts` (sign-up → pending, sign-in, sign-out, protected redirect); every existing journey test still passes, now signed in.
+
+**Architecture:** §9.2, §10.6, §13, §16, D18.
+
+---
+
+## 22. Admin: manage accounts, passwords and named change log
+
+**Design:** no artboard (see above). **Route:** `/admin/users`.
+
+**Goal.** Admins activate and manage accounts in the app, and action tracker edits show who made them.
+
+**Scope**
+- `/admin/users` (admins only, via `requireAdmin()`): a table of every account with name, email, role, status and when it was created and last signed in. Pending accounts are listed first.
+- Actions, each a Server Action that calls `requireAdmin()` first: **activate**, **disable** (also deletes that user's sessions), **re-enable**, **make admin** / **remove admin**, and **reset password**. An admin can't disable themselves or remove their own admin role, and the last active admin can't be removed or disabled.
+- **Reset password** generates a random temporary password and shows it to the admin **once**, to pass on in person. It ends the user's sessions and sets `must_change_password`; at their next sign-in the user must choose a new password at `/account/password` before seeing anything else.
+- `/account/password`: any signed-in user can change their password (current password, new password, confirm).
+- **Named change log:** migration `0004_action_history_user.sql` adds `changed_by` (user ID, nullable for older rows, `ON DELETE SET NULL`) to `action_history`. `updateActionRow` and `resetActionRows` record the signed-in user. The action tracker shows "Last changed by <name>, <date>" on edited rows, and its notice changes from "not linked to any person" to "shared with everyone signed in; a change log, not an official record".
+- An "Admin" link in the navigation, shown only to admins.
+
+**Acceptance criteria**
+- [ ] A non-admin gets the not-found page at `/admin/users`, and each admin Server Action refuses a non-admin (integration tests).
+- [ ] Activating a pending user lets them sign in; disabling one signs them out at their next request.
+- [ ] The last active admin can't be disabled or demoted.
+- [ ] After a password reset, the old password and the user's old sessions no longer work, and the user must change the temporary password before seeing any page.
+- [ ] An action tracker edit records and shows the editor's name.
+- [ ] No rendered page contains "approved".
+- [ ] Playwright: `tests/e2e/admin-users.spec.ts`, at 360 px and 1280 px.
+
+**Architecture:** §9.2, §10.4, §10.6, §16.
+
+---
+
+## 23. Expanded synthetic data: every state and federal territory
+
+**Goal.** Enough synthetic parcels that the ministry and state summaries cover all of Malaysia.
+
+**Scope**
+- `lib/config/geography.ts`: the 16 states and federal territories in a fixed order (the 13 states, then W.P. Kuala Lumpur, W.P. Putrajaya and W.P. Labuan), spelt exactly as the data already spells them.
+- `lib/config/ministries.ts`: each ministry code used in the data (`KPM`, `KKM`, …) with its full name in Malay and English.
+- Validation (§9.4): a parcel's `state` must be one of the 16 and its `ministry` one of the codes in `ministries.ts`.
+- `data/parcels.json` grows from 12 to about 40 parcels: every state and federal territory has at least one parcel, and at least 10 ministries are used. Each utilisation value (`idle`, `underutilised`, `utilised`, `unknown`) appears in at least 8 states. All new data is synthetic, with synthetic identifiers in the existing pattern and illustrative coordinates inside the stated state (W.P. Labuan falls inside the Borneo map projection).
+- **The 12 existing parcels stay exactly as they are**, so the demo parcels and every required case in §9.1 still hold. New parcels must keep `tests/fixtures.test.ts` passing; their options, checks and ratings follow the same rules.
+- Update the tests and journey tests that assume 12 parcels (for example `fixtures.test.ts`, `overview.test.ts`, `seed.test.ts` and the overview, register and action tracker journeys) to use the fixture's real counts, not a new hard-coded number.
+- The schematic map, register and action tracker still read clearly with about 40 parcels (markers are spread apart, tables scroll), at 360 px and 1280 px.
+- Production is re-seeded once after merging (`db:seed --allow-production`), which clears saved action tracker edits (§9.3). The owner is told before this happens.
+
+**Acceptance criteria**
+- [ ] `fixtures.test.ts` checks that all 16 states and territories appear, at least 10 ministries are used, and every §9.1 case still holds.
+- [ ] Validation rejects an unknown state or ministry code.
+- [ ] The 12 original parcels are unchanged (a test compares them with a stored copy).
+- [ ] Every journey test passes with the larger data.
+
+**Architecture:** §9.1, §9.4, D19.
+
+---
+
+## 24. Admin: land summary by ministry
+
+**Design:** no artboard (see above). **Route:** `/admin/ministries`.
+
+**Goal.** Admins can see how many federal parcels each ministry holds, and their total area.
+
+**Scope**
+- Pure function `summariseByMinistry(parcels)` in `lib/ministries.ts`. For each ministry it gives the number of parcels and the total area (ha), split by utilisation (`idle`, `underutilised`, `utilised`, `unknown`: count and hectares each), and its share of all parcels and all hectares. It also gives a total row.
+- `/admin/ministries` (admins only, via `requireAdmin()`): metric tiles for the total number of ministries, parcels and hectares; a table with one row per ministry (full name and code), sorted by total area, largest first, with the total row last. A state filter (URL parameter, `FilterBar` style) narrows the summary.
+- Each ministry links to the land register filtered to that ministry (`/land?ministry=…`).
+- Figures come from the database through `getParcels()`, never hard-coded. Area uses `format.ts` (`12.5 ha`); shares are percentages to one decimal place.
+- The "Admin" navigation from ticket 22 gains this page.
+
+**Acceptance criteria**
+- [ ] The totals reconcile: the sum of the ministry rows equals the total row, and the total equals `summarisePortfolio`'s parcel count and area for the same filter (unit test).
+- [ ] Each ministry's utilisation counts add up to its parcel count (unit test).
+- [ ] A non-admin gets the not-found page.
+- [ ] The empty state appears when a filter matches no parcels.
+- [ ] Playwright: `tests/e2e/admin-ministries.spec.ts`, at 360 px and 1280 px.
+
+**Architecture:** §10.2, §10.3, D20.
+
+---
+
+## 25. Idle and underutilised land by state
+
+**Design:** no artboard (see above). **Route:** `/states`.
+
+**Goal.** Every signed-in user can see how much idle and underutilised federal land each state holds.
+
+**Scope**
+- Pure function `summariseIdleByState(parcels)` in `lib/states.ts`. It returns all 16 states and territories in the order of `geography.ts`, **including those with none**, each with idle (parcels, ha), underutilised (parcels, ha) and combined (parcels, ha). It also gives a Malaysia total row, and counts parcels whose utilisation is `unknown` separately, because they are neither counted nor treated as zero ("Null means unknown", §2).
+- `/states` (any signed-in user): metric tiles for the Malaysia totals (idle, underutilised, combined, in parcels and hectares); a table by state with a total row; and a horizontal bar chart of combined hectares by state. Each bar is labelled with its value in text, so colour is not the only cue, and the table holds the same figures for screen readers.
+- A line under the totals: "N parcels with unknown utilisation are not included."
+- In each state's row, the idle and underutilised figures link to the land register filtered to that state and that utilisation (`/land?state=…&utilisation=idle`). The register filters one utilisation at a time, so there is no combined link.
+- A "By state" link in the main navigation, and an Overview tile linking to `/states`.
+- Optional ministry filter (URL parameter).
+
+**Acceptance criteria**
+- [ ] Exactly 16 rows, in a fixed order; states with no idle or underutilised land show 0 parcels and 0 ha.
+- [ ] The total row equals the sum of the states, and its idle and underutilised counts each match `applyFilters` for that utilisation (unit test).
+- [ ] Parcels with `unknown` utilisation are excluded from the totals and their number is shown.
+- [ ] The chart and table show the same figures; the chart has a text alternative.
+- [ ] Playwright: `tests/e2e/states.spec.ts`, at 360 px and 1280 px.
+
+**Architecture:** §2, §10.2, §10.3, D20.

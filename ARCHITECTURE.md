@@ -24,7 +24,9 @@ This document describes how the d.LAND MVP is put together: its layers, modules,
 5. Keep the synthetic data in a Postgres database (Neon), so action tracker edits are saved centrally and shared by everyone viewing the demo.
 
 ### Non-goals (from brief §11, as revised by D11)
-No authentication, live government APIs, production GIS or authoritative boundaries, AI/LLM features, real approvals, inter-agency messaging or enterprise audit logs. The database holds **synthetic data only** and is not an official record. The action history table (§9.2) is a simple change log for the demo, **not** an audit trail.
+No live government APIs, production GIS or authoritative boundaries, AI/LLM features, real approvals, inter-agency messaging or enterprise audit logs. The database holds **synthetic data only** and is not an official record. The action history table (§9.2) is a simple change log for the demo, **not** an audit trail.
+
+*Changed 4 Dec 2026 (D18):* sign-up, login and admin-activated accounts are now in scope (§10.6). Self-service password reset by email, single sign-on and fine-grained roles beyond `user` and `admin` remain non-goals.
 
 ---
 
@@ -135,6 +137,7 @@ The repository root is the Next.js application (the brief's `dland/` folder), so
 
 ```text
 /
+├─ proxy.ts                     # Optimistic sign-in check: no session cookie → /login (§10.6)
 ├─ app/
 │  ├─ layout.tsx                 # Shell: header, nav, synthetic-data banner, footer
 │  ├─ page.tsx                   # /                 Overview
@@ -155,7 +158,7 @@ The repository root is the Next.js application (the brief's `dland/` folder), so
 │  ├─ actions/                   # ActionTable*, ActionEditor*, ResetButton*
 │  └─ ui/                        # Badge, StatusPill, Card, Table, EmptyState, Disclosure
 ├─ data/
-│  └─ parcels.json               # 12 synthetic parcels (seed source for the database)
+│  └─ parcels.json               # Synthetic parcels (seed source for the database): 12 in the MVP, about 40 from ticket 23 (D19)
 ├─ db/
 │  └─ migrations/                # 0001_init.sql, 0002_….sql (forward-only, numbered)
 ├─ scripts/
@@ -164,6 +167,7 @@ The repository root is the Next.js application (the brief's `dland/` folder), so
 │  ├─ reset.ts                   # Drop, migrate, seed (npm run db:reset)
 │  └─ lib/                       # env, migrations, seed, reset, guard (production check)
 ├─ lib/
+│  ├─ auth/                      # password.ts (scrypt), session.ts (server-only: getCurrentUser, requireUser, requireAdmin)
 │  ├─ types.ts                   # Domain types from brief §6 + derived result types
 │  ├─ validation.ts              # validateParcels(): ValidationIssue[]
 │  ├─ db/                        # server-only persistence layer
@@ -428,7 +432,7 @@ Gate 3 maps the option's responsibility fields into `Gate3Result` and always att
 ## 9. Data, database and validation
 
 ### 9.1 Seed fixtures
-`data/parcels.json` is the **seed source** for the database. It is the only way parcel data enters the database: there are no screens for adding or editing parcels. It contains 12 synthetic parcels, and every record carries `synthetic: true` evidence. The fixture set must include these cases (checked by `tests/fixtures.test.ts`):
+`data/parcels.json` is the **seed source** for the database. It is the only way parcel data enters the database: there are no screens for adding or editing parcels. It contains 12 synthetic parcels (about 40, covering every state and federal territory, from ticket 23; D19), and every record carries `synthetic: true` evidence. The fixture set must include these cases (checked by `tests/fixtures.test.ts`):
 
 | Required case | How it is represented |
 |---|---|
@@ -457,7 +461,9 @@ The schema mirrors the domain model in brief §6. Tables are normalised, so the 
 | `option_ratings` | `(parcel_id, option_id, dimension)` | `dimension` (enum check), `value smallint` (nullable, 0–5), `reason` |
 | `check_evidence`, `rating_evidence` | link tables | Foreign keys to `evidence (parcel_id, id)`. Because the key includes `parcel_id`, a check or rating **cannot** cite evidence from another parcel. |
 | `action_rows` | `parcel_id` | Saved action tracker edits (§10.4): `responsible_agency`, `next_action`, `approval_status` (enum check: `not_started`, `in_consultation`, `pending_approval`, `on_hold`; deliberately no `approved`), `due_date` (nullable), `review_trigger`, `version integer`, `updated_at timestamptz` |
-| `action_history` | `id` (identity) | One row per saved edit or reset: `parcel_id` (nullable for a reset), `event` (`update` or `reset`), `before jsonb`, `after jsonb`, `changed_at`. A demo change log, **not** an audit trail: there are no user identities. |
+| `action_history` | `id` (identity) | One row per saved edit or reset: `parcel_id` (nullable for a reset), `event` (`update` or `reset`), `before jsonb`, `after jsonb`, `changed_at`, and from ticket 22 `changed_by` (user ID, nullable, `ON DELETE SET NULL`). A demo change log, **not** an audit trail. |
+| `users` | `id` (uuid) | Added in ticket 21: `email` (unique, stored trimmed and lower-cased), `name`, `password_hash` (scrypt, with its parameters), `role` (enum check: `user`, `admin`), `status` (enum check: `pending`, `active`, `disabled`), `must_change_password boolean`, `failed_logins integer`, `locked_until timestamptz` (nullable), `created_at`, `activated_at`, `activated_by` (user ID, nullable), `last_sign_in_at` (nullable). Not touched by `db:seed`. |
+| `sessions` | `token_hash` | Added in ticket 21: SHA-256 of the session token (the token itself is never stored), `user_id` (`ON DELETE CASCADE`), `created_at`, `expires_at`. |
 | `schema_migrations` | `version` | Which migrations have been applied, and when |
 
 Design rules:
@@ -523,6 +529,13 @@ Action tracker edits are validated by a second pure function, `validateActionEdi
 | `/scenarios/[id]` | `getParcel(id)`, baseline comparisons | Column toggle (optional) | `assessOption` → `vsBaseline` |
 | `/actions` | `getParcels()` + `getActionRows()`, merge defaults with saved edits | `ActionTable`, `ActionEditor`, `ResetButton` | `buildDefaultActions`, `mergeActions`; Server Actions `updateAction`, `resetActions` |
 | `/method` | Render `SCORING_CONFIG`, taxonomy, gate rules, sources, limitations | None | Config only |
+| `/login`, `/signup`, `/pending` | Public. Sign-in, sign-up and "waiting for activation" (ticket 21) | Forms | `validateSignUp` |
+| `/account/password` | `requireUser()`; change own password (ticket 22) | Form | — |
+| `/admin/users` | `requireAdmin()`; list and manage accounts (ticket 22) | Row actions | Server Actions for activate, disable, role, password reset |
+| `/admin/ministries` | `requireAdmin()`, `getParcels()` (ticket 24) | `FilterBar` (state) | `summariseByMinistry` |
+| `/states` | `requireUser()`, `getParcels()` (ticket 25) | `FilterBar` (ministry) | `summariseIdleByState` |
+
+Every route in this table except the three public ones calls `requireUser()` or `requireAdmin()` before it reads any data (§10.6). `/method` reads no data and is protected by the proxy.
 
 ### 10.3 Portfolio aggregation (`lib/portfolio.ts`)
 `summarisePortfolio(parcels, filters)` returns:
@@ -550,6 +563,16 @@ All figures come from the filtered parcel data loaded from the database. None ar
 
 ### 10.5 Schematic map
 A dependency-free SVG component (`SchematicMap`) draws a simplified outline of Peninsular Malaysia and Borneo, with parcel markers placed by a linear projection of the illustrative lat/lng. The projection is the pure helper `projectParcels` in `lib/map.ts`: one linear projection for Peninsular Malaysia and one for Sabah and Sarawak, so every point inside the validation bounding box lands inside the drawing. Markers are coloured by utilisation (and have a text label for each, so colour is not the only cue). It has no tiles, no external requests and no boundaries. It always carries the caption "Schematic, illustrative locations — not parcel boundaries." Parcels with `location: null` are listed beside the map as "location not recorded". Each marker carries a number, keyed below the map, and markers that would overlap are moved apart (`spreadPoints`) so no number is hidden.
+
+### 10.6 Accounts and sign-in (tickets 21–22, D18)
+- **Two layers.** `proxy.ts` makes an *optimistic* check on every request: no `dland_session` cookie means a redirect to `/login?next=…`, except for `/login`, `/signup`, `/pending` and static files. It never queries the database. The *real* check is in `lib/auth/session.ts`: `requireUser()` and `requireAdmin()` look up the session in the database and are called first in every data page and every Server Action. The proxy alone is never relied on.
+- **Accounts.** Sign-up creates a `pending` account with the `user` role. Only an administrator can activate it (§10.2, `/admin/users`). The UI says "activate" and "active", never "approved" (§11). A `disabled` account can't sign in, and disabling one deletes its sessions.
+- **Roles.** `user` sees every screen except `/admin/*`. `admin` also manages accounts and sees the ministry summary. A non-admin gets the not-found page for admin routes, so they are not advertised. There is always at least one active admin.
+- **Passwords** are hashed with `scrypt` from `node:crypto` (random salt per user), 12–128 characters. There is no reset by email: an admin issues a one-time temporary password, and the user must change it at the next sign-in.
+- **Sessions** are random 32-byte tokens in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie; only their SHA-256 hash is stored. They last 12 hours. Sign-out deletes the session row.
+- **Login failures** all give one generic message, take about the same time whether or not the email exists, and lock the account for 15 minutes after 5 failures in a row.
+- **First admin:** `npm run user:create-admin` (owner connection, password read from a hidden prompt). `db:reset` drops all accounts, so it must be run again after a reset.
+- **Server Actions** are protected by Next.js's built-in origin check against cross-site form posts, and each one checks the session itself.
 
 ---
 
@@ -688,6 +711,9 @@ Every route loads, filters work and appear in the URL, all `[id]` pages exist an
 | D15 | Playwright browser tests, one journey per screen, in CI | Screens now depend on a database and Server Actions, which unit tests cannot cover; catches broken screens before merge | Manual checks only (§12.5 is kept as a final demo check) |
 | D16 | Node.js 22 LTS pinned everywhere | Vercel was building with Node 26 because `engines` allowed any version from 22 up; one version avoids "works locally, fails on Vercel" | Floating `>=22` |
 | D17 | `pg` (node-postgres) instead of `@neondatabase/serverless` (decided 3 Dec 2026, ticket 8) | The Neon driver speaks HTTP/WebSocket, which the plain Postgres container in CI (§12.4) does not serve. With `pg` everywhere, migrations, seeding, integration tests and the app use one driver, and CI needs no proxy. Neon accepts standard Postgres connections, and pooled connections suit Vercel functions | `pg` for scripts and tests only (tests would not cover the app's driver); the Neon driver with a WebSocket proxy in CI (more moving parts) |
+| D18 | Sign-up and login with admin activation, built in the app with `node:crypto` (scrypt) and database sessions (**changes §1 non-goals; requested by the product owner, 4 Dec 2026**) | The owner wants nobody to see the prototype without an account an admin has activated. Hand-written code keeps to D4 and D12 (no runtime dependency, plain SQL migrations) and runs unchanged against the Postgres container in CI (D17). Database sessions can be ended at once when an account is disabled | Auth.js or Better Auth (their own table schemas and migration tools); Neon Auth (a managed service CI's Postgres container can't run); signed stateless cookies (can't be ended before they expire) |
+| D19 | About 40 synthetic parcels covering all 16 states and federal territories (**deviation from the brief's 12 parcels; requested by the product owner, 4 Dec 2026**) | State and ministry summaries need every state represented. The original 12 parcels are kept unchanged, so every earlier test and demo case still holds | Keep 12 parcels (summaries would leave out four states); real data (needs the safeguards in §16 first) |
+| D20 | Ministry summary for admins only; idle and underutilised land by state for every signed-in user (product owner, 4 Dec 2026) | The ministry view compares agencies, so it is for administrators; the state view supports everyone's work. Both are pure functions over `getParcels()`, like the Overview | Both for everyone; both admin-only |
 
 ---
 
@@ -717,7 +743,9 @@ Every route loads, filters work and appear in the URL, all `[id]` pages exist an
 - **Least privilege (accepted limit):** the Neon–Vercel integration also puts the owner role's credentials in the runtime environment (`DATABASE_URL`, `DATABASE_URL_UNPOOLED`). The app role therefore limits what the app's own queries can do (a bug or injection cannot change parcel data or the schema), but does not protect against a leak of the environment itself. Accepted for synthetic data; revisit before any real data is stored.
 - **Least privilege:** two database roles. The **owner** role owns every table and runs migrations and seeding (`DATABASE_URL_UNPOOLED`). The app's login role (`DATABASE_URL`) is a member of **`dland_app`** (created by `0002_app_role.sql`): it can read parcel data, save and clear `action_rows`, and append to `action_history`, but cannot change parcel data, rewrite the change log, read `schema_migrations` or change the schema. The login role (`dland_web` on Neon, created once on `main` and copied to every branch; a role made by the test setup in CI) and its password are created outside Git, then granted `dland_app`. On Vercel the app logs in as it through `DATABASE_APP_USER` and `DATABASE_APP_PASSWORD` (§13).
 - **SQL injection:** every query is parameterised. No SQL is built by joining strings.
-- **No authentication (accepted risk, approved 2 Dec 2026):** anyone with the link can edit and reset the action tracker. This is acceptable only because the data is synthetic and the demo is shared with a known group. Mitigations: server-side validation and length limits, the change log in `action_history`, the reset button, and the ability to re-seed. **Authentication must be added before any real data is stored** (§17, §18).
+- **Authentication (from ticket 21, D18):** every page and Server Action requires a signed-in, active account (§10.6). Until ticket 21 is live, the earlier accepted risk still applies: anyone with the link can edit and reset the action tracker.
+- **Personal data:** the `users` table holds the only real personal data in the system: each user's name and email address, plus a password hash. Nothing else about a person is stored. Accounts are not seeded and never appear in fixtures, tests or logs. Neon preview branches copy `main`, so **every preview database holds a copy of the user accounts**; previews must keep Vercel's deployment protection on. The `dland_app` role may read and update `users` and manage `sessions`, but never drops or alters them.
+- **Still required before real land data:** an append-only audit trail, a decision on the data region (§18, question 8), and the leaked-environment risk above.
 - No third-party runtime requests from the browser. A strict Content Security Policy (`default-src 'self'`) still works, because the browser only talks to the app's own server.
 - Coded rules are a **representation** of a proposed process, not legal authority. `/method` says so explicitly.
 
@@ -730,11 +758,11 @@ The design leaves clean seams for a later, separately approved phase:
 | Future capability | Seam |
 |---|---|
 | Official land records (JKPTG/JUPEM), JPPH valuation benchmarks | An import job that validates and loads official data into the same tables; `lib/db/`, validation and engine are unchanged |
-| Enterprise audit trail | Extend `action_history` with user identity (needs authentication) and make it append-only at the database level |
+| Enterprise audit trail | `action_history` records the user from ticket 22; making it append-only at the database level and logging account changes remain |
 | Caching for larger datasets | Cache `getParcels()` results and clear the cache after a seed or an edit |
 | GIS layers and authoritative boundaries | Swap `SchematicMap` for a map component; parcel data gains geometry |
 | Revised weights after pilot feedback | New `SCORING_CONFIG.version`; old versions kept for reproducibility |
-| Authentication and roles | Next.js middleware; roles map to the stakeholders in brief §2. Required before any real data goes into the database. |
+| Finer roles | Sign-in and the `user` and `admin` roles are built (§10.6). Roles for the stakeholders in brief §2 (for example per ministry) would extend `users.role` and `requireUser()` |
 
 ---
 
@@ -747,3 +775,4 @@ The design leaves clean seams for a later, separately approved phase:
 5. ~~Approve the database deviation (D11).~~ **Approved** by the product owner, 2 December 2026. The approval is recorded here; `BRIEF.md` is not edited.
 6. ~~Who may edit the shared action tracker?~~ **Approved** 2 December 2026: anyone with the link may edit and reset it during the synthetic-data demonstration. Authentication remains required before any real data is stored (§16).
 7. ~~Is Neon region `ap-southeast-1` (Singapore) acceptable?~~ **Approved** 2 December 2026 for synthetic demonstration data. Whether a Malaysian region is needed is revisited before any real data is stored.
+8. **Open (4 Dec 2026):** from ticket 21 the database also holds users' names and email addresses (real personal data under the PDPA 2010) in `ap-southeast-1` (Singapore), and in every preview branch. Is that acceptable for the demonstration, or must accounts be limited (for example to work email addresses)? To be confirmed by the product owner before ticket 21 is merged.
