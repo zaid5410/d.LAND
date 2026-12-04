@@ -2,7 +2,7 @@
 
 *Right Land. Right Use. Right Public Value.*
 
-A working prototype of the d.LAND MVP described in [`BRIEF.md`](./BRIEF.md) and [`ARCHITECTURE.md`](./ARCHITECTURE.md): a decision-support tool that screens 12 synthetic federal land parcels through three gates and suggests options for human review.
+A working prototype of the d.LAND MVP described in [`BRIEF.md`](./BRIEF.md) and [`ARCHITECTURE.md`](./ARCHITECTURE.md): a decision-support tool that screens 40 synthetic federal land parcels, across every state and federal territory, through three gates and suggests options for human review.
 
 > **Synthetic demonstration data — not for official decisions.** Every parcel, valuation, score and agency action is invented for demonstration. Nothing here is an official record or an approval.
 
@@ -49,7 +49,7 @@ You need Node.js 22 (see `.nvmrc`; `nvm use` picks it up) and access to the Neon
    | `DATABASE_URL` | The `dev` branch's **pooled** connection string. Used by the app. |
    | `DATABASE_APP_USER`, `DATABASE_APP_PASSWORD` | `dland_web` and its password, so the app logs in with its least-privilege role instead of the owner in `DATABASE_URL`. Set both or neither. |
 
-3. Create the tables and load the 12 synthetic parcels into `dev`:
+3. Create the tables and load the synthetic parcels into `dev`:
 
    ```bash
    npm run db:reset

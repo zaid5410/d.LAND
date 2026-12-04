@@ -8,6 +8,8 @@ import {
   validateParcels,
   type ValidationIssue,
 } from "@/lib/validation";
+import { STATE_NAMES } from "@/lib/config/geography";
+import { MINISTRY_CODES } from "@/lib/config/ministries";
 import { makeCheck, makeEvidence, makeOption, makeParcel, makeRating, makeRatings } from "./helpers/builders";
 
 // Ticket 4: validateParcels() and validateActionEdit() (ARCHITECTURE.md §9.4).
@@ -43,6 +45,15 @@ describe("validateParcels: valid input", () => {
     const parcel = makeParcel();
     const result = validateParcels([parcel]);
     expect(result).toEqual({ ok: true, data: [parcel], warnings: [] });
+  });
+
+  it("accepts every listed state and federal territory and every listed ministry code", () => {
+    const parcels = STATE_NAMES.map((state, i) =>
+      makeParcel({ id: `DL-TST-${i}`, state, ministry: MINISTRY_CODES[i % MINISTRY_CODES.length] }),
+    );
+    expect(validateParcels(parcels)).toMatchObject({ ok: true, warnings: [] });
+    const byMinistry = MINISTRY_CODES.map((ministry, i) => makeParcel({ id: `DL-MIN-${i}`, ministry }));
+    expect(validateParcels(byMinistry)).toMatchObject({ ok: true, warnings: [] });
   });
 
   it("accepts an empty list", () => {
@@ -310,6 +321,24 @@ describe("validateParcels: one failing input per rule", () => {
 
   it("rejects empty text where a value is required", () => {
     expectSingleError([rawParcel({ state: "  " })], "parcels[0].state", /must not be empty/);
+  });
+
+  it("rejects a state that is not one of the 16 states and federal territories", () => {
+    expectSingleError([rawParcel({ state: "Singapore" })], "parcels[0].state", /one of the 16 states and federal territories/);
+    // Spelling and case must match the list exactly.
+    expectSingleError([rawParcel({ state: "Kuala Lumpur" })], "parcels[0].state", /got "Kuala Lumpur"/);
+    expectSingleError([rawParcel({ state: "selangor" })], "parcels[0].state", /got "selangor"/);
+  });
+
+  it("rejects a ministry code that is not listed in lib/config/ministries.ts", () => {
+    expectSingleError([rawParcel({ ministry: "XYZ" })], "parcels[0].ministry", /ministry code listed in lib\/config\/ministries\.ts/);
+    expectSingleError([rawParcel({ ministry: "kpm" })], "parcels[0].ministry", /got "kpm"/);
+    expectSingleError([rawParcel({ ministry: "Ministry of Education" })], "parcels[0].ministry", /got "Ministry of Education"/);
+  });
+
+  it("rejects a non-text state or ministry once, as a type error", () => {
+    expectSingleError([rawParcel({ state: 7 })], "parcels[0].state", /must be text/);
+    expectSingleError([rawParcel({ ministry: null })], "parcels[0].ministry", /must be text/);
   });
 
   it("rejects an empty string standing in for an unknown title", () => {

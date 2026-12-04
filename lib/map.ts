@@ -83,19 +83,26 @@ export function projectParcels<T extends Pick<Parcel, "location">>(parcels: read
 /** Closest two marker centres may be, in SVG units (markers have radius 9). */
 export const MARKER_SPACING = 19;
 
+/** Rings searched around a marker that pushing could not clear (see spreadPoints). */
+const SEARCH_RINGS = 12;
+
 /**
  * Moves markers apart so none hides another's number. Markers are taken in
  * order; each one that is closer than `spacing` to an earlier one is pushed
  * directly away from it (straight right when they coincide) until it is clear,
- * and kept inside the drawing. Deterministic and pure: the same input always
- * gives the same positions. Positions stay schematic either way.
+ * and kept inside the drawing. In a dense cluster, pushing away from one
+ * marker can land on another; if the marker is still not clear after 20
+ * pushes, the nearest clear spot on rings around its original position is
+ * used instead (ticket 23: about 40 markers). Deterministic and pure: the same
+ * input always gives the same positions. Positions stay schematic either way.
  */
 export function spreadPoints(points: readonly MapPoint[], spacing: number = MARKER_SPACING): MapPoint[] {
   const out: MapPoint[] = [];
+  const clashWith = (x: number, y: number) => out.find((p) => Math.hypot(p.x - x, p.y - y) < spacing - 0.05);
   for (const original of points) {
     let { x, y } = original;
     for (let attempt = 0; attempt < 20; attempt++) {
-      const clash = out.find((p) => Math.hypot(p.x - x, p.y - y) < spacing - 0.05);
+      const clash = clashWith(x, y);
       if (!clash) break;
       const dx = x - clash.x;
       const dy = y - clash.y;
@@ -103,6 +110,24 @@ export function spreadPoints(points: readonly MapPoint[], spacing: number = MARK
       const [ux, uy] = distance === 0 ? [1, 0] : [dx / distance, dy / distance];
       x = round1(clamp(clash.x + ux * spacing, 0, MAP_VIEWBOX.width));
       y = round1(clamp(clash.y + uy * spacing, 0, MAP_VIEWBOX.height));
+    }
+    if (clashWith(x, y)) {
+      // Ring k has radius k × spacing and 6k evenly spaced spots, so
+      // neighbouring spots on a ring are themselves about `spacing` apart.
+      search: for (let ring = 1; ring <= SEARCH_RINGS; ring++) {
+        const steps = 6 * ring;
+        for (let step = 0; step < steps; step++) {
+          const angle = (2 * Math.PI * step) / steps;
+          const cx = round1(original.x + ring * spacing * Math.cos(angle));
+          const cy = round1(original.y + ring * spacing * Math.sin(angle));
+          if (cx < 0 || cx > MAP_VIEWBOX.width || cy < 0 || cy > MAP_VIEWBOX.height) continue;
+          if (!clashWith(cx, cy)) {
+            x = cx;
+            y = cy;
+            break search;
+          }
+        }
+      }
     }
     out.push({ ...original, x, y });
   }
