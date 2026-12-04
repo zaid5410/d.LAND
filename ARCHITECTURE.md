@@ -175,6 +175,8 @@ The repository root is the Next.js application (the brief's `dland/` folder), so
 │  │  ├─ parcels.ts              # getParcels(), getParcel(id): rows → validated Parcel objects
 │  │  └─ actions.ts              # getActionRows(), updateActionRow(), resetActionRows()
 │  ├─ config/scoring.ts          # SCORING_CONFIG (versioned weights, bands)
+│  ├─ config/geography.ts        # The 16 states and federal territories, in a fixed order (ticket 23)
+│  ├─ config/ministries.ts       # Ministry codes with their Malay and English names (ticket 23)
 │  ├─ decision-engine.ts         # evaluateGate1/2/3, assessOption, recommendParcel
 │  ├─ portfolio.ts               # summarisePortfolio(parcels, filters), summariseRows(rows)
 │  ├─ overview.ts                # Overview data: per-parcel rows, risk-flag text, tile text
@@ -432,7 +434,7 @@ Gate 3 maps the option's responsibility fields into `Gate3Result` and always att
 ## 9. Data, database and validation
 
 ### 9.1 Seed fixtures
-`data/parcels.json` is the **seed source** for the database. It is the only way parcel data enters the database: there are no screens for adding or editing parcels. It contains 12 synthetic parcels (about 40, covering every state and federal territory, from ticket 23; D19), and every record carries `synthetic: true` evidence. The fixture set must include these cases (checked by `tests/fixtures.test.ts`):
+`data/parcels.json` is the **seed source** for the database. It is the only way parcel data enters the database: there are no screens for adding or editing parcels. It contains 40 synthetic parcels covering all 16 states and federal territories (D19): the 12 MVP parcels, unchanged and first in the file, then 28 added in ticket 23. Every record carries `synthetic: true` evidence. `tests/data/original-parcels.json` keeps a copy of the 12 MVP parcels, and `tests/fixtures.test.ts` checks the file still starts with them byte for byte. The fixture set must include these cases (checked by `tests/fixtures.test.ts`):
 
 | Required case | How it is represented |
 |---|---|
@@ -494,6 +496,7 @@ Design rules:
 - `location` is `null` or has lat/lng within Malaysia's bounding box.
 - Every `Evidence.synthetic === true`.
 - Text contains no NUL character (U+0000), which Postgres cannot store. The same rule applies to action tracker text.
+- `state` is one of the 16 names in `lib/config/geography.ts`, and `ministry` is one of the codes in `lib/config/ministries.ts`, spelt exactly (ticket 23).
 - Warning (not an error): no `retain` option on a parcel.
 
 Action tracker edits are validated by a second pure function, `validateActionEdit(input: unknown, knownParcelIds)`: the caller passes the IDs of the parcels that exist, so the function stays pure. Rules: the parcel exists, `approvalStatus` is one of the four allowed values, `dueDate` is `null` (or blank) or a valid ISO date, text fields are non-empty and at most 500 characters after trimming, and `version` is a whole number ≥ 0. It returns one error message per field for the form. The Server Action runs it before every write, and the database constraints in §9.2 act as a second check.
@@ -512,7 +515,7 @@ Action tracker edits are validated by a second pure function, `validateActionEdi
 ## 10. Application layer
 
 ### 10.1 Rendering strategy
-- Data pages are **rendered on the server per request**, reading from the database, so a saved edit or a re-seed shows up straight away. With 12 parcels, each page needs a handful of small queries. Caching can be added later if it is ever needed (§17).
+- Data pages are **rendered on the server per request**, reading from the database, so a saved edit or a re-seed shows up straight away. With about 40 parcels, each page needs a handful of small queries. Caching can be added later if it is ever needed (§17).
 - `/method` does not read the database. It renders `SCORING_CONFIG` and stays static.
 - `assessment/[id]` and `scenarios/[id]` call `getParcel(id)`. If it returns `null`, the page calls `notFound()` and shows `not-found.tsx`.
 - Engine calls run in server components on each request. Results are passed to client components as plain serialisable props.
@@ -563,7 +566,7 @@ All figures come from the filtered parcel data loaded from the database. None ar
 - **Shared, not private**: edits are saved centrally and **everyone signed in sees them**, with who last changed each row. The page says so, and says the log is a change log, not an official record.
 
 ### 10.5 Schematic map
-A dependency-free SVG component (`SchematicMap`) draws a simplified outline of Peninsular Malaysia and Borneo, with parcel markers placed by a linear projection of the illustrative lat/lng. The projection is the pure helper `projectParcels` in `lib/map.ts`: one linear projection for Peninsular Malaysia and one for Sabah and Sarawak, so every point inside the validation bounding box lands inside the drawing. Markers are coloured by utilisation (and have a text label for each, so colour is not the only cue). It has no tiles, no external requests and no boundaries. It always carries the caption "Schematic, illustrative locations — not parcel boundaries." Parcels with `location: null` are listed beside the map as "location not recorded". Each marker carries a number, keyed below the map, and markers that would overlap are moved apart (`spreadPoints`) so no number is hidden.
+A dependency-free SVG component (`SchematicMap`) draws a simplified outline of Peninsular Malaysia and Borneo, with parcel markers placed by a linear projection of the illustrative lat/lng. The projection is the pure helper `projectParcels` in `lib/map.ts`: one linear projection for Peninsular Malaysia and one for Sabah and Sarawak, so every point inside the validation bounding box lands inside the drawing. Markers are coloured by utilisation (and have a text label for each, so colour is not the only cue). It has no tiles, no external requests and no boundaries. It always carries the caption "Schematic, illustrative locations — not parcel boundaries." Parcels with `location: null` are listed beside the map as "location not recorded". Each marker carries a number, keyed below the map, and markers that would overlap are moved apart (`spreadPoints`) so no number is hidden; in a dense cluster, a marker that pushing cannot clear takes the nearest clear spot on rings around its position.
 
 ### 10.6 Accounts and sign-in (tickets 21–22, D18)
 - **Two layers.** `proxy.ts` makes an *optimistic* check on every request: no `dland_session` cookie means a redirect to `/login?next=…`, except for `/login`, `/signup`, `/pending` and static files. It never queries the database. The *real* check is in `lib/auth/session.ts`: `requireUser()` and `requireAdmin()` look up the session in the database and are called first in every data page and every Server Action. The proxy alone is never relied on.
@@ -612,7 +615,7 @@ A dependency-free SVG component (`SchematicMap`) draws a simplified outline of P
 | Weights | Sum to 100; every dimension weighted |
 | Determinism | Same input → deep-equal output; input not mutated |
 
-Other test files: `validation.test.ts` (each rule rejects a crafted bad input: duplicate IDs, an invalid date, negative area, rating 6, a dangling evidence ID, a non-synthetic record), `portfolio.test.ts` (totals reconcile with filters, pathway breakdown sums to the count, missing denominators), and `fixtures.test.ts` (the real `parcels.json` is valid, has 12 parcels, and covers every case in §9.1). `validation.test.ts` also covers `validateActionEdit` (an `approved` status, an invalid date and over-long text are all rejected).
+Other test files: `validation.test.ts` (each rule rejects a crafted bad input: duplicate IDs, an invalid date, negative area, rating 6, a dangling evidence ID, a non-synthetic record), `portfolio.test.ts` (totals reconcile with filters, pathway breakdown sums to the count, missing denominators), and `fixtures.test.ts` (the real `parcels.json` is valid, covers every case in §9.1 and all 16 states and federal territories, and keeps the 12 MVP parcels unchanged). Tests that need exact figures run on the stored copy of the 12 MVP parcels; tests on the whole file count from the data rather than hard-coding a number. `validation.test.ts` also covers `validateActionEdit` (an `approved` status, an invalid date and over-long text are all rejected).
 
 These unit tests need no database: the engine and view-model take plain objects.
 
@@ -782,4 +785,4 @@ The design leaves clean seams for a later, separately approved phase:
 5. ~~Approve the database deviation (D11).~~ **Approved** by the product owner, 2 December 2026. The approval is recorded here; `BRIEF.md` is not edited.
 6. ~~Who may edit the shared action tracker?~~ **Approved** 2 December 2026: anyone with the link may edit and reset it during the synthetic-data demonstration. Authentication remains required before any real data is stored (§16).
 7. ~~Is Neon region `ap-southeast-1` (Singapore) acceptable?~~ **Approved** 2 December 2026 for synthetic demonstration data. Whether a Malaysian region is needed is revisited before any real data is stored.
-8. **Open (4 Dec 2026):** from ticket 21 the database also holds users' names and email addresses (real personal data under the PDPA 2010) in `ap-southeast-1` (Singapore), and in every preview branch. Is that acceptable for the demonstration, or must accounts be limited (for example to work email addresses)? To be confirmed by the product owner before ticket 21 is merged.
+8. ~~From ticket 21 the database also holds users' names and email addresses (real personal data under the PDPA 2010) in `ap-southeast-1` (Singapore), and in every preview branch. Is that acceptable for the demonstration, or must accounts be limited (for example to work email addresses)?~~ **Approved** 4 December 2026: storing users' names and email addresses in `ap-southeast-1`, including the copies on preview branches, is acceptable for the demonstration. Sign-up stays open to any email address (no domain limit); an administrator still activates each account.

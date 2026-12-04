@@ -105,7 +105,7 @@ const gates = (ratingMax: number): Gate[] => [
 ];
 
 const DATA_SOURCES: readonly string[] = [
-  "All 12 parcels, valuations and coordinates are synthetic, and are held in a demonstration database.",
+  "All parcels, valuations and coordinates are synthetic, and are held in a demonstration database.",
   "Every check and rating links to an evidence record with source and date.",
   "Missing facts show as “not recorded”, never as zero.",
   "Possible future official sources: JKPTG and JUPEM land records, satellite land-use layers, JPPH valuation benchmarks. Access is not assumed.",

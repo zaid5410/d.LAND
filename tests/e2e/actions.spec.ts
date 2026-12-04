@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page, type TestInfo } from "@playwright/test";
+import { PARCEL_COUNT, PARCEL_IDS_BY_ID } from "./fixture";
 
 // Action tracker journey (ticket 18; ARCHITECTURE.md §10.4, §12.3). Runs
 // against the seeded synthetic data at 1280 px and 360 px. The tests save and
@@ -11,20 +12,6 @@ const BANNED = /\b(approved|recommended action|savings|live)\b/i;
 const BANNER = "Synthetic demonstration data — not for official decisions.";
 const CONFLICT = "This row was changed by someone else. Reload to see the latest version.";
 
-const PARCEL_IDS = [
-  "DL-SEL-001",
-  "DL-WPK-002",
-  "DL-KDH-003",
-  "DL-JHR-004",
-  "DL-PRK-005",
-  "DL-PNG-006",
-  "DL-PHG-007",
-  "DL-NSN-008",
-  "DL-MLK-009",
-  "DL-SBH-010",
-  "DL-SWK-011",
-  "DL-TRG-012",
-];
 
 const SEL_DEFAULT = [
   "Repurpose",
@@ -55,7 +42,7 @@ async function resetAll(page: Page) {
   await page.getByRole("button", { name: "Reset demo data" }).click();
   await page.getByRole("button", { name: "Yes, reset all actions" }).click();
   await expect(page.getByText("Every action is back to its default.")).toBeVisible();
-  await expect(summary(page)).toHaveText("12 parcels · none edited");
+  await expect(summary(page)).toHaveText(`${PARCEL_COUNT} parcels · none edited`);
 }
 
 async function openEditor(page: Page, id: string) {
@@ -84,10 +71,10 @@ test("shows every parcel's default action and the shared-edits notice (Actions)"
   const notice = page.getByRole("note").filter({ hasText: "Shared with everyone signed in." });
   await expect(notice).toContainText("Saved edits show who made them. This is a change log, not an official record.");
   await expect(notice).not.toContainText("not linked to any person");
-  await expect(summary(page)).toHaveText("12 parcels · none edited");
+  await expect(summary(page)).toHaveText(`${PARCEL_COUNT} parcels · none edited`);
 
-  // In the order the database lists them, by parcel ID.
-  await expect(table(page).locator("tbody th")).toHaveText([...PARCEL_IDS].sort());
+  // Every parcel in the data, in the order the database lists them: by parcel ID.
+  await expect(table(page).locator("tbody th")).toHaveText([...PARCEL_IDS_BY_ID]);
   await expect(cells(page, "DL-SEL-001")).toHaveText([...SEL_DEFAULT, "Edit"]);
   await expect(cells(page, "DL-PNG-006").nth(0)).toHaveText("Further review");
 
@@ -130,7 +117,7 @@ test("an edit shows at once, survives a reload and is visible from a second brow
   await expect(page.getByRole("button", { name: "Edit action for DL-SEL-001" })).toBeFocused();
   await expect(cells(page, "DL-SEL-001")).toHaveText(saved);
   await expect(row(page, "DL-SEL-001")).toContainText("Edited");
-  await expect(summary(page)).toHaveText("12 parcels · 1 edited");
+  await expect(summary(page)).toHaveText(`${PARCEL_COUNT} parcels · 1 edited`);
   // The change log names the editor (ticket 22): the test user from auth.setup.ts.
   await expect(page.getByTestId("last-change-DL-SEL-001")).toHaveText(/^Last changed by E2E User, \d{1,2} [A-Z][a-z]{2} \d{4}$/);
   await expect(page.getByTestId("last-change-DL-WPK-002")).toHaveCount(0);
@@ -143,7 +130,7 @@ test("an edit shows at once, survives a reload and is visible from a second brow
   const other = await secondBrowser(browser, testInfo);
   await other.goto("/actions");
   await expect(cells(other, "DL-SEL-001")).toHaveText(saved);
-  await expect(summary(other)).toHaveText("12 parcels · 1 edited");
+  await expect(summary(other)).toHaveText(`${PARCEL_COUNT} parcels · 1 edited`);
   await other.context().close();
 });
 
@@ -218,7 +205,7 @@ test("a stale edit is rejected with the conflict message", async ({ page, browse
 
 test("reset asks for confirmation, then restores every default", async ({ page }) => {
   await page.goto("/actions");
-  await expect(summary(page)).toHaveText("12 parcels · 2 edited");
+  await expect(summary(page)).toHaveText(`${PARCEL_COUNT} parcels · 2 edited`);
 
   await page.getByRole("button", { name: "Reset demo data" }).click();
   const confirm = page.getByRole("group", { name: /Reset every action to its default\?/ });
@@ -229,17 +216,17 @@ test("reset asks for confirmation, then restores every default", async ({ page }
   await confirm.getByRole("button", { name: "Keep the edits" }).click();
   await expect(confirm).toHaveCount(0);
   await page.reload();
-  await expect(summary(page)).toHaveText("12 parcels · 2 edited");
+  await expect(summary(page)).toHaveText(`${PARCEL_COUNT} parcels · 2 edited`);
 
   await page.getByRole("button", { name: "Reset demo data" }).click();
   await page.getByRole("button", { name: "Yes, reset all actions" }).click();
   await expect(page.getByText("Every action is back to its default.")).toBeVisible();
-  await expect(summary(page)).toHaveText("12 parcels · none edited");
+  await expect(summary(page)).toHaveText(`${PARCEL_COUNT} parcels · none edited`);
   await expect(cells(page, "DL-SEL-001")).toHaveText([...SEL_DEFAULT, "Edit"]);
   await expect(cells(page, "DL-KDH-003").nth(2)).toHaveText("Obtain a flood resilience assessment");
   await expect(table(page)).not.toContainText("Edited");
 
   await page.reload();
-  await expect(summary(page)).toHaveText("12 parcels · none edited");
+  await expect(summary(page)).toHaveText(`${PARCEL_COUNT} parcels · none edited`);
   expect(await page.locator("body").innerText()).not.toMatch(BANNED);
 });

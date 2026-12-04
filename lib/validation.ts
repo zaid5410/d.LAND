@@ -10,6 +10,8 @@ import type {
   Utilisation,
 } from "./types";
 import { APPROVAL_STATUSES, DIMENSIONS, PATHWAYS } from "./types";
+import { isStateName, STATE_NAMES } from "./config/geography";
+import { isMinistryCode, MINISTRY_CODES } from "./config/ministries";
 
 // Hand-written, pure validators (ARCHITECTURE.md §9.4, D4).
 //
@@ -396,9 +398,21 @@ function validateParcel(issues: Issues, value: unknown, path: string): string | 
   const parcel = issues.object(value, path, PARCEL_KEYS);
   if (!parcel) return null;
   const id = issues.text(parcel.id, `${path}.id`);
-  issues.text(parcel.state, `${path}.state`);
+  const state = issues.text(parcel.state, `${path}.state`);
+  if (state !== null && !isStateName(state)) {
+    issues.error(
+      `${path}.state`,
+      `must be one of the 16 states and federal territories (${listOf(STATE_NAMES)}), got ${describe(state)}`,
+    );
+  }
   issues.text(parcel.district, `${path}.district`);
-  issues.text(parcel.ministry, `${path}.ministry`);
+  const ministry = issues.text(parcel.ministry, `${path}.ministry`);
+  if (ministry !== null && !isMinistryCode(ministry)) {
+    issues.error(
+      `${path}.ministry`,
+      `must be a ministry code listed in lib/config/ministries.ts (${listOf(MINISTRY_CODES)}), got ${describe(ministry)}`,
+    );
+  }
 
   const area = parcel.areaHa;
   if (area !== undefined && (typeof area !== "number" || !Number.isFinite(area) || area <= 0)) {
