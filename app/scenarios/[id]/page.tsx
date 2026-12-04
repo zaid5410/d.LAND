@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Breadcrumb, Main, Stepper } from "@/components/layout";
 import { ScenarioTable } from "@/components/scenarios/scenario-table";
 import { ButtonLink, Card } from "@/components/ui";
+import { requireUser } from "@/lib/auth/session";
 import { getParcel } from "@/lib/db/parcels";
 import { buildScenariosView, COST_BASIS } from "@/lib/scenarios";
 
@@ -18,6 +19,8 @@ export async function generateMetadata({ params }: PageProps<"/scenarios/[id]">)
 }
 
 export default async function ScenariosPage({ params }: PageProps<"/scenarios/[id]">) {
+  // Signed-in, active accounts only (§10.6). Always first.
+  await requireUser();
   const { id } = await params;
   // Reads the database per request. Unknown parcel IDs show the not-found page (§10.1).
   const parcel = await getParcel(id);

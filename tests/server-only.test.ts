@@ -21,11 +21,19 @@ function firstStatement(source: string): string {
 
 describe("lib/db/ modules", () => {
   it("exist", () => {
-    expect(files).toEqual(expect.arrayContaining(["actions.ts", "client.ts", "parcels.ts"]));
+    expect(files).toEqual(expect.arrayContaining(["actions.ts", "client.ts", "parcels.ts", "sessions.ts", "users.ts"]));
   });
 
   it.each(files)("%s starts with import \"server-only\"", (file) => {
     const source = readFileSync(path.join(DB_DIR, file), "utf8");
+    expect(firstStatement(source)).toMatch(/^import ["']server-only["'];?$/);
+  });
+});
+
+// Ticket 21: the auth modules that read cookies and sessions are server-only too.
+describe.each(["lib/auth/session.ts", "lib/auth/accounts.ts"])("%s", (file) => {
+  it('starts with import "server-only"', () => {
+    const source = readFileSync(path.join(process.cwd(), file), "utf8");
     expect(firstStatement(source)).toMatch(/^import ["']server-only["'];?$/);
   });
 });

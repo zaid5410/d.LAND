@@ -25,6 +25,8 @@ const TABLES = [
   "parcels",
   "rating_evidence",
   "schema_migrations",
+  "sessions",
+  "users",
 ];
 
 let client: Client;

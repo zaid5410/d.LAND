@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import { Main } from "@/components/layout";
 import { Card, Pill, TableScroll } from "@/components/ui";
+import { requireUser } from "@/lib/auth/session";
 import { buildMethodView, type Term } from "@/lib/method";
 
 export const metadata: Metadata = { title: "Method and limits" };
 
-// Static (ARCHITECTURE.md §10.1): no database read. Every number comes from
-// SCORING_CONFIG through buildMethodView, so the page follows the code.
+// No parcel data is read (ARCHITECTURE.md §10.1): every number comes from
+// SCORING_CONFIG through buildMethodView, so the page follows the code. The
+// page still checks the session (§10.6): the header shows the signed-in user,
+// so it is rendered per request anyway.
 
 const BAND_TONES = { high: "navy", moderate: "navySoft", low: "neutral" } as const;
 
@@ -33,7 +36,9 @@ function Bullets({ items }: { items: readonly string[] }) {
   );
 }
 
-export default function MethodPage() {
+export default async function MethodPage() {
+  // Signed-in, active accounts only (§10.6).
+  await requireUser();
   const view = buildMethodView();
   return (
     <Main>

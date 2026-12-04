@@ -14,7 +14,7 @@ try {
     for (const leak of leaks) console.error(`- ${leak.file}: ${leak.what}`);
     process.exitCode = 1;
   } else {
-    console.log(`check:bundle: ${scanned} client files scanned, no connection strings or database passwords (${secrets.length} secret values checked).`);
+    console.log(`check:bundle: ${scanned} client files scanned, no connection strings, database passwords or password hashes (${secrets.length} secret values checked).`);
   }
 } catch (error) {
   console.error(`check:bundle failed: ${error instanceof Error ? error.message : String(error)}`);

@@ -22,13 +22,18 @@ const engineOrViewModel = {
     "lib/db/ may import types and validation only, never the engine or view-model (ARCHITECTURE.md §5).",
 };
 
+// The server-only auth layer (ARCHITECTURE.md §10.6, ticket 21): it reads
+// cookies (Next.js), memoises per request (React) and looks sessions up in
+// lib/db/. Every other file in lib/auth/ is pure.
+const authServerFiles = ["lib/auth/session.ts", "lib/auth/accounts.ts"];
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   {
     // Layers 1–3: types, validation, engine, config and view-model.
     files: ["lib/**/*.{ts,tsx}"],
-    ignores: ["lib/db/**"],
+    ignores: ["lib/db/**", ...authServerFiles],
     rules: {
       "no-restricted-imports": ["error", { patterns: [reactAndNext, dbLayer, dbDriver] }],
     },
@@ -36,6 +41,14 @@ const eslintConfig = defineConfig([
   {
     // Layer 0: persistence.
     files: ["lib/db/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": ["error", { patterns: [engineOrViewModel] }],
+    },
+  },
+  {
+    // Server-only auth: may use Next.js, React and lib/db/, but never the
+    // engine or view-model.
+    files: authServerFiles,
     rules: {
       "no-restricted-imports": ["error", { patterns: [engineOrViewModel] }],
     },

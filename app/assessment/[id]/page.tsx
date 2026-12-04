@@ -9,6 +9,7 @@ import { OptionPicker, type PickerOption } from "@/components/assessment/option-
 import { Breadcrumb, Main, Stepper } from "@/components/layout";
 import { ButtonLink } from "@/components/ui";
 import { buildAssessmentView, GATE1_STATUS_LABELS, type AssessmentView } from "@/lib/assessment";
+import { requireUser } from "@/lib/auth/session";
 import { getParcel } from "@/lib/db/parcels";
 
 // Assessment screen (ticket 16; ARCHITECTURE.md §8, §10.2, D8). The server
@@ -34,6 +35,8 @@ function pickerOptions(view: AssessmentView): PickerOption[] {
 }
 
 export default async function AssessmentPage({ params }: PageProps<"/assessment/[id]">) {
+  // Signed-in, active accounts only (§10.6). Always first.
+  await requireUser();
   const { id } = await params;
   // Reads the database per request. Unknown parcel IDs show the not-found page (§10.1).
   const parcel = await getParcel(id);

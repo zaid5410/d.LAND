@@ -61,6 +61,20 @@ describe("npm run db:check", () => {
     expect(result.stdout).toMatch(new RegExp(`connected as ${appLogin.username}`));
   });
 
+  it("fails for a role that can change any user's role or status (ticket 21)", async () => {
+    const wide = new URL(await db.createAppLogin());
+    const client = await db.connect();
+    try {
+      await client.query(`GRANT UPDATE ON users TO ${wide.username}`);
+    } finally {
+      await client.end();
+    }
+    const result = await check({ DATABASE_URL: wide.toString() });
+    expect(result.code).toBe(1);
+    expect(result.stderr).toMatch(/it can UPDATE on users, which the app role must not/);
+    expect(result.stderr).toMatch(/it can UPDATE users\.role, which the app role must not/);
+  });
+
   it("fails for the owner role, without printing the connection string", async () => {
     const result = await check({ DATABASE_URL: db.url });
     expect(result.code).toBe(1);

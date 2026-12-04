@@ -612,3 +612,101 @@ export function validateActionEdit(
     },
   };
 }
+
+// ---------------------------------------------------------------------------
+// validateSignUp
+// ---------------------------------------------------------------------------
+
+/** Fewest and most characters a password may have (§10.6). */
+export const PASSWORD_MIN_LENGTH = 12;
+export const PASSWORD_MAX_LENGTH = 128;
+/** Longest name, in characters (§9.2). */
+export const NAME_MAX_LENGTH = 100;
+/** Longest email address, in characters (RFC 5321). */
+export const EMAIL_MAX_LENGTH = 254;
+
+/** The sign-up form, as submitted (§10.6). */
+export interface SignUpInput {
+  name: string;
+  email: string;
+  password: string;
+  confirmPassword: string;
+}
+
+export type SignUpField = keyof SignUpInput;
+
+/** One message per field, for the form. `form` is for problems that belong to no single field. */
+export type SignUpErrors = Partial<Record<SignUpField | "form", string>>;
+
+/** A valid sign-up: the name trimmed, the email normalised, and the password exactly as typed. */
+export interface SignUp {
+  name: string;
+  email: string;
+  password: string;
+}
+
+export type SignUpResult = { ok: true; data: SignUp } | { ok: false; errors: SignUpErrors };
+
+// One @, with no spaces and something either side, and a dot in the domain.
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** A control character (U+0000–U+001F or U+007F), including NUL, which Postgres cannot store. */
+function hasControlCharacter(value: string): boolean {
+  return /[\u0000-\u001f\u007f]/.test(value);
+}
+
+/** Whether an already-normalised email address has the shape sign-up accepts. */
+export function isEmailAddress(email: string): boolean {
+  return EMAIL_PATTERN.test(email) && !hasControlCharacter(email) && charLength(email) <= EMAIL_MAX_LENGTH;
+}
+
+/**
+ * Trims and lower-cases an email address, which is how it is stored (§9.2).
+ * Sign-in uses this too, so `  Aisha@Example.GOV.my ` finds aisha@example.gov.my.
+ */
+export function normaliseEmail(value: string): string {
+  return value.trim().toLowerCase();
+}
+
+/**
+ * Checks the sign-up form (§10.6). Pure: the caller checks whether the email
+ * is already taken. Names are trimmed and 1–100 characters; emails are
+ * trimmed, lower-cased and at most 254 characters; passwords are 12–128
+ * characters, are not trimmed, and must match their confirmation. No field
+ * may contain a NUL or other control character (§9.4).
+ *
+ * Messages never repeat the password.
+ */
+export function validateSignUp(input: unknown): SignUpResult {
+  if (!isPlainObject(input)) {
+    return { ok: false, errors: { form: "The form could not be read. Reload the page and try again." } };
+  }
+  const errors: SignUpErrors = {};
+  const text = (key: SignUpField): string | null => (typeof input[key] === "string" ? (input[key] as string) : null);
+
+  const rawName = text("name");
+  const name = rawName?.trim() ?? "";
+  if (name === "") errors.name = "Enter your name.";
+  else if (hasControlCharacter(name)) errors.name = "Your name contains a character that cannot be saved. Remove it and try again.";
+  else if (charLength(name) > NAME_MAX_LENGTH) errors.name = `Your name must be ${NAME_MAX_LENGTH} characters or fewer.`;
+
+  const rawEmail = text("email");
+  const email = rawEmail === null ? "" : normaliseEmail(rawEmail);
+  if (email === "") errors.email = "Enter your email address.";
+  else if (hasControlCharacter(email) || !EMAIL_PATTERN.test(email)) errors.email = "Enter an email address like name@example.gov.my.";
+  else if (charLength(email) > EMAIL_MAX_LENGTH) errors.email = `Your email address must be ${EMAIL_MAX_LENGTH} characters or fewer.`;
+
+  const password = text("password") ?? "";
+  const passwordLength = charLength(password);
+  if (password === "") errors.password = "Enter a password.";
+  else if (hasControlCharacter(password)) errors.password = "Your password contains a character that cannot be used. Remove it and try again.";
+  else if (passwordLength < PASSWORD_MIN_LENGTH) errors.password = `Your password must be at least ${PASSWORD_MIN_LENGTH} characters.`;
+  else if (passwordLength > PASSWORD_MAX_LENGTH) errors.password = `Your password must be ${PASSWORD_MAX_LENGTH} characters or fewer.`;
+
+  const confirmPassword = text("confirmPassword") ?? "";
+  if (confirmPassword === "") errors.confirmPassword = "Enter your password again.";
+  else if (confirmPassword !== password) errors.confirmPassword = "The passwords do not match.";
+
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
+  return { ok: true, data: { name, email, password } };
+}

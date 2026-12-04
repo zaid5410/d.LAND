@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { SignOutButton } from "./sign-out-button";
 
 const NAV = [
   { href: "/", label: "Overview", match: (p: string) => p === "/" },
@@ -14,7 +15,11 @@ const NAV = [
   { href: "/method", label: "Method & limits", match: (p: string) => p.startsWith("/method") },
 ];
 
-export function SiteHeader() {
+/**
+ * The header. Signed in, it shows the navigation, the user's name and "Sign
+ * out"; signed out (on /login, /signup and /pending) only the product name.
+ */
+export function SiteHeader({ user }: { user: { name: string } | null }) {
   const pathname = usePathname() ?? "/";
   return (
     <header className="on-dark bg-navy text-white">
@@ -23,25 +28,36 @@ export function SiteHeader() {
           <span className="text-[22px] font-bold tracking-tight">d.LAND</span>
           <span className="text-[13px] text-[#c3cfe2]">Digital Land Architecture Platform</span>
         </Link>
-        <nav aria-label="Main" className="ml-auto flex flex-wrap gap-1">
-          {NAV.map((item) => {
-            const active = item.match(pathname);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                className={
-                  active
-                    ? "rounded-md bg-teal px-3.5 py-3 text-[15px] font-semibold text-white no-underline hover:text-white"
-                    : "rounded-md px-3.5 py-3 text-[15px] font-medium text-[#dce4f0] no-underline hover:bg-navy-2 hover:text-white"
-                }
-              >
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
+        {user && (
+          <>
+            <nav aria-label="Main" className="ml-auto flex flex-wrap gap-1">
+              {NAV.map((item) => {
+                const active = item.match(pathname);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    className={
+                      active
+                        ? "rounded-md bg-teal px-3.5 py-3 text-[15px] font-semibold text-white no-underline hover:text-white"
+                        : "rounded-md px-3.5 py-3 text-[15px] font-medium text-[#dce4f0] no-underline hover:bg-navy-2 hover:text-white"
+                    }
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
+            <div className="flex items-center gap-3">
+              <span className="text-[15px] text-[#dce4f0]">
+                <span className="sr-only">Signed in as </span>
+                <span data-testid="signed-in-user">{user.name}</span>
+              </span>
+              <SignOutButton />
+            </div>
+          </>
+        )}
       </div>
     </header>
   );
