@@ -156,6 +156,7 @@ The repository root is the Next.js application (the brief's `dland/` folder), so
 │  ├─ assessment/                # OptionPicker*, Gate1Table, Gate2Scorecard, Gate3Panel, DecisionSummary
 │  ├─ scenarios/                 # ScenarioTable, BaselineDelta, NonMonetisedImpacts
 │  ├─ actions/                   # ActionTable*, ActionEditor*, ResetButton*
+│  ├─ states/                    # IdleByState* (tiles, bar chart, table; ticket 25)
 │  └─ ui/                        # Badge, StatusPill, Card, Table, EmptyState, Disclosure
 ├─ data/
 │  └─ parcels.json               # Synthetic parcels (seed source for the database): 12 in the MVP, about 40 from ticket 23 (D19)
@@ -180,6 +181,7 @@ The repository root is the Next.js application (the brief's `dland/` folder), so
 │  ├─ decision-engine.ts         # evaluateGate1/2/3, assessOption, recommendParcel
 │  ├─ portfolio.ts               # summarisePortfolio(parcels, filters), summariseRows(rows)
 │  ├─ overview.ts                # Overview data: per-parcel rows, risk-flag text, tile text
+│  ├─ states.ts                  # summariseIdleByState(parcels): idle and underutilised land by state (ticket 25)
 │  ├─ filters.ts                 # Filter types, parse/serialise URL params, applyFilters
 │  ├─ actions.ts                 # Pure: default action rows from Gate 3, merge with saved edits
 │  ├─ format.ts                  # RM, hectares, dates (en-GB), percentages

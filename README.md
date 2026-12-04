@@ -139,7 +139,7 @@ npm run test:e2e
 
 The browser tests sign in first: a setup project (`tests/e2e/auth.setup.ts`) uses `DATABASE_URL_UNPOOLED` to create an active test user and admin (`@example.test` addresses, random passwords), signs each in through the login form and saves the session for the other tests. `auth.spec.ts` covers sign-up, sign-in, sign-out and the redirects, starting signed out.
 
-There is one journey test per screen in `tests/e2e/`, plus `smoke.spec.ts` (every route, the banner, the Content Security Policy and the not-found pages) and `accessibility.spec.ts` (WCAG 2.2 AA rules with axe, one `<h1>` per page, and a keyboard walk-through of every screen with a visible focus ring on every stop). They run at 1280 px, and the register, action tracker, method, accessibility and sign-in tests also at 360 px.
+There is one journey test per screen in `tests/e2e/`, plus `smoke.spec.ts` (every route, the banner, the Content Security Policy and the not-found pages) and `accessibility.spec.ts` (WCAG 2.2 AA rules with axe, one `<h1>` per page, and a keyboard walk-through of every screen with a visible focus ring on every stop). They run at 1280 px, and the register, action tracker, method, accessibility, sign-in and by-state tests also at 360 px.
 
 Before a demonstration, run the manual check in ARCHITECTURE.md §12.5 on the production URL. The last results, with the artboard comparison and the §15 traceability, are in [`docs/demo-check.md`](./docs/demo-check.md).
 

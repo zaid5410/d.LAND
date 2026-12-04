@@ -10,7 +10,7 @@ describe("public routes", () => {
     for (const path of PUBLIC_PATHS) expect(isPublicPath(path)).toBe(true);
   });
 
-  it.each(["/", "/land", "/login/x", "/loginx", "/LOGIN", "/method", "/actions", "/admin/users"])("%s is not public", (path) => {
+  it.each(["/", "/land", "/login/x", "/loginx", "/LOGIN", "/method", "/actions", "/states", "/admin/users"])("%s is not public", (path) => {
     expect(isPublicPath(path)).toBe(false);
   });
 

@@ -40,11 +40,11 @@ export default defineConfig({
       dependencies: ["setup"],
     },
     {
-      // The land register, the method page, the accessibility check and the
-      // sign-in journey also run at 360 px (§12.3).
+      // The land register, the method page, the accessibility check, the
+      // sign-in journey and the summary by state also run at 360 px (§12.3).
       name: "mobile-360",
       use: { ...devices["Desktop Chrome"], viewport: { width: 360, height: 800 }, ...SIGNED_IN },
-      testMatch: ["register.spec.ts", "method.spec.ts", "accessibility.spec.ts", "auth.spec.ts"],
+      testMatch: ["register.spec.ts", "method.spec.ts", "accessibility.spec.ts", "auth.spec.ts", "states.spec.ts"],
       dependencies: ["setup"],
     },
     // The action tracker runs at 1280 px and 360 px (§12.3). Its tests save and

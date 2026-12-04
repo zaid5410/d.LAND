@@ -17,6 +17,7 @@ describe("proxy", () => {
     ["/land?state=Selangor", "/login?next=%2Fland%3Fstate%3DSelangor"],
     ["/assessment/DL-SEL-001", "/login?next=%2Fassessment%2FDL-SEL-001"],
     ["/method", "/login?next=%2Fmethod"],
+    ["/states?ministry=KPM", "/login?next=%2Fstates%3Fministry%3DKPM"],
     ["/no-such-page", "/login?next=%2Fno-such-page"],
     ["/", "/login"],
   ])("sends a signed-out request for %s to the sign-in page", (path, location) => {
