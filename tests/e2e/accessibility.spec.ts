@@ -48,10 +48,18 @@ async function expectKeyboardWalkThrough(page: Page) {
     .map((tag) => `${tag}:visible:not([disabled]):not([tabindex="-1"])`)
     .join(", ");
   const expected = await page.locator(selector).evaluateAll((elements) =>
-    elements.map((el, i) => {
-      (el as HTMLElement).dataset.walk = String(i);
-      return `${el.tagName.toLowerCase()} "${(el.textContent || el.getAttribute("aria-label") || "").trim().slice(0, 40)}"`;
-    }),
+    elements
+      // A radio group is one Tab stop: its checked radio. Arrow keys move
+      // between its radios (the segmented toggle on the map, ticket 28).
+      .filter((el) => {
+        const radio = el as HTMLInputElement;
+        if (radio.type !== "radio" || radio.checked || !radio.name) return true;
+        return !document.querySelector(`input[type="radio"][name="${CSS.escape(radio.name)}"]:checked`);
+      })
+      .map((el, i) => {
+        (el as HTMLElement).dataset.walk = String(i);
+        return `${el.tagName.toLowerCase()} "${(el.textContent || el.getAttribute("aria-label") || "").trim().slice(0, 40)}"`;
+      }),
   );
   const reached = new Set<string>();
   const order: number[] = [];
@@ -61,7 +69,11 @@ async function expectKeyboardWalkThrough(page: Page) {
     const focus = await page.evaluate(() => {
       const el = document.activeElement as HTMLElement | null;
       if (!el || el === document.body) return null;
-      const style = getComputedStyle(el);
+      // A visually hidden control (the radios of a segmented toggle, ticket 26)
+      // shows its focus ring on the label around it, so measure that ring.
+      const box = el.getBoundingClientRect();
+      const ringOn = (box.width <= 1 && box.height <= 1 && (el.closest("label") as HTMLElement | null)) || el;
+      const style = getComputedStyle(ringOn);
       // The ring is drawn outside the element (outline-offset), so it is
       // measured against the first opaque background behind the element.
       const rgb = (c: string) => (c.match(/[\d.]+/g) ?? []).map(Number);
@@ -70,7 +82,7 @@ async function expectKeyboardWalkThrough(page: Page) {
         return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
       };
       let behind = "rgb(255, 255, 255)";
-      for (let node = el.parentElement; node; node = node.parentElement) {
+      for (let node = ringOn.parentElement; node; node = node.parentElement) {
         const bg = getComputedStyle(node).backgroundColor;
         const alpha = rgb(bg)[3];
         if (bg !== "transparent" && (alpha === undefined || alpha === 1)) {

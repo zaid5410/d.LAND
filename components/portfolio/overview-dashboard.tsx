@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import { FilterBar } from "@/components/register/filter-bar";
-import { Card, EmptyNote } from "@/components/ui";
+import { EmptyNote } from "@/components/ui";
 import { applyFilters, hasActiveFilters, parseFilters } from "@/lib/filters";
 import { sortRisks, type OverviewParcel } from "@/lib/overview";
 import { formatHectares } from "@/lib/format";
@@ -13,7 +13,7 @@ import { summariseIdleByState } from "@/lib/states";
 import { MetricTiles } from "./metric-tiles";
 import { PathwayBreakdown } from "./pathway-breakdown";
 import { RiskFlags } from "./risk-flags";
-import { SchematicMap } from "./schematic-map";
+import { StateMap } from "@/components/map/state-map";
 
 interface Props {
   parcels: readonly OverviewParcel[];
@@ -23,8 +23,8 @@ interface Props {
 
 /**
  * The Overview's filtered content (ticket 14). Reads the filters from the URL,
- * so it must sit inside a `<Suspense>` boundary. The tiles, map, breakdown and
- * risk flags all come from the same filtered list.
+ * so it must sit inside a `<Suspense>` boundary. The tiles, state map (ticket 28),
+ * breakdown and risk flags all come from the same filtered list.
  */
 export function OverviewDashboard({ parcels, states, ministries }: Props) {
   const searchParams = useSearchParams();
@@ -68,19 +68,10 @@ export function OverviewDashboard({ parcels, states, ministries }: Props) {
         <span className="text-sm font-semibold text-teal sm:ml-auto">View by state</span>
       </Link>
 
-      <div className="flex flex-wrap gap-6">
-        <Card aria-labelledby="map-h" className="flex min-w-0 flex-[3_1_520px] flex-col gap-3 p-5">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 id="map-h" className="text-lg font-bold text-navy">
-              Schematic location preview
-            </h2>
-            <span className="text-xs text-muted">Not to scale</span>
-          </div>
-          <SchematicMap parcels={shown} />
-        </Card>
+      {/* Ticket 28: the interactive state map replaces the schematic map. */}
+      <StateMap parcels={shown} filters={filters} />
 
-        <PathwayBreakdown summary={summary} />
-      </div>
+      <PathwayBreakdown summary={summary} />
 
       <RiskFlags items={risks} places={places} />
     </>

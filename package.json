@@ -17,7 +17,8 @@
     "db:check": "tsx --conditions=react-server scripts/check-app-db.ts",
     "check:bundle": "tsx scripts/check-bundle.ts",
     "user:create-admin": "tsx scripts/create-admin.ts",
-    "user:activate": "tsx scripts/activate-user.ts"
+    "user:activate": "tsx scripts/activate-user.ts",
+    "geo:build": "tsx scripts/build-geo.ts"
   },
   "dependencies": {
     "next": "16.4.6",
@@ -36,6 +37,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "mapshaper": "0.8.18",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
     "typescript": "^5",

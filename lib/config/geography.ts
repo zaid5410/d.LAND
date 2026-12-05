@@ -6,7 +6,7 @@
 // spells them, and validation (§9.4) accepts no other `state` value.
 //
 // `code` is the three-letter code used in synthetic parcel IDs (`DL-SEL-001`).
-// `region` is the side of the schematic map the state is drawn on (§10.5).
+// `region` is the side of the state map the state is drawn on (§10.5).
 
 export type StateRegion = "peninsular" | "borneo";
 
