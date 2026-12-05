@@ -221,6 +221,43 @@ test.describe("at 1024 px", () => {
     await expect(page).toHaveURL(/\/states$/);
     await expectNoAxeViolations(page);
   });
+
+  test("a tooltip can be dismissed with Esc and hovered without disappearing (WCAG 1.4.13)", async ({ page }) => {
+    await page.goto("/land");
+    const nav = page.getByRole("navigation", { name: "Main" });
+    const overview = nav.getByRole("link", { name: "Overview" });
+    const tooltip = overview.locator("[data-tooltip]");
+
+    // Esc hides the tooltip of the focused item; focus moving on shows the next one.
+    await overview.focus();
+    await expect(tooltip).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(tooltip).toBeHidden();
+    await expect(overview).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(nav.getByRole("link", { name: "By state" }).locator("[data-tooltip]")).toBeVisible();
+
+    // Hovering the link shows its tooltip, and moving the pointer onto the tooltip keeps it.
+    await page.locator("h1").hover();
+    await overview.hover();
+    await expect(tooltip).toBeVisible();
+    const box = (await tooltip.locator("span").boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 5 });
+    await expect(tooltip).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(tooltip).toBeHidden();
+  });
+});
+
+test("a skip link, first on the page, moves past the navigation to the main content", async ({ page }) => {
+  await page.goto("/land");
+  await page.keyboard.press("Tab");
+  const skip = page.getByRole("link", { name: "Skip to main content" });
+  await expect(skip).toBeFocused();
+  await expect(skip).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#main$/);
+  await expect(page.locator("main#main")).toHaveCount(1);
 });
 
 test.describe("at 360 px", () => {

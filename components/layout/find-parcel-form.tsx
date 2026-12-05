@@ -23,7 +23,9 @@ export function FindParcelForm({ id, tone }: { id: string; tone: "dark" | "light
         Find a parcel
       </label>
       <div className="relative">
-        {/* The input is the box, so its own focus ring goes round the whole field. */}
+        {/* The input is the box, so its own focus ring goes round the whole field. On navy its
+            border is on-dark-muted: navy-600 is only 1.44:1 there, below the 3:1 a field
+            boundary needs (WCAG 1.4.11). */}
         <input
           id={id}
           name="q"
@@ -33,7 +35,7 @@ export function FindParcelForm({ id, tone }: { id: string; tone: "dark" | "light
           placeholder={FIND_PLACEHOLDER[tone]}
           className={`w-full rounded-control border py-2 pl-3 pr-11 ${
             dark
-              ? "min-h-10 border-navy-600 bg-navy-700 text-sm text-white placeholder:text-on-dark-muted"
+              ? "min-h-10 border-on-dark-muted bg-navy-700 text-sm text-white placeholder:text-on-dark-muted"
               : "min-h-11 border-field bg-white text-base text-ink placeholder:text-muted"
           }`}
         />

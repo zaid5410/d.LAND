@@ -2,7 +2,7 @@
 // and footer, and the pieces every page is built from.
 export { Breadcrumb, type Crumb } from "./breadcrumb";
 export { FindParcelForm } from "./find-parcel-form";
-export { Main } from "./main";
+export { Main, MAIN_ID } from "./main";
 export { PageHeader } from "./page-header";
 export { SiteFooter } from "./site-footer";
 export { SiteHeader, type HeaderUser } from "./site-header";

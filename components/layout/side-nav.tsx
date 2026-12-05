@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 import { isCurrentItem, SIDEBAR_NOTE, type NavGroup } from "@/lib/navigation";
 import { NavIcon } from "./nav-icon";
 
@@ -27,12 +28,16 @@ const ICON_ONLY = {
 export function SideNav({ groups, placement }: { groups: readonly NavGroup[]; placement: "sidebar" | "drawer" }) {
   const pathname = usePathname() ?? "/";
   const sidebar = placement === "sidebar";
+  // Esc hides the icon-only tooltips until focus or the pointer moves to another item (WCAG 1.4.13).
+  const [tipsHidden, setTipsHidden] = useState(false);
   const iconsOnly = (key: keyof typeof ICON_ONLY) => (sidebar ? ICON_ONLY[key] : "");
 
   return (
     <nav
       aria-label="Main"
       data-placement={placement}
+      onKeyDown={sidebar ? (event) => event.key === "Escape" && setTipsHidden(true) : undefined}
+      onFocus={sidebar ? () => setTipsHidden(false) : undefined}
       className={
         sidebar
           ? `hidden w-[248px] flex-none flex-col gap-5 border-r border-line bg-white px-3 py-5 min-[960px]:flex ${ICON_ONLY.nav}`
@@ -57,6 +62,7 @@ export function SideNav({ groups, placement }: { groups: readonly NavGroup[]; pl
                   <Link
                     href={item.href}
                     aria-current={current ? "page" : undefined}
+                    onPointerEnter={sidebar ? () => setTipsHidden(false) : undefined}
                     className={`group relative flex min-h-11 items-center gap-3 rounded-control px-3 text-[15px] no-underline [outline-offset:-3px] ${
                       current
                         ? "bg-teal-wash font-semibold text-teal-ink shadow-[inset_3px_0_0_var(--color-teal)] hover:text-teal-ink"
@@ -79,13 +85,17 @@ export function SideNav({ groups, placement }: { groups: readonly NavGroup[]; pl
                       </span>
                     )}
                     {sidebar && (
+                      // The padding, not a margin, keeps the tooltip touching the link, so
+                      // the pointer can move onto it without it disappearing (WCAG 1.4.13).
                       <span
                         aria-hidden="true"
                         data-tooltip
-                        className={`pointer-events-none absolute left-full top-1/2 z-20 ml-2 hidden -translate-y-1/2 whitespace-nowrap rounded-control bg-navy px-2.5 py-1.5 text-[13px] font-semibold text-white shadow-card ${ICON_ONLY.tooltip}`}
+                        className={`absolute left-full top-1/2 z-20 hidden -translate-y-1/2 pl-2 ${tipsHidden ? "" : ICON_ONLY.tooltip}`}
                       >
-                        {item.label}
-                        {item.badge !== null && ` · ${item.badge}`}
+                        <span className="block whitespace-nowrap rounded-control bg-navy px-2.5 py-1.5 text-[13px] font-semibold text-white shadow-card">
+                          {item.label}
+                          {item.badge !== null && ` · ${item.badge}`}
+                        </span>
                       </span>
                     )}
                   </Link>

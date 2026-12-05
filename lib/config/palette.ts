@@ -210,6 +210,9 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
   graphic("focus ring on white", T.teal, WHITE),
   graphic("focus ring on canvas", T.teal, CANVAS),
   graphic("focus ring on navy", T["teal-mist"], T.navy),
+  // The top bar's search field: its border against navy and against its own fill (ticket 27 follow-up)
+  graphic("search field border on navy", T["on-dark-muted"], T.navy),
+  graphic("search field border on its fill", T["on-dark-muted"], T["navy-700"]),
   graphic("selected chip border", T.teal, T["teal-wash"]),
 ];
 

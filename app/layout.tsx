@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { unstable_rethrow } from "next/navigation";
-import { SideNav, SiteFooter, SiteHeader, SyntheticBanner, type HeaderUser } from "@/components/layout";
+import { MAIN_ID, SideNav, SiteFooter, SiteHeader, SyntheticBanner, type HeaderUser } from "@/components/layout";
 import { describeError } from "@/lib/auth/messages";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getNavCounts } from "@/lib/db/nav-counts";
@@ -60,6 +60,13 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en-GB" className={`${inter.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
+        {/* The sidebar comes before every page's content, so keyboard users can skip past it. */}
+        <a
+          href={`#${MAIN_ID}`}
+          className="sr-only rounded-control bg-white px-4 py-2 font-semibold focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50"
+        >
+          Skip to main content
+        </a>
         <SyntheticBanner />
         <SiteHeader user={user} groups={groups} />
         <div id={APP_BODY_ID} className="flex flex-1">
