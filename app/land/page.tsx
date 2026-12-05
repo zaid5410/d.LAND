@@ -26,6 +26,7 @@ export default async function LandRegisterPage() {
       <Stepper states={["done", "current", "todo", "todo", "todo", "todo"]} />
       <Main>
         <PageHeader
+          breadcrumb={[{ label: "Portfolio" }, { label: "Land register" }]}
           title="Land register"
           intro="Search and filter synthetic parcels. Select a parcel to review its evidence, sources and verification status."
         />

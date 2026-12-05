@@ -28,6 +28,7 @@ export default async function ActionsPage() {
       <Stepper states={["done", "done", "done", "done", "current", "current"]} />
       <Main>
         <PageHeader
+          breadcrumb={[{ label: "Follow-up" }, { label: "Action tracker" }]}
           title="Action tracker"
           intro="Simulated next actions, responsibilities and review triggers for each parcel. No real approval is recorded here."
           action={<ResetButton />}

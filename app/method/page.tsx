@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Main } from "@/components/layout";
+import { Main, PageHeader } from "@/components/layout";
 import { Card, Pill, TableScroll } from "@/components/ui";
 import { requireUser } from "@/lib/auth/session";
 import { buildMethodView, type Term } from "@/lib/method";
@@ -42,13 +42,11 @@ export default async function MethodPage() {
   const view = buildMethodView();
   return (
     <Main>
-      <div className="flex max-w-[820px] flex-col gap-2">
-        <h1 className="text-display font-bold tracking-tight text-navy">Method and limitations</h1>
-        <p className="text-base leading-relaxed text-body">
-          d.LAND tests a governance and decision-making concept for idle and underutilised federal land. It is not a land
-          register, a valuation tool or an approval system. Every suggestion is advisory and needs human review.
-        </p>
-      </div>
+      <PageHeader
+        breadcrumb={[{ label: "Reference" }, { label: "Method and limits" }]}
+        title="Method and limitations"
+        intro="d.LAND tests a governance and decision-making concept for idle and underutilised federal land. It is not a land register, a valuation tool or an approval system. Every suggestion is advisory and needs human review."
+      />
 
       <Card aria-labelledby="tax-h" className="flex flex-col gap-4 p-5">
         <h2 id="tax-h" className="text-xl font-bold text-navy">Taxonomy</h2>

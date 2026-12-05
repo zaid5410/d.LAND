@@ -91,7 +91,7 @@ test("search and filters narrow the table, keep the selection, and survive a rel
   await expect(bodyRows(page)).toHaveCount(countMatching({ ministry: "KPM" }));
   await expect(panel(page).getByRole("heading", { level: 2 })).toHaveText("DL-KDH-003");
 
-  await page.getByLabel("Search by ID, district or ministry").fill("Kota");
+  await page.getByLabel("Search by ID, district, state or ministry").fill("Kota");
   await expect(page).toHaveURL(/\/land\?ministry=KPM&q=Kota&parcel=DL-KDH-003$/);
   expect(countMatching({ ministry: "KPM", q: "Kota" })).toBe(1);
   await expect(page.getByRole("status")).toHaveText(`Showing 1 of ${PARCEL_COUNT} parcels matching “Kota”`);
@@ -105,7 +105,7 @@ test("search and filters narrow the table, keep the selection, and survive a rel
 
   await page.reload();
   await expect(page.getByLabel("Ministry", { exact: true })).toHaveValue("KPM");
-  await expect(page.getByLabel("Search by ID, district or ministry")).toHaveValue("Kota");
+  await expect(page.getByLabel("Search by ID, district, state or ministry")).toHaveValue("Kota");
   await expect(bodyRows(page)).toHaveCount(1);
   await expect(table(page).locator("caption")).toContainText(`1 of ${PARCEL_COUNT} synthetic parcels`);
 });
@@ -124,7 +124,7 @@ test("the empty state appears, and clearing filters restores the list", async ({
   await empty.getByRole("link", { name: "Clear all filters" }).click();
   await expect(page).toHaveURL(/\/land$/);
   await expect(bodyRows(page)).toHaveCount(PARCEL_COUNT);
-  await expect(page.getByLabel("Search by ID, district or ministry")).toHaveValue("");
+  await expect(page.getByLabel("Search by ID, district, state or ministry")).toHaveValue("");
   await expect(page.getByRole("list", { name: "Active filters" })).toHaveCount(0);
 });
 
@@ -154,7 +154,7 @@ test("the table scrolls inside a labelled region on narrow screens", async ({ pa
   expect(pageOverflow).toBeLessThanOrEqual(0);
 
   // Keyboard: Tab from the search box reaches the filters.
-  await page.getByLabel("Search by ID, district or ministry").focus();
+  await page.getByLabel("Search by ID, district, state or ministry").focus();
   await page.keyboard.press("Tab");
   await expect(page.getByLabel("State", { exact: true })).toBeFocused();
 });

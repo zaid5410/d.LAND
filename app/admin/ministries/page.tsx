@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { AdminNav } from "@/components/admin/admin-nav";
 import { LandByMinistry, type MinistrySummaryParcel } from "@/components/admin/land-by-ministry";
 import { Main, PageHeader } from "@/components/layout";
 import { ButtonLink } from "@/components/ui";
@@ -35,8 +34,8 @@ export default async function AdminMinistriesPage() {
 
   return (
     <Main>
-      <AdminNav />
       <PageHeader
+        breadcrumb={[{ label: "Administration" }, { label: "Land by ministry" }]}
         title="Land by ministry"
         intro={
           <>

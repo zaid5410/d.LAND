@@ -13,7 +13,7 @@ export interface ParcelFilters {
   ministry: string | null;
   /** Observed utilisation, or null for all. */
   utilisation: Utilisation | null;
-  /** Free-text search over parcel ID, district and ministry. Empty for none. */
+  /** Free-text search over parcel ID, district, state and ministry. Empty for none. */
   q: string;
 }
 
@@ -101,19 +101,33 @@ export function hasActiveFilters(filters: ParcelFilters): boolean {
 /** The parcel fields the filters look at. */
 export type FilterableParcel = Pick<Parcel, "id" | "state" | "district" | "ministry" | "utilisation">;
 
+/** Search text as it is compared: trimmed and lower case. */
+export function normaliseSearch(text: string): string {
+  return text.trim().toLocaleLowerCase("en-GB");
+}
+
+/**
+ * Whether a parcel matches normalised search text (see `normaliseSearch`):
+ * part of its ID, district, state or ministry code, ignoring case. Empty text
+ * matches every parcel. The land register's search and the top bar's "Find a
+ * parcel" (ticket 27, `lib/find.ts`) both use it, so they always agree.
+ */
+export function matchesSearch(p: FilterableParcel, q: string): boolean {
+  return q === "" || [p.id, p.district, p.state, p.ministry].some((field) => field.toLocaleLowerCase("en-GB").includes(q));
+}
+
 /**
  * The parcels that match every set filter, in their original order. State,
  * ministry and utilisation must match exactly; the search matches part of the
- * parcel ID, district or ministry, ignoring case. The input is not changed.
+ * parcel ID, district, state or ministry, ignoring case. The input is not changed.
  */
 export function applyFilters<T extends FilterableParcel>(parcels: readonly T[], filters: ParcelFilters): T[] {
-  const q = filters.q.trim().toLocaleLowerCase("en-GB");
+  const q = normaliseSearch(filters.q);
   return parcels.filter(
     (p) =>
       (filters.state === null || p.state === filters.state) &&
       (filters.ministry === null || p.ministry === filters.ministry) &&
       (filters.utilisation === null || p.utilisation === filters.utilisation) &&
-      (q === "" ||
-        [p.id, p.district, p.ministry].some((field) => field.toLocaleLowerCase("en-GB").includes(q))),
+      matchesSearch(p, q),
   );
 }

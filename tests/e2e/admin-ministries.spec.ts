@@ -6,6 +6,7 @@ import { formatHectares, formatHectaresNumber, formatPercent } from "@/lib/forma
 import { SUMMARY_UTILISATIONS, summariseByMinistry, type MinistryFigures, type MinistrySummary } from "@/lib/ministries";
 import { countMatching, FILTER_STATES, PARCEL_COUNT, PARCELS } from "./fixture";
 import { STORAGE } from "./support/accounts";
+import { mainNav } from "./support/nav";
 
 // Land summary by ministry (ticket 24; ARCHITECTURE.md §10.2, D20). Runs at
 // 1280 px and 360 px, signed in as the test admin (playwright.config.ts).
@@ -77,14 +78,7 @@ test("an administrator sees every ministry's parcels and area, largest first, wi
   await page.goto("/admin/ministries");
   await expect(page.getByText(BANNER, { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Land by ministry");
-  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Admin" })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
-  await expect(page.getByRole("navigation", { name: "Admin" }).getByRole("link", { name: "Land by ministry" })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveText("Administration›Land by ministry");
 
   expect(ALL.rows.length).toBeGreaterThanOrEqual(10);
   expect(ALL.total.parcels).toBe(PARCEL_COUNT);
@@ -95,14 +89,16 @@ test("an administrator sees every ministry's parcels and area, largest first, wi
   expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
 });
 
-test("the Admin pages link to each other", async ({ page }) => {
+test("the Administration group links the admin pages to each other", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Admin" }).click();
+  await (await mainNav(page)).getByRole("link", { name: /^Accounts/ }).click();
   await expect(page).toHaveURL("/admin/users");
-  await page.getByRole("navigation", { name: "Admin" }).getByRole("link", { name: "Land by ministry" }).click();
+  await (await mainNav(page)).getByRole("link", { name: "Land by ministry" }).click();
   await expect(page).toHaveURL("/admin/ministries");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Land by ministry");
-  await page.getByRole("navigation", { name: "Admin" }).getByRole("link", { name: "Accounts" }).click();
+  const nav = await mainNav(page);
+  await expect(nav.getByRole("link", { name: "Land by ministry" })).toHaveAttribute("aria-current", "page");
+  await nav.getByRole("link", { name: /^Accounts/ }).click();
   await expect(page).toHaveURL("/admin/users");
 });
 
@@ -172,7 +168,7 @@ test.describe("signed in as a user who is not an administrator", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Page not found");
     await expect(page.getByText(BANNER, { exact: true })).toBeVisible();
     await expect(page.getByRole("table")).toHaveCount(0);
-    await expect(page.getByRole("navigation", { name: "Admin" })).toHaveCount(0);
+    await expect(page.locator('a[href^="/admin/"]')).toHaveCount(0);
   });
 });
 

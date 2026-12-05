@@ -9,6 +9,11 @@
 @theme {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
+  /* App shell breakpoints (ticket 27, D23): below 960 px a menu drawer, from
+     960 px an icon-only sidebar, from 1200 px the full sidebar. */
+  --breakpoint-sidebar: 60rem;
+  --breakpoint-sidebar-full: 75rem;
+
   /* Brand */
   --color-navy: #0b1f3f;
   --color-navy-700: #12284c;
@@ -31,6 +36,7 @@
   --color-canvas: #f5f7fa;
 
   /* Text on navy */
+  --color-navy-field: #16305a;
   --color-on-dark: #dce4f0;
   --color-on-dark-muted: #c3cfe2;
   --color-on-dark-error: #ffd7d2;
@@ -90,6 +96,8 @@
 
   /* Shadow: one soft card shadow */
   --shadow-card: 0 1px 2px rgb(16 24 40 / 0.06);
+  /* The menu drawer below 960 px (ticket 27) */
+  --shadow-drawer: 0 12px 24px rgb(16 24 40 / 0.18);
 }
 
 /* Figures (key figures, numeric table columns) use Inter's tabular figures with

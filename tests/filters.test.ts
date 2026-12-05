@@ -105,14 +105,15 @@ describe("applyFilters", () => {
     expect(ids({ ...EMPTY_FILTERS, utilisation: "idle" })).toEqual(["DL-SEL-001", "DL-KDH-003"]);
   });
 
-  it("searches ID, district and ministry, ignoring case", () => {
+  it("searches ID, district, state and ministry, ignoring case", () => {
     expect(ids({ ...EMPTY_FILTERS, q: "dl-wpk" })).toEqual(["DL-WPK-002"]);
     expect(ids({ ...EMPTY_FILTERS, q: "KOTA kin" })).toEqual(["DL-SBH-010"]);
     expect(ids({ ...EMPTY_FILTERS, q: "kpkt" })).toEqual(["DL-WPK-002"]);
   });
 
-  it("does not search the state", () => {
-    expect(ids({ ...EMPTY_FILTERS, q: "Selangor" })).toEqual([]);
+  it("searches the state too, as Find a parcel does (ticket 27)", () => {
+    expect(ids({ ...EMPTY_FILTERS, q: "selangor" })).toEqual(["DL-SEL-001"]);
+    expect(ids({ ...EMPTY_FILTERS, q: "  KEDAH " })).toEqual(["DL-KDH-003"]);
   });
 
   it("combines filters with AND", () => {

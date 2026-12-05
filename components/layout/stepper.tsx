@@ -4,7 +4,7 @@ const STEPS = ["Identify", "Validate", "Assess", "Recommend", "Authorise", "Moni
 export function Stepper({ states, holdLabel }: { states: StepState[]; holdLabel?: string }) {
   return (
     <div className="border-b border-line bg-white">
-      <ol aria-label="Decision process" className="mx-auto flex max-w-[1200px] flex-wrap gap-1 px-6 py-2.5 text-[13px]">
+      <ol aria-label="Decision process" className="mx-auto flex max-w-[1100px] flex-wrap gap-1 px-4 sm:px-6 py-2.5 text-[13px]">
         {STEPS.map((name, i) => {
           const s = states[i] ?? "todo";
           const cls =

@@ -85,6 +85,8 @@ export const THEME_COLOURS = {
   "line-soft": LINE_SOFT,
   canvas: CANVAS,
   // Text on navy
+  /** The "Find a parcel" search field in the top bar (ticket 27). */
+  "navy-field": "#16305A",
   "on-dark": "#DCE4F0",
   "on-dark-muted": "#C3CFE2",
   "on-dark-error": "#FFD7D2",
@@ -203,6 +205,14 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
   text("teal-mist on navy", T["teal-mist"], T.navy),
   text("white on navy 600", WHITE, T["navy-600"]),
   text("line-soft on navy 600", T["line-soft"], T["navy-600"]),
+  // The top bar's search field (ticket 27): typed text, placeholder and icon
+  text("white on navy field", WHITE, T["navy-field"]),
+  text("on-dark-muted on navy field", T["on-dark-muted"], T["navy-field"]),
+  // Side navigation (ticket 27): the current page, counts, the "Admins only" tag and hover
+  text("current nav item", T["teal-ink"], T["teal-wash"]),
+  text("nav count", T.body, T["line-soft"]),
+  text("ink on nav hover", T.ink, T["line-soft"]),
+  text("nav tooltip", WHITE, T.navy),
   // Graphics: markers with white numbers, bars, control borders and focus rings
   ...Object.entries(UTILISATION_COLOURS).map(([k, c]) => text(`white number on ${k} marker`, WHITE, c.fill)),
   ...Object.entries(PATHWAY_COLOURS).map(([k, c]) => graphic(`${k} bar on white`, c, WHITE)),
@@ -210,6 +220,11 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
   graphic("focus ring on white", T.teal, WHITE),
   graphic("focus ring on canvas", T.teal, CANVAS),
   graphic("focus ring on navy", T["teal-mist"], T.navy),
+  graphic("focus ring on navy field", T["teal-mist"], T["navy-field"]),
+  // The search field's border and the Menu and Sign out buttons' borders on navy (ticket 27)
+  graphic("control border on navy", T["on-dark-muted"], T.navy),
+  graphic("current nav item bar", T.teal, T["teal-wash"]),
+  graphic("focus ring on current nav item", T.teal, T["teal-wash"]),
   graphic("selected chip border", T.teal, T["teal-wash"]),
 ];
 

@@ -187,3 +187,42 @@ describe("cards, tiles, callouts and empty states", () => {
     expect(html(<EmptyNote data-testid="empty">None.</EmptyNote>)).toContain('data-testid="empty"');
   });
 });
+
+describe("page header and breadcrumb (ticket 27)", () => {
+  // Imported here so the layout components are covered alongside the UI kit.
+  it("marks only the last step as the current page, and links the steps above it", async () => {
+    const { Breadcrumb } = await import("@/components/layout/breadcrumb");
+    const out = html(
+      <Breadcrumb items={[{ label: "Land register", href: "/land" }, { label: "DL-SEL-001", href: "/land?parcel=DL-SEL-001" }, { label: "Decision matrix" }]} />,
+    );
+    expect(out).toContain('<nav aria-label="Breadcrumb"');
+    expect(out.match(/aria-current="page"/g)).toHaveLength(1);
+    expect(out).toContain('<span aria-current="page">Decision matrix</span>');
+    expect(out).toContain('href="/land"');
+    expect(out).toContain('href="/land?parcel=DL-SEL-001"');
+  });
+
+  it("does not link a group name", async () => {
+    const { Breadcrumb } = await import("@/components/layout/breadcrumb");
+    const out = html(<Breadcrumb items={[{ label: "Portfolio" }, { label: "Overview" }]} />);
+    expect(out).not.toContain("<a ");
+    expect(out).toContain("<span>Portfolio</span>");
+    expect(out).toContain('<span aria-current="page">Overview</span>');
+  });
+
+  it("renders one h1, the purpose and the action", async () => {
+    const { PageHeader } = await import("@/components/layout/page-header");
+    const out = html(
+      <PageHeader
+        breadcrumb={[{ label: "Portfolio" }, { label: "Land register" }]}
+        title="Land register"
+        intro="Search and filter synthetic parcels."
+        action={<ButtonLink href="/">Go</ButtonLink>}
+      />,
+    );
+    expect(out.match(/<h1/g)).toHaveLength(1);
+    expect(out.indexOf("Breadcrumb")).toBeLessThan(out.indexOf("<h1"));
+    expect(out).toContain("Search and filter synthetic parcels.");
+    expect(out).toContain('href="/"');
+  });
+});

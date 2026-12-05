@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page, type TestInfo } from "@playwright/test";
 import { deleteAccounts, STORAGE, uniqueAccount, upsertAccount, withOwner, type TestAccount } from "./support/accounts";
+import { mainNav, openMenuIfNarrow } from "./support/nav";
 
 // Account administration (ticket 22; ARCHITECTURE.md §10.6, §12.3). Runs at
 // 1280 px and 360 px, signed in as the test admin (playwright.config.ts).
@@ -50,14 +51,13 @@ async function act(page: Page, who: TestAccount, label: string, confirm?: string
   if (confirm) await accountRow(page, who).getByRole("button", { name: confirm }).click();
 }
 
-test("an administrator sees the Admin link and every account, pending accounts first", async ({ page }) => {
+test("an administrator sees the Accounts link and every account, pending accounts first", async ({ page }) => {
   const pending = await account("waiting", { status: "pending" });
   const active = await account("active");
   await page.goto("/");
-  const nav = page.getByRole("navigation", { name: "Main" });
-  await nav.getByRole("link", { name: "Admin" }).click();
+  await (await mainNav(page)).getByRole("link", { name: /^Accounts/ }).click();
   await expect(page).toHaveURL("/admin/users");
-  await expect(nav.getByRole("link", { name: "Admin" })).toHaveAttribute("aria-current", "page");
+  await expect((await mainNav(page)).getByRole("link", { name: /^Accounts/ })).toHaveAttribute("aria-current", "page");
 
   await expect(page.getByText(BANNER, { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Accounts");
@@ -137,13 +137,15 @@ test("an administrator can make a user an administrator and remove the role agai
 
   const them = await freshBrowser(browser, testInfo);
   await signIn(them, target.email, target.password);
-  await expect(them.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Admin" })).toBeVisible();
+  await expect(them).toHaveURL("/");
+  await expect((await mainNav(them)).getByRole("link", { name: /^Accounts/ })).toBeVisible();
 
   await act(page, target, "Remove admin", "Yes, remove admin");
   await expect(accountRow(page, target)).toContainText("User");
   await them.goto("/admin/users");
   await expect(them.getByRole("heading", { level: 1 })).toHaveText("Page not found");
-  await expect(them.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Admin" })).toHaveCount(0);
+  // The Administration group is not in the page at all, not just hidden.
+  await expect(them.locator('a[href^="/admin/"]')).toHaveCount(0);
   await them.context().close();
 });
 
@@ -176,7 +178,9 @@ test("a password reset shows a temporary password once, ends the old sessions, a
   await signIn(them, target.email, temporary);
   await expect(them).toHaveURL("/account/password");
   await expect(them.getByRole("heading", { level: 1 })).toHaveText("Choose a new password");
-  await expect(them.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveCount(0);
+  await expect(them.getByRole("navigation", { name: "Main" })).toHaveCount(0);
+  await expect(them.getByRole("button", { name: "Menu" })).toHaveCount(0);
+  await expect(them.getByRole("search")).toHaveCount(0);
   for (const path of ["/", "/actions", "/method"]) {
     await them.goto(path);
     await expect(them).toHaveURL("/account/password");
@@ -188,7 +192,7 @@ test("a password reset shows a temporary password once, ends the old sessions, a
   await them.getByLabel("Confirm new password").fill(newPassword);
   await them.getByRole("button", { name: "Change password" }).click();
   await expect(them).toHaveURL("/");
-  await expect(them.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Overview" })).toBeVisible();
+  await expect((await mainNav(them)).getByRole("link", { name: "Overview" })).toBeVisible();
   await them.goto("/actions");
   await expect(them).toHaveURL("/actions");
   await them.context().close();
@@ -198,6 +202,8 @@ test("anyone signed in can change their own password from the header", async ({ 
   const me = await account("change");
   const page = await freshBrowser(browser, testInfo);
   await signIn(page, me.email, me.password);
+  await expect(page).toHaveURL("/");
+  await openMenuIfNarrow(page);
   await page.getByRole("link", { name: /Change password/ }).click();
   await expect(page).toHaveURL("/account/password");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Change password");
@@ -228,10 +234,11 @@ test("anyone signed in can change their own password from the header", async ({ 
 test.describe("signed in as a user who is not an administrator", () => {
   test.use({ storageState: STORAGE.user });
 
-  test("gets the not-found page at /admin/users, and sees no Admin link", async ({ page }) => {
+  test("gets the not-found page at /admin/users, and sees no Administration group", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Overview" })).toBeVisible();
-    await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Admin" })).toHaveCount(0);
+    await expect((await mainNav(page)).getByRole("link", { name: "Overview" })).toBeVisible();
+    await expect(page.locator('a[href^="/admin/"]')).toHaveCount(0);
+    await expect(page.getByText("Administration")).toHaveCount(0);
     await page.goto("/admin/users");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Page not found");
     await expect(page.getByText(BANNER, { exact: true })).toBeVisible();

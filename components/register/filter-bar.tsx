@@ -93,7 +93,7 @@ export function FilterBar({
       {withSearch && (
         <SearchField
           id={`${idPrefix}-q`}
-          label="Search by ID, district or ministry"
+          label="Search by ID, district, state or ministry"
           className="flex-[2_1_260px]"
           active={filters.q !== ""}
           value={q}

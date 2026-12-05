@@ -139,7 +139,8 @@ The repository root is the Next.js application (the brief's `dland/` folder), so
 /
 ├─ proxy.ts                     # Optimistic sign-in check: no session cookie → /login (§10.6)
 ├─ app/
-│  ├─ layout.tsx                 # Shell: header, nav, synthetic-data banner, footer
+│  ├─ layout.tsx                 # Shell (ticket 27): synthetic-data banner, top bar, sidebar, footer
+│  ├─ find/page.tsx              # /find             "Find a parcel": redirects to a parcel or the filtered register (ticket 27)
 │  ├─ page.tsx                   # /                 Overview
 │  ├─ land/page.tsx              # /land             Land register
 │  ├─ assessment/[id]/page.tsx   # /assessment/:id   Decision matrix (Gates 1–3)
@@ -150,14 +151,14 @@ The repository root is the Next.js application (the brief's `dland/` folder), so
 │  ├─ error.tsx                  # Data failed its checks, or the database is unreachable
 │  └─ not-found.tsx              # Unknown parcel IDs
 ├─ components/
-│  ├─ layout/                    # SyntheticBanner, SiteNav, PageHeader
+│  ├─ layout/                    # SyntheticBanner, TopBar* (menu drawer), SideNav*, ParcelSearch*, PageHeader, Breadcrumb, Stepper, SiteFooter*
 │  ├─ portfolio/                 # MetricTiles, PathwayBreakdown, RiskFlags, SchematicMap*
 │  ├─ register/                  # FilterBar*, ParcelTable, ParcelDetail, EvidenceList
 │  ├─ assessment/                # OptionPicker*, Gate1Table, Gate2Scorecard, Gate3Panel, DecisionSummary
 │  ├─ scenarios/                 # ScenarioTable, BaselineDelta, NonMonetisedImpacts
 │  ├─ actions/                   # ActionTable*, ActionEditor*, ResetButton*
 │  ├─ states/                    # IdleByState* (tiles, bar chart, table; ticket 25)
-│  ├─ admin/                     # AdminNav*, AccountTable* (ticket 22), LandByMinistry* (tiles, table; ticket 24)
+│  ├─ admin/                     # AccountTable* (ticket 22), LandByMinistry* (tiles, table; ticket 24)
 │  └─ ui/                        # Design system (ticket 26, D22): Button/ButtonLink, Pill, FilterChip, SearchField, Select, MetricTile, Callout, Card, SortableHeader, EmptyState, SegmentedToggle, TableScroll
 ├─ data/
 │  └─ parcels.json               # Synthetic parcels (seed source for the database): 12 in the MVP, about 40 from ticket 23 (D19)
@@ -175,6 +176,7 @@ The repository root is the Next.js application (the brief's `dland/` folder), so
 │  ├─ db/                        # server-only persistence layer
 │  │  ├─ client.ts               # pg connection pool from DATABASE_URL
 │  │  ├─ parcels.ts              # getParcels(), getParcel(id): rows → validated Parcel objects
+│  │  ├─ nav.ts                  # getNavCounts(): parcels, and pending accounts for admins (ticket 27)
 │  │  └─ actions.ts              # getActionRows(), updateActionRow(), resetActionRows()
 │  ├─ config/scoring.ts          # SCORING_CONFIG (versioned weights, bands)
 │  ├─ config/geography.ts        # The 16 states and federal territories, in a fixed order (ticket 23)
@@ -185,7 +187,10 @@ The repository root is the Next.js application (the brief's `dland/` folder), so
 │  ├─ overview.ts                # Overview data: per-parcel rows, risk-flag text, tile text
 │  ├─ states.ts                  # summariseIdleByState(parcels): idle and underutilised land by state (ticket 25)
 │  ├─ ministries.ts              # summariseByMinistry(parcels): parcels and hectares by ministry and utilisation (ticket 24)
-│  ├─ filters.ts                 # Filter types, parse/serialise URL params, applyFilters
+│  ├─ filters.ts                 # Filter types, parse/serialise URL params, applyFilters, matchesSearch
+│  ├─ navigation.ts              # buildNavGroups(): the sidebar's four groups, Administration for admins only (ticket 27)
+│  ├─ nav-current.ts             # isCurrentItem(): which item is the current page (client-safe; ticket 27)
+│  ├─ find.ts                    # findDestination(): where "Find a parcel" goes (ticket 27)
 │  ├─ actions.ts                 # Pure: default action rows from Gate 3, merge with saved edits
 │  ├─ format.ts                  # RM, hectares, dates (en-GB), percentages
 │  ├─ geo/                       # Simplified Natural Earth state outlines + SOURCE.md (ticket 28, D21)
@@ -528,7 +533,7 @@ Action tracker edits are validated by a second pure function, `validateActionEdi
 - `assessment/[id]` and `scenarios/[id]` call `getParcel(id)`. If it returns `null`, the page calls `notFound()` and shows `not-found.tsx`.
 - Engine calls run in server components on each request. Results are passed to client components as plain serialisable props.
 - Builds no longer need the database: `npm run build` succeeds without `DATABASE_URL`, because no page reads data at build time.
-- Filters on `/` and `/land` are held in **URL search parameters** (`?state=Selangor&ministry=…&utilisation=idle&q=…`), read on the client with `useSearchParams` inside a `<Suspense>` boundary. Filtered views can be linked to and survive a reload. The full (small) dataset is passed to the client and filtered there with `lib/filters.ts`, the same pure function used in tests.
+- Filters on `/` and `/land` are held in **URL search parameters** (`?state=Selangor&ministry=…&utilisation=idle&q=…`), read on the client with `useSearchParams` inside a `<Suspense>` boundary. The search (`q`) matches part of the parcel ID, district, state or ministry code, ignoring case (`matchesSearch`; state added in ticket 27). Filtered views can be linked to and survive a reload. The full (small) dataset is passed to the client and filtered there with `lib/filters.ts`, the same pure function used in tests.
 
 ### 10.2 Screens
 
@@ -545,8 +550,16 @@ Action tracker edits are validated by a second pure function, `validateActionEdi
 | `/admin/users` | `requireAdmin()`, `listAccounts()`; list and manage accounts (ticket 22) | Row actions | `buildAccountRows`; Server Actions for activate, disable, re-enable, make/remove admin, password reset |
 | `/admin/ministries` | `requireAdmin()`, `getParcels()` (ticket 24) | `FilterBar` (state) | `summariseByMinistry` |
 | `/states` | `requireUser()`, `getParcels()` (ticket 25) | `FilterBar` (ministry) | `summariseIdleByState` |
+| `/find` | `requireUser()`, `getParcels()`, then `redirect()`; shows nothing (ticket 27) | None | `findDestination` |
 
 Every route in this table except the three public ones calls `requireUser()` or `requireAdmin()` before it reads any data (§10.6). `/method` reads no data and is protected by the proxy.
+
+**App shell and navigation (ticket 27, D23).** `app/layout.tsx` renders, on every page, the synthetic-data banner, the top bar and, for a signed-in user, the side navigation beside the page; a skip link to `<main id="main">` comes first.
+- **Groups.** `buildNavGroups` (`lib/navigation.ts`, pure) builds four groups on the server: **Portfolio** (Overview, By state, Land register), **Follow-up** (Action tracker), **Reference** (Method and limits) and **Administration** (Accounts, Land by ministry; marked "Admins only"). The Administration group is built only when the user is an admin and is passed to the client components as props, so a non-admin never receives it in the HTML, the RSC payload or any shell script; no client component imports `lib/navigation.ts` except for its types (`tests/navigation.test.ts`). The current page is marked `aria-current="page"` by `isCurrentItem` (`lib/nav-current.ts`); a parcel's assessment and scenarios belong to the land register. Beside "Land register" is the parcel count, and beside "Accounts", for admins, the number of accounts waiting for activation (`getNavCounts`, one query per page). The old "Admin" tab and the admin pages' own tab row are gone.
+- **Breakpoints.** From 1200 px (`sidebar-full:`), a 248 px sidebar with labels. From 960 to 1199 px (`sidebar:`), a 72 px icon-only sidebar: each label stays in its link (so it is the accessible name) and shows as a tooltip on hover and keyboard focus; Esc hides it (WCAG 1.4.13). Below 960 px, the top bar has a **Menu** button (`aria-expanded`, `aria-controls`) that opens a drawer under it: "Find a parcel" first (focused on opening), the same groups, then the user's name and "Sign out". While it is open the page behind is `inert`, Tab cycles between the button and the drawer, Esc closes it and focus returns to the button; choosing a link, searching or widening past 960 px closes it.
+- **Top bar.** From 960 px: the product name, "Find a parcel", the user's name (a link to change the password) and "Sign out". Signed out: the product name only. A user who must change a reset password: no navigation and no search, only their name and "Sign out".
+- **Find a parcel.** A GET form (`next/form`) to `/find?q=…`. `findDestination` matches what the register's search matches (`matchesSearch`: ID, district, state or ministry code). A full parcel ID, or text that matches exactly one parcel, goes to `/assessment/<id>`; several matches, or none, go to `/land?q=<text>`, which lists them or shows the empty state; blank text goes to `/land`. Nothing is remembered (D3).
+- **Page header.** Every page uses `PageHeader`: a breadcrumb (its group, or the pages above it, then the page, marked `aria-current="page"`), one `<h1>`, a one-line purpose, an optional smaller line (`meta`, such as the scoring version) and at most one primary action.
 
 ### 10.3 Portfolio aggregation (`lib/portfolio.ts`)
 `summarisePortfolio(parcels, filters)` returns:
@@ -581,7 +594,7 @@ A dependency-free SVG component (`SchematicMap`) draws a simplified outline of P
 ### 10.6 Accounts and sign-in (tickets 21–22, D18)
 - **Two layers.** `proxy.ts` makes an *optimistic* check on every request: no `dland_session` cookie means a redirect to `/login?next=…`, except for `/login`, `/signup`, `/pending` and static files. It never queries the database. The *real* check is in `lib/auth/session.ts`: `requireUser()` and `requireAdmin()` look up the session in the database and are called first in every data page and every Server Action. The proxy alone is never relied on.
 - **Accounts.** Sign-up creates a `pending` account with the `user` role. Only an administrator can activate it (§10.2, `/admin/users`). The UI says "activate" and "active", never "approved" (§11). A `disabled` account can't sign in, and disabling one deletes its sessions.
-- **Roles.** `user` sees every screen except `/admin/*`. `admin` also manages accounts and sees the ministry summary. A non-admin gets the not-found page for admin routes, so they are not advertised, and the "Admin" link appears only for admins. There is always at least one active admin.
+- **Roles.** `user` sees every screen except `/admin/*`. `admin` also manages accounts and sees the ministry summary. A non-admin gets the not-found page for admin routes, so they are not advertised, and the sidebar's Administration group (ticket 27) is built only for admins, so it is never sent to anyone else. There is always at least one active admin.
 - **Account administration** (`/admin/users`, ticket 22). Each change is its own Server Action that calls `requireAdmin()` first. The rules are one pure function, `accountRefusal` in `lib/user-admin.ts`, which decides both which buttons the page shows and, again, whether `changeAccount()` (`lib/db/user-admin.ts`) applies the change: activate a pending account; disable a pending or active one (its sessions are deleted at once); re-enable a disabled one; make an active user an admin or remove an admin's role; reset an active account's password. An admin can't disable themselves, remove their own role or reset their own password there. `changeAccount()` locks every active admin's row and then the target's, in that order, in one transaction, so two admins can't demote or disable each other at the same moment and leave none.
 - **Passwords** are hashed with `scrypt` from `node:crypto` (random salt per user), 12–128 characters. There is no reset by email: an admin issues a one-time temporary password (`generateTemporaryPassword`: four groups of five easy-to-read characters, about 93 bits), shown to the admin once and stored only as a hash. The reset ends the user's sessions and sets `must_change_password`. While it is set, `requireUser()` (and so `requireAdmin()`) redirects every page and Server Action to `/account/password`, the one page that uses `requireSignedIn()` instead, and the header hides the navigation.
 - **Changing a password** (`/account/password`, any signed-in user): the current password, a new one that follows the sign-up rules and differs from it, and a confirmation (`validatePasswordChange`). The new hash is stored only if the stored hash has not changed meanwhile (for example, a reset), `must_change_password` is cleared, and every other session of the user is ended; the current one stays signed in.
@@ -595,6 +608,7 @@ A dependency-free SVG component (`SchematicMap`) draws a simplified outline of P
 ## 11. UI, accessibility and content
 
 - **Design system** (ticket 26, D22): the colour tokens are in the `@theme` block of `app/globals.css` and, as data for charts and the map, in `lib/config/palette.ts`; `tests/palette.test.ts` checks the two match, that every pair in `CONTRAST_PAIRS` meets WCAG 2.2 AA (4.5:1 text, 3:1 graphics and control borders), and that no hex colour is written anywhere else in `app/`, `components/` or `lib/`. The theme also holds the canvas type scale (`text-display` 32/40, `text-h2` 22/30, `text-h3` 17/24, `text-figure` 30/36), radii (`rounded-control` 8 px, `rounded-card` 12 px, `rounded-panel` 16 px) and `shadow-card`. Inter is self-hosted through `next/font`, so no font request leaves the app's domain. Figures use tabular figures (`tabular-nums`) on the elements that show them, not on the whole page, because Inter's tabular forms also widen hyphens in parcel IDs. Every screen uses the shared components in `components/ui/`. Key values: navy 900 `#0B1F3F`, teal 700 `#0F766E`, canvas `#F5F7FA`, utilisation colours idle `#B45309`, underutilised `#6D4AA8`, utilised `#0F766E`, unknown `#5F6B7A`, and self-hosted Inter. The full set is on the Phase 3 design canvas and in `lib/config/palette.ts`. Two values differ from the canvas, as approved by the product owner on 4 Dec 2026: input, select and search borders use `#64748B` (4.76:1 on white), not the canvas's `#94A3B8` (2.56:1, below the 3:1 WCAG needs for control borders); `#E2E8F0` stays for card borders and rules, which are decorative. The map's selected-state outline, a 2 px amber `#F59E0B` line over a 4 px navy `#0B1F3F` halo, meets 3:1 when **at least one** of its two lines reaches 3:1 against each map shade (amber against the darkest shade, navy against the lightest). Map shades are not tested against white, because each value is always also given as text in the tooltip, panel and table. Status colours (pass, fail, unknown, not applicable; high, moderate, low) are always paired with a text label or icon.
+- **App shell** (ticket 27, D23): breakpoints `--breakpoint-sidebar` (960 px) and `--breakpoint-sidebar-full` (1200 px) are in the theme; content is at most 1100 px wide. The top bar's search field uses `navy-field` `#16305A`; its border, and the Menu and Sign out buttons' borders, use `on-dark-muted` `#C3CFE2` rather than the canvas's `#3A527A`, which is only 2.08:1 against navy, below the 3:1 a control boundary needs (the same kind of change as the input border in D22). The new pairs (search text, placeholder and focus ring on `navy-field`, the current nav item, counts, hover and tooltip) are in `CONTRAST_PAIRS`. Targets are at least 44 px, apart from the 40 px search field in the top bar, as on the canvas.
 - **Synthetic banner**: rendered in `app/layout.tsx`, so it appears on every page and cannot be dismissed: "**Synthetic demonstration data — not for official decisions.**"
 - **Accessibility**: semantic landmarks, one `<h1>` per page, labelled form controls, keyboard-operable filters and editors, visible focus, WCAG 2.2 AA contrast, `<table>` with `<caption>` and `scope` headers. On small screens, tables scroll horizontally inside a labelled region or collapse into cards.
 - **Locale**: UK English. `format.ts` uses `Intl` with `en-GB` / `en-MY` for dates (`2 Dec 2026`), `RM 1,234,567`, and `12.5 ha`. Missing values show "Not recorded", never `0` or a dash alone.
@@ -660,6 +674,7 @@ One journey test per screen, run against a production build (`npm run build && n
 | Method | Weights and bands match `SCORING_CONFIG` |
 | Accounts (`admin-users.spec.ts`, ticket 22) | Activating a pending account lets it sign in; disabling signs the owner out at their next request; a password reset shows a temporary password once, ends the old session and forces a new password; a non-admin gets the not-found page. At 1280 px and 360 px |
 | Land by ministry (`admin-ministries.spec.ts`, ticket 24) | Every ministry's row and the total row match `summariseByMinistry`, largest area first; the state filter narrows every figure and survives a reload; each ministry links to the register filtered to it (keeping the state); the empty state appears for a state with no parcels; a non-admin gets the not-found page. At 1280 px and 360 px |
+| Navigation (`navigation.spec.ts`, ticket 27) | At 1280 px the sidebar shows three groups (four for an admin, marked "Admins only") and marks the current page; at 1024 px it is icon-only with tooltips that show on hover and focus and hide on Esc; at 360 px the Menu drawer opens with the search focused, keeps focus inside, closes on Esc with focus back on the button, and closes after choosing a page; "Find a parcel" goes to the parcel for one match and to the filtered register for several (and its empty state for none); every page has the same header; a non-admin's HTML never contains the Administration group. At 1280 px and 360 px |
 
 Every test also checks that the synthetic-data banner is visible. Tests run in Chromium at 1280 px, and the register and action tracker tests also at 360 px.
 
