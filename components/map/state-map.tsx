@@ -189,7 +189,13 @@ export function StateMap({ parcels, filters }: { parcels: readonly StateMapParce
     const d = drag.current;
     if (!d || d.pointerId !== e.pointerId) return;
     if (d.moved) {
+      // Swallow the click a mouse fires straight after this pointerup, but no
+      // later one: after a touch drag no click comes, so clear the flag on the
+      // next task or it would swallow the next real tap.
       suppressClick.current = true;
+      setTimeout(() => {
+        suppressClick.current = false;
+      }, 0);
       if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
     }
     drag.current = null;
@@ -380,7 +386,6 @@ export function StateMap({ parcels, filters }: { parcels: readonly StateMapParce
                     </span>
                   </div>
                 )}
-
 
                 <div className="absolute right-2.5 top-2.5 hidden flex-col gap-1.5 sm:flex">
                   {(["plus", "minus"] as const).map((name) => (

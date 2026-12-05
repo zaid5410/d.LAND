@@ -13,7 +13,7 @@ A working prototype of the d.LAND MVP described in [`BRIEF.md`](./BRIEF.md) and 
 
 | Route | Screen |
 | --- | --- |
-| `/` | Portfolio overview: figures, schematic map, pathway breakdown and risk flags for the filtered parcels |
+| `/` | Portfolio overview: figures, state map, pathway breakdown and risk flags for the filtered parcels |
 | `/land` | Land register: search, filters, a selected parcel's facts and evidence, and an empty state when nothing matches |
 | `/assessment/[id]` | Decision matrix: Gates 1–3 for each option, an option picker and the decision summary. For example `/assessment/DL-SEL-001` (an option suggested for review) and `/assessment/DL-WPK-002` (options blocked at Gate 1) |
 | `/scenarios/[id]` | Scenario comparison: every option against the retain baseline, with indicative / modelled costs, funding, risks and non-monetised impacts |

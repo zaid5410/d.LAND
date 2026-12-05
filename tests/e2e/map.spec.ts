@@ -220,7 +220,7 @@ test("starts on the right view, and the zoom, pan, region and drag controls move
 test.describe("on a touch screen", () => {
   test.use({ hasTouch: true });
 
-  test("a tap selects a state and a drag pans the map", async ({ page }) => {
+  test("a tap selects a state, a drag pans the map, and the next tap still selects", async ({ page }) => {
     const perak = await spotOn(stateButton(page, "Perak"));
     await page.touchscreen.tap(perak.x, perak.y);
     await expectPanelFor(page, "Perak");
@@ -233,10 +233,19 @@ test.describe("on a touch screen", () => {
       cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
     await touch("touchStart", box.x + box.width * 0.7);
     for (let i = 1; i <= 5; i++) await touch("touchMove", box.x + box.width * (0.7 - i * 0.06));
+    // Hold still before lifting, as a person does at the end of a drag; a
+    // release at full speed makes the browser spend the next tap stopping a fling.
+    await page.waitForTimeout(200);
+    await touch("touchMove", box.x + box.width * 0.4);
     await touch("touchEnd", 0);
     expect((await viewBox(page))[0]).toBeGreaterThan(before[0]!);
     // Still Perak: the drag did not select or clear anything.
     await expect(panel(page).getByRole("heading", { level: 3 })).toHaveText("Perak");
+
+    // The next tap after a drag still selects.
+    const pahang = await spotOn(stateButton(page, "Pahang"));
+    await page.touchscreen.tap(pahang.x, pahang.y);
+    await expectPanelFor(page, "Pahang");
   });
 });
 
