@@ -4,6 +4,7 @@ import { applyFilters, EMPTY_FILTERS } from "@/lib/filters";
 import { formatHectares, formatHectaresNumber } from "@/lib/format";
 import { summariseIdleByState, unknownNote, type IdleByStateSummary } from "@/lib/states";
 import { countMatching, PARCEL_COUNT, PARCELS } from "./fixture";
+import { isNarrow, mainNav } from "./support/nav";
 
 // Idle and underutilised land by state (ticket 25; ARCHITECTURE.md §10.2,
 // D20). Runs at 1280 px and 360 px, signed in as the test user (not an admin).
@@ -77,7 +78,8 @@ async function expectSummary(page: Page, want: IdleByStateSummary) {
 test("shows every state's idle and underutilised land, with Malaysia totals", async ({ page }) => {
   await page.goto("/states");
   await expect(page.getByRole("heading", { level: 1, name: "Idle and underutilised land by state" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "By state", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect((await mainNav(page)).getByRole("link", { name: "By state", exact: true })).toHaveAttribute("aria-current", "page");
+  if (isNarrow(page)) await page.keyboard.press("Escape");
   await expect(page.getByRole("status")).toHaveText(`Summarising ${PARCEL_COUNT} of ${PARCEL_COUNT} parcels`);
 
   // The data has unknown parcels, and states with none idle or underutilised.
@@ -170,7 +172,7 @@ test("the Overview has a tile that opens the summary by state", async ({ page })
 
 test("the main navigation links to the summary by state", async ({ page }) => {
   await page.goto("/land");
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "By state" }).click();
+  await (await mainNav(page)).getByRole("link", { name: "By state" }).click();
   await expect(page).toHaveURL(/\/states$/);
 });
 

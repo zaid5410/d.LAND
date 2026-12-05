@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { Breadcrumb, Main, Stepper } from "@/components/layout";
+import { Main, PageHeader, Stepper } from "@/components/layout";
 import { ScenarioTable } from "@/components/scenarios/scenario-table";
 import { ButtonLink, Callout, Card, EmptyNote, MetricTile } from "@/components/ui";
 import { requireUser } from "@/lib/auth/session";
@@ -35,27 +35,26 @@ export default async function ScenariosPage({ params }: PageProps<"/scenarios/[i
         holdLabel="further review"
       />
       <Main>
-        <Breadcrumb
-          items={[
+        <PageHeader
+          breadcrumb={[
+            { label: "Portfolio" },
             { label: "Land register", href: "/land" },
             { label: view.parcelId, href: `/assessment/${view.parcelId}` },
             { label: "Scenario comparison" },
           ]}
-        />
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="flex flex-col gap-1.5">
-            <h1 className="text-display font-bold tracking-tight text-navy">Scenario comparison · {view.parcelId}</h1>
-            <p className="text-[15px] text-muted">
-              Each option against retain (status quo). Costs are {COST_BASIS}, not realised figures.
-            </p>
-            <p className="text-[13px] text-muted">
+          title={`Scenario comparison · ${view.parcelId}`}
+          intro={<>Each option against retain (status quo). Costs are {COST_BASIS}, not realised figures.</>}
+          meta={
+            <>
               {view.facts} · Scoring config <span data-testid="scoring-version">{view.scoringVersion}</span>
-            </p>
-          </div>
-          <ButtonLink href={`/assessment/${view.parcelId}`} variant="secondary">
-            Back to decision matrix
-          </ButtonLink>
-        </div>
+            </>
+          }
+          action={
+            <ButtonLink href={`/assessment/${view.parcelId}`} variant="secondary">
+              Back to decision matrix
+            </ButtonLink>
+          }
+        />
 
         {view.baselineId === null && (
           <Callout tone="neutral" className="text-[15px]">

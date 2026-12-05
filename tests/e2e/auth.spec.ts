@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { deleteAccounts, uniqueAccount, upsertAccount, withOwner, type TestAccount } from "./support/accounts";
+import { clickSignOut } from "./support/nav";
 
 // Sign-up, sign-in, sign-out and route protection (ticket 21; ARCHITECTURE.md
 // §10.6, §12.3). Runs at 1280 px and 360 px. Every test starts signed out and
@@ -193,7 +194,7 @@ test("sign-out ends the session in the database, not only in the browser", async
   const [session] = (await context.cookies()).filter((c) => c.name === "dland_session");
   expect(session).toMatchObject({ httpOnly: true, sameSite: "Lax", path: "/" });
 
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await clickSignOut(page);
   await expect(page).toHaveURL("/login");
   await expectPublicPage(page, "Sign in");
   expect(await sessionCount(user.email)).toBe(0);

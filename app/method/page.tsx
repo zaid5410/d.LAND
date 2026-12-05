@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Main } from "@/components/layout";
+import { Main, PageHeader } from "@/components/layout";
 import { Card, Pill, TableScroll } from "@/components/ui";
 import { requireUser } from "@/lib/auth/session";
 import { buildMethodView, type Term } from "@/lib/method";
@@ -42,8 +42,12 @@ export default async function MethodPage() {
   const view = buildMethodView();
   return (
     <Main>
+      <PageHeader
+        breadcrumb={[{ label: "Reference" }, { label: "Method and limits" }]}
+        title="Method and limitations"
+        intro="How d.LAND assesses each option, where its data comes from, and what it cannot do."
+      />
       <div className="flex max-w-[820px] flex-col gap-2">
-        <h1 className="text-display font-bold tracking-tight text-navy">Method and limitations</h1>
         <p className="text-base leading-relaxed text-body">
           d.LAND tests a governance and decision-making concept for idle and underutilised federal land. It is not a land
           register, a valuation tool or an approval system. Every suggestion is advisory and needs human review.

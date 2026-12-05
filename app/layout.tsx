@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { unstable_rethrow } from "next/navigation";
-import { SiteFooter, SiteHeader, SyntheticBanner, type HeaderUser } from "@/components/layout";
+import { SideNav, SiteFooter, SiteHeader, SyntheticBanner, type HeaderUser } from "@/components/layout";
 import { describeError } from "@/lib/auth/messages";
 import { getCurrentUser } from "@/lib/auth/session";
+import { getNavCounts } from "@/lib/db/nav-counts";
+import { APP_BODY_ID, buildNavGroups, type NavCounts, type NavGroup } from "@/lib/navigation";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
@@ -15,32 +17,58 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+interface ShellState {
+  user: HeaderUser | null;
+  /** The sidebar's groups, or null when there is no navigation: signed out, or a reset password to change first. */
+  groups: NavGroup[] | null;
+}
+
 /**
- * The signed-in user's name and role for the header, or null. If the database cannot
- * be reached the header is shown signed out; the page itself then calls
- * requireUser() and shows the error page (§9.5).
+ * The signed-in user and their navigation (ticket 27). Administration is only
+ * built for administrators, so no one else is ever sent it. If the database
+ * cannot be reached the top bar is shown signed out; the page itself then
+ * calls requireUser() and shows the error page (§9.5). If only the sidebar's
+ * counts fail, the sidebar is shown without them.
  */
-async function headerUser(): Promise<HeaderUser | null> {
+async function shellState(): Promise<ShellState> {
+  let user;
   try {
-    const user = await getCurrentUser();
-    return user ? { name: user.name, isAdmin: user.role === "admin", mustChangePassword: user.mustChangePassword } : null;
+    user = await getCurrentUser();
   } catch (error) {
     // Next.js signals "this page needs the request" by throwing; let it through.
     unstable_rethrow(error);
     console.error(`The header could not load the signed-in user: ${describeError(error)}`);
-    return null;
+    return { user: null, groups: null };
   }
+  if (!user) return { user: null, groups: null };
+  const header: HeaderUser = { name: user.name, mustChangePassword: user.mustChangePassword };
+  if (user.mustChangePassword) return { user: header, groups: null };
+
+  const isAdmin = user.role === "admin";
+  let counts: NavCounts | undefined;
+  try {
+    counts = await getNavCounts(isAdmin);
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error(`The sidebar could not load its counts: ${describeError(error)}`);
+  }
+  return { user: header, groups: buildNavGroups(isAdmin, counts) };
 }
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const user = await headerUser();
+  const { user, groups } = await shellState();
   return (
     <html lang="en-GB" className={`${inter.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
         <SyntheticBanner />
-        <SiteHeader user={user} />
-        <div className="flex flex-1 flex-col">{children}</div>
-        <SiteFooter />
+        <SiteHeader user={user} groups={groups} />
+        <div id={APP_BODY_ID} className="flex flex-1">
+          {groups && <SideNav groups={groups} placement="sidebar" />}
+          <div className="flex min-w-0 flex-1 flex-col">
+            <div className="flex flex-1 flex-col">{children}</div>
+            <SiteFooter />
+          </div>
+        </div>
       </body>
     </html>
   );

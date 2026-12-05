@@ -1,6 +1,6 @@
 "use client"; // Error boundaries must be Client Components.
 
-import { Main } from "@/components/layout";
+import { Main, PageHeader } from "@/components/layout";
 import { Button, ButtonLink } from "@/components/ui";
 
 // Shown when a page cannot load its data: the demonstration data failed its
@@ -18,12 +18,11 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
     <Main>
       <title>Data unavailable · d.LAND</title>
       <div role="alert" className="flex flex-col items-start gap-3">
-        <h1 className="text-display font-bold tracking-tight text-navy">The demonstration data could not be loaded</h1>
-        <p className="text-[15px] text-muted">
-          The demonstration data failed its checks or could not be loaded, so nothing is shown rather than figures
-          that may be wrong. The details have been recorded in the server log.
-        </p>
-        {digest && <p className="text-[13px] text-muted">Reference: {digest}</p>}
+        <PageHeader
+          title="The demonstration data could not be loaded"
+          intro="The demonstration data failed its checks or could not be loaded, so nothing is shown rather than figures that may be wrong. The details have been recorded in the server log."
+          meta={digest ? <>Reference: {digest}</> : undefined}
+        />
         <div className="flex flex-wrap gap-2.5">
           <Button onClick={() => retry()}>Try again</Button>
           <ButtonLink href="/method" variant="secondary">
