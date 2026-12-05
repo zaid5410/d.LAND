@@ -12,6 +12,7 @@ import { PARCELS } from "./fixture";
 // tests/map.test.ts pins those functions against summariseIdleByState.
 
 const OVERVIEW = buildOverviewParcels(PARCELS);
+const BANNED = /\b(approved|recommended action|savings|live)\b/i;
 
 function expectedRows(filters: Partial<ParcelFilters> = {}): StateMapRow[] {
   return buildStateMapRows(applyFilters(OVERVIEW, { ...EMPTY_FILTERS, ...filters }));
@@ -278,6 +279,11 @@ test("the table view shows the same figures as the map, and selects states too",
   // Back to the map: the selection stays, and the map's accessible names carry the same figures.
   await page.getByRole("button", { name: "View as table" }).click();
   await expect(stateButton(page, "Sabah")).toHaveAttribute("aria-pressed", "true");
+
+  // No approval wording anywhere the map puts text: the table, the panel and a parcel card.
+  await mapSvg(page).locator('[data-parcel-id="DL-KDH-003"]').click();
+  await page.getByRole("button", { name: "View as table" }).click();
+  expect(await page.getByRole("region", { name: "Idle and underutilised land by state" }).innerText()).not.toMatch(BANNED);
 });
 
 test("the map follows the page's filters, and a state filter selects that state", async ({ page }) => {
