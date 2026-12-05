@@ -370,7 +370,7 @@ export function StateMap({ parcels, filters }: { parcels: readonly StateMapParce
                 </svg>
 
                 {hoverRow && (
-                  <div aria-hidden="true" className="pointer-events-none absolute bottom-3 left-3 flex flex-col gap-0.5 rounded-[10px] border border-line bg-white px-3 py-2.5 text-[13px] shadow-card">
+                  <div aria-hidden="true" data-testid="map-tooltip" className="pointer-events-none absolute bottom-3 left-3 flex flex-col gap-0.5 rounded-[10px] border border-line bg-white px-3 py-2.5 text-[13px] shadow-card">
                     <strong className="text-sm text-navy">{hoverRow.state}</strong>
                     <span className="tabular-nums">
                       <span className="font-semibold text-idle-ink">Idle</span> {hoverRow.idle.parcels} · {formatHectares(hoverRow.idle.ha)}

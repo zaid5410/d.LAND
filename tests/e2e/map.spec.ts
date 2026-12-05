@@ -154,6 +154,28 @@ test("a click selects a state, a second click clears it, and the panel links to 
   await expect(page).toHaveURL(/\/land\?state=W\.P\.\+Kuala\+Lumpur$/);
 });
 
+test("hovering a state shows a tooltip but never selects it", async ({ page }) => {
+  test.skip(isPhone(page), "A phone has no hover; a tap selects.");
+  const tooltip = page.getByTestId("map-tooltip");
+  const perak = await spotOn(stateButton(page, "Perak"));
+  await page.mouse.move(perak.x, perak.y);
+  await expect(tooltip).toContainText("Perak");
+  await expect(tooltip).toContainText(`Idle ${row("Perak").idle.parcels} · ${formatHectares(row("Perak").idle.ha)}`);
+  await expect(stateButton(page, "Perak")).toHaveAttribute("aria-pressed", "false");
+  await expect(panel(page).getByRole("heading", { level: 3 })).toHaveText("All parcels shown");
+
+  // With a state selected, hovering another keeps the selection.
+  await stateButton(page, "Kelantan").focus();
+  await page.keyboard.press("Enter");
+  await expectPanelFor(page, "Kelantan");
+  await page.mouse.move(1, 1);
+  await page.mouse.move(perak.x, perak.y);
+  await expect(tooltip).toContainText("Perak");
+  await expect(stateButton(page, "Perak")).toHaveAttribute("aria-pressed", "false");
+  await expect(stateButton(page, "Kelantan")).toHaveAttribute("aria-pressed", "true");
+  await expectPanelFor(page, "Kelantan");
+});
+
 test("starts on the right view, and the zoom, pan, region and drag controls move it", async ({ page }) => {
   const regions = page.getByRole("group", { name: "Show a region" });
   const start = await viewBox(page);

@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import { useId, type RefObject } from "react";
 import { Button, ButtonLink, Pill, TableScroll, type Tone } from "@/components/ui";
