@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { MAP_CAPTION } from "@/lib/map";
 import { FILTER_STATES, countMatching, overviewExpected, PARCEL_COUNT } from "./fixture";
 
 // Overview journey (ticket 14; ARCHITECTURE.md §10.2, §10.5, §12.3). Runs
@@ -6,7 +7,7 @@ import { FILTER_STATES, countMatching, overviewExpected, PARCEL_COUNT } from "./
 // taken from that file (./fixture.ts), so they follow the data (ticket 23).
 
 const BANNED = /\b(approved|recommended action|savings|live)\b/i;
-const CAPTION = "Schematic, illustrative locations — not parcel boundaries.";
+const CAPTION = MAP_CAPTION;
 
 function tile(page: Page, label: string) {
   return page.getByRole("region", { name: "Key figures" }).locator("div", { has: page.getByText(label, { exact: true }) });
@@ -18,7 +19,8 @@ async function expectTile(page: Page, label: string, value: string, note?: strin
   if (note) await expect(t.locator("span").nth(2)).toHaveText(note);
 }
 
-const mapMarkers = (page: Page) => page.locator("svg[role=img] g[data-parcel-id]");
+const mapMarkers = (page: Page) => page.locator('svg[aria-label^="Map of Malaysia"] [data-parcel-id]');
+const unplacedNote = (page: Page) => page.getByText("Not on the map (location not recorded):");
 
 async function expectTiles(page: Page, tiles: ReturnType<typeof overviewExpected>["tiles"]) {
   for (const t of tiles) await expectTile(page, t.label, t.value, t.note);
@@ -35,15 +37,12 @@ test("shows figures, map and flags calculated from every parcel", async ({ page 
   await expectTile(page, "Synthetic parcels", String(PARCEL_COUNT), `All ${PARCEL_COUNT} in the data`);
   await expectTiles(page, ALL.tiles);
 
-  // Map: a numbered marker per located parcel; parcels without a location listed beside it.
+  // State map (ticket 28; tests/e2e/map.spec.ts covers it in full): a marker
+  // per located parcel; parcels without a location listed under it.
   await expect(page.getByText(CAPTION, { exact: true })).toBeVisible();
   await expect(mapMarkers(page)).toHaveCount(ALL.placed);
-  const unplaced = page.getByRole("list", { name: "Parcels with location not recorded" });
-  await expect(unplaced.getByRole("listitem")).toHaveCount(ALL.unplaced.length);
-  await expect(unplaced).toContainText("DL-SBH-010");
-  await expect(page.getByRole("list", { name: "Map key" }).getByRole("listitem")).toHaveCount(ALL.placed);
-  // Every state and federal territory is on the map (W.P. Labuan on the Borneo side).
-  await expect(page.locator('svg[role=img] g[data-parcel-id^="DL-LBN-"]')).not.toHaveCount(0);
+  for (const id of ALL.unplaced) await expect(unplacedNote(page)).toContainText(id);
+  await expect(page.locator('[data-parcel-id^="DL-LBN-"]')).not.toHaveCount(0);
 
   // Pathway breakdown reconciles to the parcels shown.
   await expect(page.getByText(`Counts reconcile to the ${PARCEL_COUNT} parcels shown.`)).toBeVisible();
@@ -69,7 +68,7 @@ test("a filter updates the URL, tiles, map and flags together, and survives a re
     await expectTile(page, "Synthetic parcels", String(kpm.shown), `Filtered from ${PARCEL_COUNT}`);
     await expectTiles(page, kpm.tiles);
     await expect(mapMarkers(page)).toHaveCount(kpm.placed);
-    await expect(page.getByRole("list", { name: "Parcels with location not recorded" })).toContainText("DL-SBH-010");
+    await expect(unplacedNote(page)).toContainText("DL-SBH-010");
     await expect(page.getByText(`Counts reconcile to the ${kpm.shown} parcels shown.`)).toBeVisible();
     await expect(page.getByRole("region", { name: "Risk flags needing attention" })).toContainText(kpm.riskText);
   };
@@ -95,7 +94,7 @@ test("a filter updates the URL, tiles, map and flags together, and survives a re
 
 test("filters can be operated with the keyboard", async ({ page }) => {
   await page.goto("/");
-  const state = page.getByLabel("State");
+  const state = page.getByLabel("State", { exact: true });
   // Wait until React has hydrated the select: a key press before then changes
   // the value without running the filter's change handler (flaky under load).
   await expect
@@ -111,7 +110,7 @@ test("filters can be operated with the keyboard", async ({ page }) => {
 
 test("a linked filter for a value not in the data shows the empty state", async ({ page }) => {
   await page.goto("/?state=Nowhere");
-  await expect(page.getByLabel("State")).toHaveValue("Nowhere");
+  await expect(page.getByLabel("State", { exact: true })).toHaveValue("Nowhere");
   await expect(page.getByText("No parcels match these filters")).toBeVisible();
 });
 

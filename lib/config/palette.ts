@@ -56,8 +56,19 @@ export const MAP_SCALE: readonly Hex[] = ["#F1F4F8", "#CDEBE4", "#8CCFC2", "#3E9
 /** The selected state's outline on the map: an amber line over a navy halo. */
 export const MAP_SELECTION = { line: AMBER_500, halo: NAVY_900 } as const;
 
-/** Land and labels on the schematic map (replaced by the state map in ticket 28). */
-export const MAP_LAND = { fill: "#DDE6EF", stroke: "#A9B8C8", label: MUTED, markerText: WHITE } as const;
+/**
+ * Lines and labels on the state map (ticket 28). The sea is the page canvas.
+ * Each marker has a white ring inside a navy halo, so one of the two reaches
+ * 3:1 against every map shade, whatever the marker's own colour.
+ */
+export const MAP_LINES = {
+  border: WHITE,
+  hover: NAVY_900,
+  leader: MUTED,
+  label: INK,
+  markerRing: WHITE,
+  markerHalo: NAVY_900,
+} as const;
 
 /**
  * Every `--color-*` token in app/globals.css, by token name. Tailwind turns
@@ -184,8 +195,7 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
   text("error text", T["red-ink"], T["red-wash"]),
   text("muted on stripe", T.muted, T["line-soft"]),
   text("muted on blocked column", T.muted, T["red-wash"]),
-  text("map label on land", MAP_LAND.label, MAP_LAND.fill),
-  text("map label on sea", MAP_LAND.label, CANVAS),
+  text("map callout label on sea", MAP_LINES.label, CANVAS),
   // Buttons
   text("primary button", WHITE, T.teal),
   text("primary button hover", WHITE, T["teal-hover"]),
@@ -207,6 +217,7 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
   ...Object.entries(UTILISATION_COLOURS).map(([k, c]) => text(`white number on ${k} marker`, WHITE, c.fill)),
   ...Object.entries(PATHWAY_COLOURS).map(([k, c]) => graphic(`${k} bar on white`, c, WHITE)),
   graphic("input border on white", T.field, WHITE),
+  graphic("map callout leader on sea", MAP_LINES.leader, CANVAS),
   graphic("focus ring on white", T.teal, WHITE),
   graphic("focus ring on canvas", T.teal, CANVAS),
   graphic("focus ring on navy", T["teal-mist"], T.navy),

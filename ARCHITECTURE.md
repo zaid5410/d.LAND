@@ -152,7 +152,8 @@ The repository root is the Next.js application (the brief's `dland/` folder), so
 │  └─ not-found.tsx              # Unknown parcel IDs
 ├─ components/
 │  ├─ layout/                    # SyntheticBanner, SiteHeader* (top bar, menu drawer), SideNav*, FindParcelForm, PageHeader, Breadcrumb
-│  ├─ portfolio/                 # MetricTiles, PathwayBreakdown, RiskFlags, SchematicMap*
+│  ├─ portfolio/                 # MetricTiles, PathwayBreakdown, RiskFlags
+│  ├─ map/                       # StateMap* (interactive state map; ticket 28, D21), its panel, parcel card and table view
 │  ├─ register/                  # FilterBar*, ParcelTable, ParcelDetail, EvidenceList
 │  ├─ assessment/                # OptionPicker*, Gate1Table, Gate2Scorecard, Gate3Panel, DecisionSummary
 │  ├─ scenarios/                 # ScenarioTable, BaselineDelta, NonMonetisedImpacts
@@ -168,7 +169,8 @@ The repository root is the Next.js application (the brief's `dland/` folder), so
 │  ├─ migrate.ts                 # Applies pending migrations (npm run db:migrate)
 │  ├─ seed.ts                    # Validates parcels.json, then loads it (npm run db:seed)
 │  ├─ reset.ts                   # Drop, migrate, seed (npm run db:reset)
-│  └─ lib/                       # env, migrations, seed, reset, guard (production check)
+│  ├─ build-geo.ts               # Rebuilds lib/geo/malaysia-states.json from Natural Earth (npm run geo:build; ticket 28)
+│  └─ lib/                       # env, migrations, seed, reset, guard (production check), geo (outline conversion)
 ├─ lib/
 │  ├─ auth/                      # password.ts (scrypt), session.ts (server-only: getCurrentUser, requireUser, requireAdmin)
 │  ├─ types.ts                   # Domain types from brief §6 + derived result types
@@ -182,6 +184,7 @@ The repository root is the Next.js application (the brief's `dland/` folder), so
 │  ├─ config/geography.ts        # The 16 states and federal territories, in a fixed order (ticket 23)
 │  ├─ config/ministries.ts       # Ministry codes with their Malay and English names (ticket 23)
 │  ├─ config/palette.ts          # Design-system colours as data, contrast pairs and contrastRatio() (ticket 26, D22)
+│  ├─ config/map.ts              # The state map's shading class limits, by hectares and by parcels (ticket 28)
 │  ├─ decision-engine.ts         # evaluateGate1/2/3, assessOption, recommendParcel
 │  ├─ portfolio.ts               # summarisePortfolio(parcels, filters), summariseRows(rows)
 │  ├─ overview.ts                # Overview data: per-parcel rows, risk-flag text, tile text
@@ -192,8 +195,8 @@ The repository root is the Next.js application (the brief's `dland/` folder), so
 │  ├─ find-parcel.ts             # findParcels, findParcelHref: where "Find a parcel" goes (ticket 27, D23)
 │  ├─ actions.ts                 # Pure: default action rows from Gate 3, merge with saved edits
 │  ├─ format.ts                  # RM, hectares, dates (en-GB), percentages
-│  ├─ geo/                       # Simplified Natural Earth state outlines + SOURCE.md (ticket 28, D21)
-│  └─ map.ts                     # Map projection and marker spreading: lat/lng → SVG (§10.5)
+│  ├─ geo/                       # malaysia-states.json: simplified Natural Earth state outlines, and SOURCE.md (ticket 28, D21)
+│  └─ map.ts                     # State map helpers: projection, views, shading classes, figures by state, marker spreading (§10.5)
 ├─ tests/
 │  ├─ decision-engine.test.ts
 │  ├─ portfolio.test.ts
@@ -201,13 +204,16 @@ The repository root is the Next.js application (the brief's `dland/` folder), so
 │  ├─ fixtures.test.ts           # The real parcels.json passes validation and covers required cases
 │  ├─ palette.test.ts            # Every colour pair meets WCAG 2.2 AA; theme matches palette.ts; no hex colours elsewhere (ticket 26)
 │  ├─ ui-components.test.tsx     # Design-system components rendered to HTML: roles, aria-sort, aria-pressed, labels (ticket 26)
+│  ├─ map.test.ts                # State map helpers; figures by state match summariseIdleByState (ticket 28)
+│  ├─ geo.test.ts                # The bundled outlines hold exactly the 16 states and territories (ticket 28)
 │  ├─ db/                        # Integration tests (npm run test:db), real Postgres
 │  │  ├─ parcels.test.ts         # Seed → read back → deep-equals parcels.json
 │  │  └─ actions.test.ts         # Update, reject invalid input, reset
 │  ├─ e2e/                       # Playwright browser tests (npm run test:e2e)
 │  │  ├─ overview.spec.ts, register.spec.ts, assessment.spec.ts,
 │  │  ├─ scenarios.spec.ts, actions.spec.ts, method.spec.ts
-│  │  └─ navigation.spec.ts      # Sidebar, icon-only sidebar, menu drawer, page header, "Find a parcel" (ticket 27)
+│  │  ├─ navigation.spec.ts      # Sidebar, icon-only sidebar, menu drawer, page header, "Find a parcel" (ticket 27)
+│  │  └─ map.spec.ts             # The interactive state map at 1280 px and 360 px (ticket 28)
 │  └─ helpers/builders.ts        # makeParcel(), makeOption() test builders
 ├─ .github/workflows/ci.yml
 ├─ playwright.config.ts
@@ -539,7 +545,7 @@ Action tracker edits are validated by a second pure function, `validateActionEdi
 
 | Route | Server responsibilities | Client islands | Engine / view-model calls |
 |---|---|---|---|
-| `/` Overview | `getParcels()`, compute all recommendations | `FilterBar`, `SchematicMap`, metric tiles that respond to filters | `summarisePortfolio(parcels, filters)` |
+| `/` Overview | `getParcels()`, compute all recommendations | `FilterBar`, `StateMap` (§10.5), metric tiles that respond to filters | `summarisePortfolio(parcels, filters)` |
 | `/land` Register | `getParcels()` | `FilterBar`, search, row selection → detail panel | `applyFilters`, evidence lookup |
 | `/assessment/[id]` | `getParcel(id)`, assess all options | `OptionPicker` (choose which options to show) | `recommendParcel` |
 | `/scenarios/[id]` | `getParcel(id)`, baseline comparisons | Column toggle (optional) | `assessOption` → `vsBaseline` |
@@ -589,10 +595,17 @@ All figures come from the filtered parcel data loaded from the database. None ar
 - **Optimistic UI**: the table shows the edit immediately and rolls back with an error message if the save fails.
 - **Shared, not private**: edits are saved centrally and **everyone signed in sees them**, with who last changed each row. The page says so, and says the log is a change log, not an official record.
 
-### 10.5 Schematic map
-*From ticket 28 (D21), an interactive state map replaces the schematic map: accurate but simplified Natural Earth state outlines bundled in `lib/geo/`, with shading by idle plus underutilised hectares, state selection, zoom and pan, shaped markers and a table view. It is still illustrative and loads nothing from another site. Ticket 28 rewrites this section. The text below describes the MVP map.*
+### 10.5 State map (ticket 28, D21)
+*Replaces the MVP's schematic map (D9).* The Overview's map, `StateMap` (`components/map/state-map.tsx`, a client component), draws Malaysia's 13 states and 3 federal territories as SVG from simplified outlines bundled with the app. It is **illustrative**: its caption says "Illustrative map, not an authoritative boundary or cadastral map" and names the source, and the parcel positions are synthetic. It has no tiles, keys or requests to any other site, so the CSP (`default-src 'self'`) is unchanged.
 
-A dependency-free SVG component (`SchematicMap`) draws a simplified outline of Peninsular Malaysia and Borneo, with parcel markers placed by a linear projection of the illustrative lat/lng. The projection is the pure helper `projectParcels` in `lib/map.ts`: one linear projection for Peninsular Malaysia and one for Sabah and Sarawak, so every point inside the validation bounding box lands inside the drawing. Markers are coloured by utilisation (and have a text label for each, so colour is not the only cue). It has no tiles, no external requests and no boundaries. It always carries the caption "Schematic, illustrative locations — not parcel boundaries." Parcels with `location: null` are listed beside the map as "location not recorded". Each marker carries a number, keyed below the map, and markers that would overlap are moved apart (`spreadPoints`) so no number is hidden; in a dense cluster, a marker that pushing cannot clear takes the nearest clear spot on rings around its position.
+- **Boundary data.** `lib/geo/malaysia-states.json` (about 9 KB) holds Natural Earth 1:10m admin-1 v5.1.2 (public domain), cut to Malaysia, with islands under 40 km² dropped and simplified with mapshaper to 10% of its points. `lib/geo/SOURCE.md` records the source file, its SHA-256, the licence and every simplification step. `npm run geo:build -- <source file>` (`scripts/build-geo.ts`) rebuilds it, and `--check` fails if a fresh build differs from the bundled file. States are named by their ISO 3166-2 code exactly as `lib/config/geography.ts` names them, and `tests/geo.test.ts` fails if any of the 16 is missing or extra. mapshaper is a development dependency only.
+- **Projection** (`lib/map.ts`, pure). One linear longitude–latitude projection at 52 SVG units per degree draws the peninsula and Borneo side by side on the same scale; 4.1° of the South China Sea between them is cut out (`SEA_GAP_CUT`), and a band of sea is added to the west for the territory callouts. Every point inside `MALAYSIA_BOUNDS` lands inside the drawing. The same projection places the outlines (`projectStates`) and the parcel markers (`projectParcels`).
+- **Figures.** `buildStateMapRows(parcels)` returns one row per state from `summariseIdleByState` (§10.2) unchanged, plus every parcel's count and area. The shading, each state's accessible name, the side panel and the table view all read these rows, so they cannot disagree. The parcels are the page's filtered list: the map follows the URL filters (D3).
+- **Shading.** Each state is shaded by idle plus underutilised hectares **by default**, or by their parcel count, in five classes from `MAP_SCALE` (§11). The class limits are config (`MAP_CLASS_LIMITS` in `lib/config/map.ts`: under 5, 5 to under 10, 10 to under 20 and 20 ha or more; 1, 2, 3 and 4 or more parcels; class 0 is none). A legend lists each class.
+- **Selecting a state.** Each state is an SVG `role="button"` with a full accessible name ("Johor: 26.6 hectares idle or underutilised. Idle: 1 parcel, 1.6 hectares. Underutilised: …"). A click, a tap, or Tab then Enter or Space selects it; a second click clears it. Hovering or focusing shows a tooltip with its figures but does not select (owner, 5 Dec 2026). Kuala Lumpur, Putrajaya and Labuan are too small to click, so each has a callout bubble, which is its button. The selected state is outlined in amber over a navy halo (§11). The panel beside the map shows its idle and underutilised parcels and hectares, every parcel in it, and links to the land register filtered to it (keeping the page's other filters) and to the summary by state. Its heading and figures are in a polite live region. Selecting a state never changes the URL. When the URL filters to one state, that state is selected; choosing another overrides it until the filter changes.
+- **Moving around.** Zoom buttons, pan buttons, drag to pan (mouse or touch; a press that moves under 5 px stays a click), and region buttons for All of Malaysia, Peninsular and Sabah and Sarawak. Views are pure helpers (`regionView`, `zoomView`, `panView`, `moveView`) that keep the view's centre over the drawing and the zoom between 1× and 8×. Below 640 px the map starts on Peninsular and its zoom and pan buttons sit in a toolbar under it; from 640 px it starts on All, with the buttons on the map. There is no mouse-wheel zoom, so scrolling the page never gets caught by the map.
+- **Markers.** One shape per utilisation (circle idle, diamond underutilised, square utilised, triangle unknown), so colour is never the only cue, keyed below the map. Each has a white ring inside a navy halo, so one of the two reaches 3:1 against every shade (`tests/palette.test.ts`). Markers keep their size on screen at any zoom and are pushed apart when they overlap (`spreadPoints`, recalculated at each zoom, so they move back towards their positions as the map zooms in). A marker is a button that opens a summary card (a non-modal dialog: focus moves to its close button, Esc closes it and returns focus to the marker) with the parcel's place, ministry, utilisation, area and outcome, and a link to its assessment. The card sits under the map, so it never hides the map or its buttons. "Show parcels" hides the markers. Parcels with `location: null` have no marker and are listed under the map as "location not recorded"; they still count in every figure.
+- **"View as table".** A toggle button swaps the drawing for a table with the same figures per state and a Malaysia total row: the map's text alternative. Its state names are buttons that select the state too.
 
 ### 10.6 Accounts and sign-in (tickets 21–22, D18)
 - **Two layers.** `proxy.ts` makes an *optimistic* check on every request: no `dland_session` cookie means a redirect to `/login?next=…`, except for `/login`, `/signup`, `/pending` and static files. It never queries the database. The *real* check is in `lib/auth/session.ts`: `requireUser()` and `requireAdmin()` look up the session in the database and are called first in every data page and every Server Action. The proxy alone is never relied on.
@@ -610,7 +623,7 @@ A dependency-free SVG component (`SchematicMap`) draws a simplified outline of P
 
 ## 11. UI, accessibility and content
 
-- **Design system** (ticket 26, D22): the colour tokens are in the `@theme` block of `app/globals.css` and, as data for charts and the map, in `lib/config/palette.ts`; `tests/palette.test.ts` checks the two match, that every pair in `CONTRAST_PAIRS` meets WCAG 2.2 AA (4.5:1 text, 3:1 graphics and control borders), and that no hex colour is written anywhere else in `app/`, `components/` or `lib/`. The theme also holds the canvas type scale (`text-display` 32/40, `text-h2` 22/30, `text-h3` 17/24, `text-figure` 30/36), radii (`rounded-control` 8 px, `rounded-card` 12 px, `rounded-panel` 16 px) and `shadow-card`. Inter is self-hosted through `next/font`, so no font request leaves the app's domain. Figures use tabular figures (`tabular-nums`) on the elements that show them, not on the whole page, because Inter's tabular forms also widen hyphens in parcel IDs. Every screen uses the shared components in `components/ui/`. Key values: navy 900 `#0B1F3F`, teal 700 `#0F766E`, canvas `#F5F7FA`, utilisation colours idle `#B45309`, underutilised `#6D4AA8`, utilised `#0F766E`, unknown `#5F6B7A`, and self-hosted Inter. The full set is on the Phase 3 design canvas and in `lib/config/palette.ts`. Two values differ from the canvas, as approved by the product owner on 4 Dec 2026: input, select and search borders use `#64748B` (4.76:1 on white), not the canvas's `#94A3B8` (2.56:1, below the 3:1 WCAG needs for control borders); `#E2E8F0` stays for card borders and rules, which are decorative. The map's selected-state outline, a 2 px amber `#F59E0B` line over a 4 px navy `#0B1F3F` halo, meets 3:1 when **at least one** of its two lines reaches 3:1 against each map shade (amber against the darkest shade, navy against the lightest). Map shades are not tested against white, because each value is always also given as text in the tooltip, panel and table. Status colours (pass, fail, unknown, not applicable; high, moderate, low) are always paired with a text label or icon.
+- **Design system** (ticket 26, D22): the colour tokens are in the `@theme` block of `app/globals.css` and, as data for charts and the map, in `lib/config/palette.ts`; `tests/palette.test.ts` checks the two match, that every pair in `CONTRAST_PAIRS` meets WCAG 2.2 AA (4.5:1 text, 3:1 graphics and control borders), and that no hex colour is written anywhere else in `app/`, `components/` or `lib/`. The theme also holds the canvas type scale (`text-display` 32/40, `text-h2` 22/30, `text-h3` 17/24, `text-figure` 30/36), radii (`rounded-control` 8 px, `rounded-card` 12 px, `rounded-panel` 16 px) and `shadow-card`. Inter is self-hosted through `next/font`, so no font request leaves the app's domain. Figures use tabular figures (`tabular-nums`) on the elements that show them, not on the whole page, because Inter's tabular forms also widen hyphens in parcel IDs. Every screen uses the shared components in `components/ui/`. Key values: navy 900 `#0B1F3F`, teal 700 `#0F766E`, canvas `#F5F7FA`, utilisation colours idle `#B45309`, underutilised `#6D4AA8`, utilised `#0F766E`, unknown `#5F6B7A`, and self-hosted Inter. The full set is on the Phase 3 design canvas and in `lib/config/palette.ts`. Two values differ from the canvas, as approved by the product owner on 4 Dec 2026: input, select and search borders use `#64748B` (4.76:1 on white), not the canvas's `#94A3B8` (2.56:1, below the 3:1 WCAG needs for control borders); `#E2E8F0` stays for card borders and rules, which are decorative. The map's selected-state outline, a 2 px amber `#F59E0B` line over a 4 px navy `#0B1F3F` halo, meets 3:1 when **at least one** of its two lines reaches 3:1 against each map shade (amber against the darkest shade, navy against the lightest). Map markers follow the same rule with a white ring inside a navy halo (ticket 28), because no utilisation colour reaches 3:1 against every shade. Map shades are not tested against white, because each value is always also given as text in the tooltip, panel and table. Status colours (pass, fail, unknown, not applicable; high, moderate, low) are always paired with a text label or icon.
 - **App shell contrast and keyboard** (ticket 27 follow-up): the top bar's search field has an `on-dark-muted` border (10.4:1 on navy), because the canvas's darker border is about 1.4:1, below the 3:1 a field boundary needs (WCAG 1.4.11). A "Skip to main content" link comes first on every page and goes to `<main id="main">`, past the sidebar.
 - **Synthetic banner**: rendered in `app/layout.tsx`, so it appears on every page and cannot be dismissed: "**Synthetic demonstration data — not for official decisions.**"
 - **Accessibility**: semantic landmarks, one `<h1>` per page, labelled form controls, keyboard-operable filters and editors, visible focus, WCAG 2.2 AA contrast, `<table>` with `<caption>` and `scope` headers. On small screens, tables scroll horizontally inside a labelled region or collapse into cards.
@@ -670,6 +683,7 @@ One journey test per screen, run against a production build (`npm run build && n
 | Screen | The test proves |
 |---|---|
 | Overview | Applying a filter changes the URL and the metric tiles; map markers match the filtered parcels |
+| State map (`map.spec.ts`, ticket 28) | All 16 states and territories are drawn and each is reached and selected with the keyboard; a click and a callout select, and the panel's figures match `buildStateMapRows`; zoom, pan, region and drag move the view (Peninsular first at 360 px, All at 1280 px); a tap selects and a touch drag pans; a marker opens its card and links to the assessment; the table view shows the same figures; the map follows the URL filters and a state filter selects that state without the URL changing; no request leaves the app's own domain and there are no CSP violations. At 1280 px and 360 px |
 | Land register | Search and filters narrow the table; the empty state appears and "clear filters" restores the list; selecting a row opens its evidence |
 | Assessment | `DL-SEL-001` shows a suggested option; `DL-WPK-002` shows the blocked state with its failed Gate 1 check; an unknown ID shows the not-found page |
 | Scenarios | Every option is compared with the retain baseline; blocked options are marked |

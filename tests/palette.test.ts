@@ -3,6 +3,7 @@ import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   CONTRAST_PAIRS,
+  MAP_LINES,
   MAP_SCALE,
   MAP_SELECTION,
   PATHWAY_COLOURS,
@@ -70,6 +71,14 @@ describe("map colours", () => {
     const darkest = MAP_SCALE[MAP_SCALE.length - 1]!;
     expect(contrastRatio(MAP_SELECTION.line, lightest)).toBeLessThan(3);
     expect(contrastRatio(MAP_SELECTION.halo, darkest)).toBeLessThan(3);
+  });
+
+  // Ticket 28: markers sit on the shading. Their own colours fail against some
+  // shades, so each has a white ring inside a navy halo; one of the two
+  // reaches 3:1 against every shade.
+  it.each(MAP_SCALE.map((c) => [c] as const))("a marker's ring or halo reaches 3:1 against %s", (shade) => {
+    const best = Math.max(contrastRatio(MAP_LINES.markerRing, shade), contrastRatio(MAP_LINES.markerHalo, shade));
+    expect(best).toBeGreaterThanOrEqual(3);
   });
 
   it("gives every pathway a colour, and further review is grey", () => {

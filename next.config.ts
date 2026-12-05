@@ -9,7 +9,7 @@ import type { NextConfig } from "next";
 //   owner chose this policy on 3 Dec 2026 (ticket 13). No origin other than
 //   'self' can supply a script, and the app renders no user-supplied HTML.
 // - style-src allows 'unsafe-inline' for the style attributes React renders
-//   (for example on the schematic map).
+//   (for example on the state map).
 // - 'unsafe-eval' is added in development only: React uses eval there to
 //   rebuild server error stacks. Production does not need it.
 const isDev = process.env.NODE_ENV === "development";
