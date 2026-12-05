@@ -13,7 +13,7 @@ export function Gate1Table({ parcelId, option }: { parcelId: string; option: Opt
           <h2 id={`g1-h-${option.id}`} className="text-lg font-bold text-navy">
             Gate 1 · Is the option permissible?
           </h2>
-          <span className="text-[13px] text-subtle">{g.note}</span>
+          <span className="text-[13px] text-muted">{g.note}</span>
         </div>
         <Pill tone={GATE1_TONE[g.status]} className="whitespace-normal px-3.5 py-2 text-sm">
           {g.label}

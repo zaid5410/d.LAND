@@ -43,7 +43,7 @@ export function SiteHeader({ user }: { user: HeaderUser | null }) {
       <div className="mx-auto flex min-h-16 max-w-[1200px] flex-wrap items-center gap-x-8 gap-y-2 px-6 py-2">
         <Link href="/" className="flex items-baseline gap-2.5 text-white no-underline hover:text-white">
           <span className="text-[22px] font-bold tracking-tight">d.LAND</span>
-          <span className="text-[13px] text-[#c3cfe2]">Digital Land Architecture Platform</span>
+          <span className="text-[13px] text-on-dark-muted">Digital Land Architecture Platform</span>
         </Link>
         {user && (
           <>
@@ -57,8 +57,8 @@ export function SiteHeader({ user }: { user: HeaderUser | null }) {
                     aria-current={active ? "page" : undefined}
                     className={
                       active
-                        ? "rounded-md bg-teal px-3.5 py-3 text-[15px] font-semibold text-white no-underline hover:text-white"
-                        : "rounded-md px-3.5 py-3 text-[15px] font-medium text-[#dce4f0] no-underline hover:bg-navy-2 hover:text-white"
+                        ? "rounded-control bg-teal px-3.5 py-3 text-[15px] font-semibold text-white no-underline hover:text-white"
+                        : "rounded-control px-3.5 py-3 text-[15px] font-medium text-on-dark no-underline hover:bg-navy-600 hover:text-white"
                     }
                   >
                     {item.label}
@@ -70,11 +70,11 @@ export function SiteHeader({ user }: { user: HeaderUser | null }) {
               <Link
                 href={PASSWORD_CHANGE_PATH}
                 aria-current={pathname === PASSWORD_CHANGE_PATH ? "page" : undefined}
-                className="flex flex-col py-1 text-[15px] leading-tight text-[#dce4f0] no-underline hover:text-white"
+                className="flex flex-col py-1 text-[15px] leading-tight text-on-dark no-underline hover:text-white"
               >
                 <span className="sr-only">Signed in as </span>
                 <span data-testid="signed-in-user">{user.name}</span>
-                <span className="text-[12px] text-[#c3cfe2] underline">Change password</span>
+                <span className="text-[12px] text-on-dark-muted underline">Change password</span>
               </Link>
               <SignOutButton />
             </div>

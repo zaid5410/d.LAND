@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
-import { inputCls } from "@/components/ui";
+import { Button, inputClass } from "@/components/ui";
 
 // Shared pieces of the sign-in and sign-up forms (ticket 21). Same field,
 // error and button styles as the action tracker's editor.
 
 export function FormError({ children }: { children: ReactNode }) {
   return (
-    <p role="alert" className="rounded-md border border-red-line bg-red-wash px-3 py-2.5 text-sm font-semibold text-red-ink">
+    <p role="alert" className="rounded-control border border-red-line bg-red-wash px-3 py-2.5 text-sm font-semibold text-red-ink">
       {children}
     </p>
   );
@@ -31,13 +31,13 @@ export function TextField({
         {label}
       </label>
       {hint && (
-        <p id={`${id}-hint`} className="text-[13px] text-subtle">
+        <p id={`${id}-hint`} className="text-[13px] text-muted">
           {hint}
         </p>
       )}
       <input
         id={id}
-        className={`${inputCls} ${error ? "border-red" : ""}`}
+        className={inputClass({ invalid: Boolean(error) })}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
         {...input}
@@ -53,12 +53,8 @@ export function TextField({
 
 export function SubmitButton({ pending, children, pendingText }: { pending: boolean; children: ReactNode; pendingText: string }) {
   return (
-    <button
-      type="submit"
-      disabled={pending}
-      className="min-h-11 rounded-lg bg-teal px-[18px] py-2.5 text-[15px] font-semibold text-white hover:bg-teal-hover disabled:cursor-not-allowed disabled:opacity-70"
-    >
+    <Button type="submit" disabled={pending}>
       {pending ? pendingText : children}
-    </button>
+    </Button>
   );
 }

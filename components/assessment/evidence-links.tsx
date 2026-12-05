@@ -8,7 +8,7 @@ import type { EvidenceRef } from "@/lib/assessment";
  * a tooltip.
  */
 export function EvidenceLinks({ parcelId, evidence }: { parcelId: string; evidence: readonly EvidenceRef[] }) {
-  if (evidence.length === 0) return <span className="text-subtle">None cited</span>;
+  if (evidence.length === 0) return <span className="text-muted">None cited</span>;
   return (
     <span className="inline-flex flex-wrap gap-x-1.5">
       {evidence.map((e, i) => {

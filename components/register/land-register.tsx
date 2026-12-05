@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef } from "react";
-import { ButtonLink, Card } from "@/components/ui";
+import { ButtonLink, Card, EmptyState, chipClass } from "@/components/ui";
 import { applyFilters, parseFilters } from "@/lib/filters";
 import {
   PARCEL_PARAM,
@@ -62,9 +62,9 @@ export function LandRegister({ parcels, states, ministries }: Props) {
       />
 
       {chips.length > 0 && (
-        <ul aria-label="Active filters" className="flex flex-wrap gap-2 text-[13px]">
+        <ul aria-label="Active filters" className="flex flex-wrap gap-2">
           {chips.map((chip) => (
-            <li key={chip} className="rounded-full bg-teal-soft px-3 py-1.5 font-semibold text-teal-ink">
+            <li key={chip} className={chipClass(true)}>
               {chip}
             </li>
           ))}
@@ -72,46 +72,20 @@ export function LandRegister({ parcels, states, ministries }: Props) {
       )}
 
       {selected === null ? (
-        <Card
-          aria-labelledby="empty-h"
-          className="flex flex-col items-center gap-3.5 px-6 py-14 text-center"
-        >
-          <svg
-            aria-hidden="true"
-            width="48"
-            height="48"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="text-subtle"
+        parcels.length === 0 ? (
+          // The register itself is empty (for example, before a seed): no filter to clear.
+          <EmptyState id="empty-h" title="No parcels in the register">
+            The database holds no synthetic parcels. Load the demonstration data to see the register.
+          </EmptyState>
+        ) : (
+          <EmptyState
+            id="empty-h"
+            title="No parcels match these filters"
+            action={<ButtonLink href="/land">Clear all filters</ButtonLink>}
           >
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-4.2-4.2" />
-            <path d="M8 11h6" />
-          </svg>
-          {parcels.length === 0 ? (
-            // The register itself is empty (for example, before a seed): no filter to clear.
-            <>
-              <h2 id="empty-h" className="text-xl font-bold text-navy">
-                No parcels in the register
-              </h2>
-              <p className="max-w-[520px] text-[15px] text-body">
-                The database holds no synthetic parcels. Load the demonstration data to see the register.
-              </p>
-            </>
-          ) : (
-            <>
-              <h2 id="empty-h" className="text-xl font-bold text-navy">
-                No parcels match these filters
-              </h2>
-              <p className="max-w-[520px] text-[15px] text-body">{emptyStateText(parcels.length, chips.length)}</p>
-              <ButtonLink href="/land">Clear all filters</ButtonLink>
-            </>
-          )}
-        </Card>
+            {emptyStateText(parcels.length, chips.length)}
+          </EmptyState>
+        )
       ) : (
         <div className="flex flex-wrap items-start gap-6">
           <Card aria-label="Parcel list" className="min-w-0 flex-[999_1_560px] overflow-hidden">

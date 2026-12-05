@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import { FilterBar } from "@/components/register/filter-bar";
-import { Card, TableScroll } from "@/components/ui";
+import { Card, EmptyNote, MetricTile, TableScroll } from "@/components/ui";
 import { applyFilters, EMPTY_FILTERS, parseFilters, type FilterableParcel, type ParcelFilters } from "@/lib/filters";
 import { formatHectares, formatHectaresNumber, formatPercent } from "@/lib/format";
 import {
@@ -89,13 +89,13 @@ export function LandByMinistry({ parcels, states }: Props) {
       />
 
       {shown.length === 0 && (
-        <p data-testid="empty-state" className="rounded-[10px] border border-line bg-white px-5 py-4 text-[15px] text-body">
+        <EmptyNote data-testid="empty-state">
           No parcels match these filters —{" "}
           <Link href="/admin/ministries" scroll={false} className="font-semibold">
             clear filters
           </Link>
           .
-        </p>
+        </EmptyNote>
       )}
 
       <section aria-labelledby="totals-h" className="flex flex-col gap-3">
@@ -104,16 +104,9 @@ export function LandByMinistry({ parcels, states }: Props) {
         </h2>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-4">
           {tiles.map((t) => (
-            <div
-              key={t.key}
-              data-testid={`tile-${t.key}`}
-              className="flex flex-col gap-1.5 rounded-[10px] border border-line bg-white p-[18px]"
-            >
-              <span className="text-[13px] font-semibold text-muted">{t.label}</span>
-              <span className="text-2xl font-bold tracking-tight text-navy sm:whitespace-nowrap">{t.value}</span>
-              <span className="text-[15px] text-body">{t.note}</span>
-              <span className="text-xs text-subtle">{scope}</span>
-            </div>
+            <MetricTile key={t.key} data-testid={`tile-${t.key}`} label={t.label} value={t.value} note={t.note}>
+              <span className="text-xs text-muted">{scope}</span>
+            </MetricTile>
           ))}
         </div>
       </section>
@@ -125,7 +118,7 @@ export function LandByMinistry({ parcels, states }: Props) {
           </h2>
           <TableScroll label="Land by ministry, scrolls sideways on small screens">
             <table className="w-full min-w-[1100px] border-collapse text-sm">
-              <caption className="px-5 py-3.5 text-left text-[13px] text-subtle">
+              <caption className="px-5 py-3.5 text-left text-[13px] text-muted">
                 Synthetic federal parcels by ministry, largest total area first · {scope} · area in hectares · shares
                 are of all the parcels and hectares shown, rounded, so they may not add up to exactly 100%
               </caption>
@@ -164,7 +157,7 @@ export function LandByMinistry({ parcels, states }: Props) {
                         {row.nameEn} ({row.code})
                         <span className="sr-only">, open in the land register</span>
                       </Link>
-                      <span lang="ms" className="block text-[13px] text-subtle">
+                      <span lang="ms" className="block text-[13px] text-muted">
                         {row.nameMs}
                       </span>
                     </th>

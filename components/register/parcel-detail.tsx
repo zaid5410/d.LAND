@@ -10,7 +10,7 @@ function money(value: number | null, caveat: string) {
   if (value === null) return NOT_RECORDED;
   return (
     <>
-      {formatMyr(value)} <span className="text-subtle">({caveat})</span>
+      {formatMyr(value)} <span className="text-muted">({caveat})</span>
     </>
   );
 }
@@ -34,7 +34,7 @@ export function ParcelDetail({ parcel, headingRef }: { parcel: RegisterParcel; h
   return (
     <aside
       aria-labelledby="sel-h"
-      className="flex min-w-0 flex-[1_1_360px] flex-col gap-4 rounded-[10px] border border-teal bg-white p-5"
+      className="flex min-w-0 flex-[1_1_360px] flex-col gap-4 rounded-card border border-teal bg-white p-5"
     >
       <div className="flex flex-col gap-1.5">
         <span className="text-xs font-bold uppercase tracking-wider text-teal-ink">Selected parcel</span>
@@ -48,14 +48,14 @@ export function ParcelDetail({ parcel, headingRef }: { parcel: RegisterParcel; h
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
         {facts.map(([k, v]) => (
           <div key={k}>
-            <dt className="text-xs font-semibold text-subtle">{k}</dt>
+            <dt className="text-xs font-semibold text-muted">{k}</dt>
             <dd className="mt-0.5">{v}</dd>
           </div>
         ))}
       </dl>
       <div
-        className={`flex flex-col gap-1 rounded-lg px-3.5 py-3 text-sm ${
-          needsWork ? "bg-warn-soft text-warn-ink" : "bg-teal-wash text-teal-ink"
+        className={`flex flex-col gap-1 rounded-control px-3.5 py-3 text-sm ${
+          needsWork ? "bg-amber-soft text-amber-ink" : "bg-teal-wash text-teal-ink"
         }`}
       >
         <strong>{verification.heading}</strong>

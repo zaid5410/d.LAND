@@ -17,7 +17,7 @@ export function PasswordForm({ forced }: { forced: boolean }) {
     <form action={action} aria-label="Change password" className="flex flex-col gap-4" noValidate>
       {errors.form && <FormError>{errors.form}</FormError>}
       {state.done && (
-        <p role="status" className="rounded-md bg-teal-soft px-3 py-2.5 text-sm font-semibold text-teal-ink">
+        <p role="status" className="rounded-control bg-teal-soft px-3 py-2.5 text-sm font-semibold text-teal-ink">
           Your password has been changed. Any other browser signed in to your account has been signed out.
         </p>
       )}

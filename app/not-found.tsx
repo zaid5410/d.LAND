@@ -10,7 +10,7 @@ export default function NotFound() {
   return (
     <Main>
       <div className="flex flex-col items-start gap-3">
-        <h1 className="text-3xl font-bold text-navy">Page not found</h1>
+        <h1 className="text-display font-bold tracking-tight text-navy">Page not found</h1>
         <p className="text-[15px] text-muted">
           There is no page at this address. If you followed a link to a parcel, its ID is not in the demonstration
           data.

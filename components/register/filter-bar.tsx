@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import { Field, inputCls } from "@/components/ui";
+import { SearchField, Select } from "@/components/ui";
 import { EMPTY_FILTERS, serialiseFilters, type ParcelFilters } from "@/lib/filters";
 import { UTILISATION_LABELS } from "@/lib/overview";
 import type { Utilisation } from "@/lib/types";
@@ -80,7 +80,6 @@ export function FilterBar({
     const query = buildQuery({ ...filters, ...next }, keepParams);
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
   };
-  const cls = (active: boolean) => (active ? `${inputCls} border-teal` : inputCls);
   const active = Boolean(serialiseFilters(filters));
   const cleared = buildQuery(EMPTY_FILTERS, keepParams);
 
@@ -89,73 +88,72 @@ export function FilterBar({
       role="search"
       aria-label="Filter parcels"
       onSubmit={(event) => event.preventDefault()}
-      className="flex flex-wrap items-end gap-4 rounded-[10px] border border-line bg-white px-5 py-4"
+      className="flex flex-wrap items-end gap-4 rounded-card border border-line bg-white px-5 py-4 shadow-card"
     >
       {withSearch && (
-        <Field id={`${idPrefix}-q`} label="Search by ID, district or ministry" className="flex-[2_1_260px]">
-          <input
-            id={`${idPrefix}-q`}
-            type="search"
-            value={q}
-            onChange={(event) => {
-              setQ(event.target.value);
-              update({ q: event.target.value });
-            }}
-            placeholder="e.g. Petaling or DL-SEL"
-            className={cls(filters.q !== "")}
-          />
-        </Field>
+        <SearchField
+          id={`${idPrefix}-q`}
+          label="Search by ID, district or ministry"
+          className="flex-[2_1_260px]"
+          active={filters.q !== ""}
+          value={q}
+          onChange={(event) => {
+            setQ(event.target.value);
+            update({ q: event.target.value });
+          }}
+          placeholder="e.g. Petaling or DL-SEL"
+        />
       )}
       {fields.includes("state") && (
-        <Field id={`${idPrefix}-state`} label="State" className="flex-[1_1_180px]">
-          <select
-            id={`${idPrefix}-state`}
-            value={filters.state ?? ""}
-            onChange={(event) => update({ state: event.target.value || null })}
-            className={cls(filters.state !== null)}
-          >
-            <option value="">All states</option>
-            {withCurrent(states, filters.state).map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-        </Field>
+        <Select
+          id={`${idPrefix}-state`}
+          label="State"
+          className="flex-[1_1_180px]"
+          active={filters.state !== null}
+          value={filters.state ?? ""}
+          onChange={(event) => update({ state: event.target.value || null })}
+        >
+          <option value="">All states</option>
+          {withCurrent(states, filters.state).map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </Select>
       )}
       {fields.includes("ministry") && (
-        <Field id={`${idPrefix}-ministry`} label="Ministry" className="flex-[1_1_180px]">
-          <select
-            id={`${idPrefix}-ministry`}
-            value={filters.ministry ?? ""}
-            onChange={(event) => update({ ministry: event.target.value || null })}
-            className={cls(filters.ministry !== null)}
-          >
-            <option value="">All ministries</option>
-            {withCurrent(ministries, filters.ministry).map((m) => (
-              <option key={m} value={m}>
-                {m}
-              </option>
-            ))}
-          </select>
-        </Field>
+        <Select
+          id={`${idPrefix}-ministry`}
+          label="Ministry"
+          className="flex-[1_1_180px]"
+          active={filters.ministry !== null}
+          value={filters.ministry ?? ""}
+          onChange={(event) => update({ ministry: event.target.value || null })}
+        >
+          <option value="">All ministries</option>
+          {withCurrent(ministries, filters.ministry).map((m) => (
+            <option key={m} value={m}>
+              {m}
+            </option>
+          ))}
+        </Select>
       )}
       {fields.includes("utilisation") && (
-        <Field id={`${idPrefix}-util`} label="Observed utilisation" className="flex-[1_1_180px]">
-          <select
-            id={`${idPrefix}-util`}
-            value={filters.utilisation ?? ""}
-            onChange={(event) => update({ utilisation: (event.target.value || null) as Utilisation | null })}
-            className={cls(filters.utilisation !== null)}
-          >
-            <option value="">All</option>
-            {UTILISATIONS.map((u) => (
-              <option key={u} value={u}>
-                {UTILISATION_LABELS[u]}
-              </option>
-            ))}
-          </select>
-        </Field>
+        <Select
+          id={`${idPrefix}-util`}
+          label="Observed utilisation"
+          className="flex-[1_1_180px]"
+          active={filters.utilisation !== null}
+          value={filters.utilisation ?? ""}
+          onChange={(event) => update({ utilisation: (event.target.value || null) as Utilisation | null })}
+        >
+          <option value="">All</option>
+          {UTILISATIONS.map((u) => (
+            <option key={u} value={u}>
+              {UTILISATION_LABELS[u]}
+            </option>
+          ))}
+        </Select>
       )}
       <div className="flex min-h-11 items-center gap-4">
         <span role="status" className="text-sm text-muted">

@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export function Breadcrumb({ items }: { items: { label: string; href?: string }[] }) {
   return (
-    <nav aria-label="Breadcrumb" className="text-sm text-subtle">
+    <nav aria-label="Breadcrumb" className="text-sm text-muted">
       {items.map((it, i) => (
         <span key={it.label}>
           {i > 0 && " / "}

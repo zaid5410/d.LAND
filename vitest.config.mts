@@ -4,7 +4,7 @@ import { defineConfig } from "vitest/config";
 const root = fileURLToPath(new URL(".", import.meta.url));
 
 // Two projects (ARCHITECTURE.md §4):
-// - unit: fast, pure tests in tests/*.test.ts (npm test)
+// - unit: fast, pure tests in tests/*.test.ts, and component tests in tests/*.test.tsx (npm test)
 // - db:   integration tests against a real Postgres in tests/db/** (npm run test:db)
 export default defineConfig({
   resolve: {
@@ -24,7 +24,7 @@ export default defineConfig({
         test: {
           name: "unit",
           environment: "node",
-          include: ["tests/*.test.ts"],
+          include: ["tests/*.test.{ts,tsx}"],
         },
       },
       {

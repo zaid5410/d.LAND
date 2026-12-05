@@ -158,7 +158,7 @@ The repository root is the Next.js application (the brief's `dland/` folder), so
 │  ├─ actions/                   # ActionTable*, ActionEditor*, ResetButton*
 │  ├─ states/                    # IdleByState* (tiles, bar chart, table; ticket 25)
 │  ├─ admin/                     # AdminNav*, AccountTable* (ticket 22), LandByMinistry* (tiles, table; ticket 24)
-│  └─ ui/                        # Badge, StatusPill, Card, Table, EmptyState, Disclosure
+│  └─ ui/                        # Design system (ticket 26, D22): Button/ButtonLink, Pill, FilterChip, SearchField, Select, MetricTile, Callout, Card, SortableHeader, EmptyState, SegmentedToggle, TableScroll
 ├─ data/
 │  └─ parcels.json               # Synthetic parcels (seed source for the database): 12 in the MVP, about 40 from ticket 23 (D19)
 ├─ db/
@@ -179,6 +179,7 @@ The repository root is the Next.js application (the brief's `dland/` folder), so
 │  ├─ config/scoring.ts          # SCORING_CONFIG (versioned weights, bands)
 │  ├─ config/geography.ts        # The 16 states and federal territories, in a fixed order (ticket 23)
 │  ├─ config/ministries.ts       # Ministry codes with their Malay and English names (ticket 23)
+│  ├─ config/palette.ts          # Design-system colours as data, contrast pairs and contrastRatio() (ticket 26, D22)
 │  ├─ decision-engine.ts         # evaluateGate1/2/3, assessOption, recommendParcel
 │  ├─ portfolio.ts               # summarisePortfolio(parcels, filters), summariseRows(rows)
 │  ├─ overview.ts                # Overview data: per-parcel rows, risk-flag text, tile text
@@ -194,6 +195,8 @@ The repository root is the Next.js application (the brief's `dland/` folder), so
 │  ├─ portfolio.test.ts
 │  ├─ validation.test.ts
 │  ├─ fixtures.test.ts           # The real parcels.json passes validation and covers required cases
+│  ├─ palette.test.ts            # Every colour pair meets WCAG 2.2 AA; theme matches palette.ts; no hex colours elsewhere (ticket 26)
+│  ├─ ui-components.test.tsx     # Design-system components rendered to HTML: roles, aria-sort, aria-pressed, labels (ticket 26)
 │  ├─ db/                        # Integration tests (npm run test:db), real Postgres
 │  │  ├─ parcels.test.ts         # Seed → read back → deep-equals parcels.json
 │  │  └─ actions.test.ts         # Update, reject invalid input, reset
@@ -591,7 +594,7 @@ A dependency-free SVG component (`SchematicMap`) draws a simplified outline of P
 
 ## 11. UI, accessibility and content
 
-- **Theme tokens** (Tailwind): `navy` (primary, headers), `teal` (accents, actions), white and slate neutrals. *From ticket 26 (D22), the Phase 3 design system replaces these: navy 900 `#0B1F3F`, teal 700 `#0F766E`, canvas `#F5F7FA`, utilisation colours idle `#B45309`, underutilised `#6D4AA8`, utilised `#0F766E`, unknown `#5F6B7A`, and self-hosted Inter. The full set is on the Phase 3 design canvas and in `lib/config/palette.ts`. Two values differ from the canvas, as approved by the product owner on 4 Dec 2026: input, select and search borders use `#64748B` (4.76:1 on white), not the canvas's `#94A3B8` (2.56:1, below the 3:1 WCAG needs for control borders); `#E2E8F0` stays for card borders and rules, which are decorative. The map's selected-state outline, a 2 px amber `#F59E0B` line over a 4 px navy `#0B1F3F` halo, meets 3:1 when **at least one** of its two lines reaches 3:1 against each map shade (amber against the darkest shade, navy against the lightest). Map shades are not tested against white, because each value is always also given as text in the tooltip, panel and table.* Status colours (pass, fail, unknown, not applicable; high, moderate, low) are always paired with a text label or icon.
+- **Design system** (ticket 26, D22): the colour tokens are in the `@theme` block of `app/globals.css` and, as data for charts and the map, in `lib/config/palette.ts`; `tests/palette.test.ts` checks the two match, that every pair in `CONTRAST_PAIRS` meets WCAG 2.2 AA (4.5:1 text, 3:1 graphics and control borders), and that no hex colour is written anywhere else in `app/`, `components/` or `lib/`. The theme also holds the canvas type scale (`text-display` 32/40, `text-h2` 22/30, `text-h3` 17/24, `text-figure` 30/36), radii (`rounded-control` 8 px, `rounded-card` 12 px, `rounded-panel` 16 px) and `shadow-card`. Inter is self-hosted through `next/font`, so no font request leaves the app's domain. Figures use tabular figures (`tabular-nums`) on the elements that show them, not on the whole page, because Inter's tabular forms also widen hyphens in parcel IDs. Every screen uses the shared components in `components/ui/`. Key values: navy 900 `#0B1F3F`, teal 700 `#0F766E`, canvas `#F5F7FA`, utilisation colours idle `#B45309`, underutilised `#6D4AA8`, utilised `#0F766E`, unknown `#5F6B7A`, and self-hosted Inter. The full set is on the Phase 3 design canvas and in `lib/config/palette.ts`. Two values differ from the canvas, as approved by the product owner on 4 Dec 2026: input, select and search borders use `#64748B` (4.76:1 on white), not the canvas's `#94A3B8` (2.56:1, below the 3:1 WCAG needs for control borders); `#E2E8F0` stays for card borders and rules, which are decorative. The map's selected-state outline, a 2 px amber `#F59E0B` line over a 4 px navy `#0B1F3F` halo, meets 3:1 when **at least one** of its two lines reaches 3:1 against each map shade (amber against the darkest shade, navy against the lightest). Map shades are not tested against white, because each value is always also given as text in the tooltip, panel and table. Status colours (pass, fail, unknown, not applicable; high, moderate, low) are always paired with a text label or icon.
 - **Synthetic banner**: rendered in `app/layout.tsx`, so it appears on every page and cannot be dismissed: "**Synthetic demonstration data — not for official decisions.**"
 - **Accessibility**: semantic landmarks, one `<h1>` per page, labelled form controls, keyboard-operable filters and editors, visible focus, WCAG 2.2 AA contrast, `<table>` with `<caption>` and `scope` headers. On small screens, tables scroll horizontally inside a labelled region or collapse into cards.
 - **Locale**: UK English. `format.ts` uses `Intl` with `en-GB` / `en-MY` for dates (`2 Dec 2026`), `RM 1,234,567`, and `12.5 ha`. Missing values show "Not recorded", never `0` or a dash alone.

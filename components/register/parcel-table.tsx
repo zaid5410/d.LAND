@@ -9,8 +9,8 @@ import type { Utilisation } from "@/lib/types";
 /** Pill colours by observed utilisation. Each pill also carries its label. */
 export const UTILISATION_TONE: Readonly<Record<Utilisation, Tone>> = {
   idle: "idle",
-  underutilised: "pass",
-  utilised: "navySoft",
+  underutilised: "underutilised",
+  utilised: "utilised",
   unknown: "neutral",
 };
 
@@ -29,7 +29,7 @@ export function ParcelTable({ rows, totalParcels, filters, selectedId, onSelect 
   return (
     <TableScroll label="Parcel table, scrolls sideways on small screens">
       <table className="w-full min-w-[700px] border-collapse text-sm">
-        <caption className="px-4 py-3.5 text-left text-[13px] text-subtle">
+        <caption className="px-4 py-3.5 text-left text-[13px] text-muted">
           {shown} synthetic parcels · area in hectares · suggested pathway is advisory
         </caption>
         <thead>
@@ -74,7 +74,7 @@ export function ParcelTable({ rows, totalParcels, filters, selectedId, onSelect 
                 <td className="px-3 py-3">
                   <div className="flex flex-col gap-0.5">
                     <span className="font-semibold">{OUTCOME_LABELS[p.outcome]}</span>
-                    {p.flag && <span className="text-xs text-warn-ink">{p.flag}</span>}
+                    {p.flag && <span className="text-xs text-amber-ink">{p.flag}</span>}
                   </div>
                 </td>
                 <td className="whitespace-nowrap px-3 py-3">

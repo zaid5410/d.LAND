@@ -25,8 +25,8 @@ export function AdminNav() {
             aria-current={active ? "page" : undefined}
             className={
               active
-                ? "rounded-md bg-navy px-3.5 py-2.5 text-[15px] font-semibold text-white no-underline hover:text-white"
-                : "rounded-md border border-line bg-white px-3.5 py-2.5 text-[15px] font-medium text-navy no-underline hover:bg-navy-soft"
+                ? "rounded-control bg-navy px-3.5 py-2.5 text-[15px] font-semibold text-white no-underline hover:text-white"
+                : "rounded-control border border-line bg-white px-3.5 py-2.5 text-[15px] font-medium text-navy no-underline hover:bg-info-soft"
             }
           >
             {page.label}

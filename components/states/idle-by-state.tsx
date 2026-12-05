@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import { FilterBar } from "@/components/register/filter-bar";
-import { Card, TableScroll } from "@/components/ui";
+import { Card, EmptyNote, MetricTile, TableScroll } from "@/components/ui";
 import { applyFilters, EMPTY_FILTERS, parseFilters, type FilterableParcel, type ParcelFilters } from "@/lib/filters";
 import { formatHectares, formatHectaresNumber } from "@/lib/format";
 import {
@@ -91,13 +91,13 @@ export function IdleByState({ parcels, ministries }: Props) {
       />
 
       {shown.length === 0 && filters.ministry !== null && (
-        <p className="rounded-[10px] border border-line bg-white px-5 py-4 text-[15px] text-body">
+        <EmptyNote>
           No parcels match these filters —{" "}
           <Link href="/states" scroll={false} className="font-semibold">
             clear filters
           </Link>
           .
-        </p>
+        </EmptyNote>
       )}
 
       <section aria-labelledby="totals-h" className="flex flex-col gap-3">
@@ -106,18 +106,15 @@ export function IdleByState({ parcels, ministries }: Props) {
         </h2>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-4">
           {TILES.map((t) => (
-            <div
+            <MetricTile
               key={t.key}
               data-testid={`tile-${t.key}`}
-              className="flex flex-col gap-1.5 rounded-[10px] border border-line bg-white p-[18px]"
+              label={t.label}
+              value={formatHectares(total[t.key].ha)}
+              note={plural(total[t.key].parcels)}
             >
-              <span className="text-[13px] font-semibold text-muted">{t.label}</span>
-              <span className="text-2xl font-bold tracking-tight text-navy sm:whitespace-nowrap">
-                {formatHectares(total[t.key].ha)}
-              </span>
-              <span className="text-[15px] font-semibold text-body">{plural(total[t.key].parcels)}</span>
-              <span className="text-xs text-subtle">Malaysia · {scope}</span>
-            </div>
+              <span className="text-xs text-muted">Malaysia · {scope}</span>
+            </MetricTile>
           ))}
         </div>
         <p data-testid="unknown-note" className="text-sm text-body">
@@ -130,7 +127,7 @@ export function IdleByState({ parcels, ministries }: Props) {
           <h2 id="chart-h" className="text-lg font-bold text-navy">
             Idle and underutilised area by state
           </h2>
-          <p id="chart-desc" className="text-[13px] text-subtle">
+          <p id="chart-desc" className="text-[13px] text-muted">
             Combined hectares for each state and federal territory. Each bar is labelled with its value; the table below
             holds the same figures.
           </p>
@@ -143,9 +140,9 @@ export function IdleByState({ parcels, ministries }: Props) {
               className="grid grid-cols-1 gap-1 text-sm sm:grid-cols-[170px_1fr_150px] sm:items-center sm:gap-3"
             >
               <span className="font-semibold">{row.state}</span>
-              <div aria-hidden="true" className="h-3 overflow-hidden rounded-md bg-line-soft">
+              <div aria-hidden="true" className="h-3 overflow-hidden rounded-control bg-line-soft">
                 <div
-                  className="h-3 rounded-md bg-idle"
+                  className="h-3 rounded-control bg-idle"
                   style={{ width: `${maxHa === 0 ? 0 : (row.combined.ha / maxHa) * 100}%` }}
                 />
               </div>
@@ -163,7 +160,7 @@ export function IdleByState({ parcels, ministries }: Props) {
         </h2>
         <TableScroll label="Idle and underutilised land by state, scrolls sideways on small screens">
           <table className="w-full min-w-[760px] border-collapse text-sm">
-            <caption className="px-5 py-3.5 text-left text-[13px] text-subtle">
+            <caption className="px-5 py-3.5 text-left text-[13px] text-muted">
               Idle and underutilised synthetic parcels by state · {scope} · area in hectares · parcels with unknown
               utilisation are counted separately
             </caption>

@@ -1,45 +1,101 @@
 @import "tailwindcss";
 
-/* d.LAND public-sector palette: navy, teal and white. */
+/*
+ * d.LAND design system, "Modern government" (ticket 26, D22; ARCHITECTURE.md §11).
+ * Every colour here must match lib/config/palette.ts, which also holds the
+ * contrast pairs; tests/palette.test.ts checks both. No hex colour may be
+ * written anywhere else in the app.
+ */
 @theme {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
-  --color-navy: #12284c;
-  --color-navy-2: #1d3a66;
-  --color-navy-soft: #e3e9f3;
+  /* Brand */
+  --color-navy: #0b1f3f;
+  --color-navy-700: #12284c;
+  --color-navy-600: #1d3a66;
   --color-teal: #0f766e;
   --color-teal-hover: #0b5a54;
   --color-teal-ink: #0b4f49;
   --color-teal-soft: #dcefea;
   --color-teal-wash: #e6f4f1;
   --color-teal-mist: #9fe0d4;
+  --color-amber: #f59e0b;
+
+  /* Text and surfaces */
   --color-ink: #1b2430;
   --color-body: #3e4856;
-  --color-muted: #4a5565;
-  --color-subtle: #556070;
-  --color-line: #dde3ea;
+  --color-muted: #556070;
+  --color-field: #64748b;
+  --color-line: #e2e8f0;
   --color-line-soft: #eef2f7;
-  --color-canvas: #f3f5f8;
-  --color-field: #b8c2ce;
+  --color-canvas: #f5f7fa;
+
+  /* Text on navy */
+  --color-on-dark: #dce4f0;
+  --color-on-dark-muted: #c3cfe2;
+  --color-on-dark-error: #ffd7d2;
+
+  /* Synthetic-data banner and the "unknown" status */
   --color-amber-soft: #fff4d6;
   --color-amber-line: #e9c46a;
   --color-amber-ink: #5c3b00;
+
+  /* Advisory callout */
+  --color-callout-soft: #fff8e8;
+  --color-callout-line: #f3d9a4;
+
+  /* Fail and errors */
   --color-red: #b42318;
   --color-red-soft: #fbe4e1;
   --color-red-wash: #fdf3f2;
   --color-red-line: #e8a39b;
   --color-red-ink: #8e1b1b;
-  --color-warn-soft: #fff1d6;
-  --color-warn-ink: #6e4200;
+
+  /* "Suggested for review" and other information */
   --color-info-soft: #e8eef7;
   --color-info-ink: #1f3a66;
   --color-grey-soft: #eceff3;
+
+  /* Observed utilisation */
   --color-idle: #b45309;
   --color-idle-soft: #fdecd8;
   --color-idle-ink: #7a3a00;
-  --color-unknown: #6b7686;
-  --color-lease: #2f6fa8;
+  --color-under: #6d4aa8;
+  --color-under-soft: #ede7f6;
+  --color-under-ink: #4c2e85;
+  --color-utilised: #0f766e;
+  --color-unknown: #5f6b7a;
+
+  /* Suggested pathway: further review is neutral grey, never red */
+  --color-path-retain: #1d3a66;
+  --color-path-repurpose: #0e7c72;
+  --color-path-lease: #2f6fa8;
+  --color-path-disposal: #b45309;
+  --color-path-review: #5f6b7a;
+
+  /* Type scale (size / line height), from the canvas */
+  --text-display: 2rem;
+  --text-display--line-height: 2.5rem;
+  --text-h2: 1.375rem;
+  --text-h2--line-height: 1.875rem;
+  --text-h3: 1.0625rem;
+  --text-h3--line-height: 1.5rem;
+  --text-figure: 1.875rem;
+  --text-figure--line-height: 2.25rem;
+
+  /* Radius: 8 controls, 12 cards, 16 panels; pills use rounded-full */
+  --radius-control: 0.5rem;
+  --radius-card: 0.75rem;
+  --radius-panel: 1rem;
+
+  /* Shadow: one soft card shadow */
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.06);
 }
+
+/* Figures (key figures, numeric table columns) use Inter's tabular figures with
+   the `tabular-nums` utility, so they line up. It is not set on the whole page,
+   because in Inter it also widens hyphens, which would spread out parcel IDs
+   such as DL-SEL-001. */
 
 /* Base styles live in the base layer so Tailwind utilities can override them. */
 @layer base {
@@ -60,12 +116,13 @@
     color: var(--color-teal-hover);
   }
 
+  /* A 3 px focus ring on every focusable element. */
   :focus-visible {
     outline: 3px solid var(--color-teal);
     outline-offset: 2px;
   }
-  /* On navy (the header and the decision summary) the teal ring is only
-     2.7:1; a light ring keeps it above 3:1 (WCAG 1.4.11). */
+  /* On navy (the header and the decision summary) the teal ring is too dark
+     to see; a light ring keeps it above 3:1 (WCAG 1.4.11). */
   .on-dark :focus-visible {
     outline-color: var(--color-teal-mist);
   }

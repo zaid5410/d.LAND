@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Card } from "@/components/ui";
+import { Callout, Card } from "@/components/ui";
 import { formatDate, NOT_RECORDED } from "@/lib/format";
 import type { OptionView } from "@/lib/assessment";
 
@@ -17,12 +17,12 @@ function List({ items, empty }: { items: readonly string[]; empty: string }) {
 /** Gate 3 for one option: responsibilities and the advisory notice (§8.6). */
 export function Gate3Panel({ option }: { option: OptionView }) {
   const g = option.gate3;
-  const item = "text-xs font-semibold text-subtle";
+  const item = "text-xs font-semibold text-muted";
   return (
     <Card aria-labelledby={`g3-h-${option.id}`} className="flex flex-col gap-4 p-5">
       <div className="flex flex-col gap-1">
         <h2 id={`g3-h-${option.id}`} className="text-lg font-bold text-navy">{g.heading}</h2>
-        <span className="text-[13px] text-subtle">{g.note}</span>
+        <span className="text-[13px] text-muted">{g.note}</span>
       </div>
       <dl className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-x-6 gap-y-4 text-sm">
         <div>
@@ -62,7 +62,9 @@ export function Gate3Panel({ option }: { option: OptionView }) {
           <dd className="mt-1">{formatDate(g.reviewDate)}</dd>
         </div>
       </dl>
-      <p className="rounded-lg bg-canvas px-3 py-2.5 text-[13px] text-body">{g.advisoryNotice}</p>
+      <Callout role={null} className="text-[13px]">
+        {g.advisoryNotice}
+      </Callout>
     </Card>
   );
 }
