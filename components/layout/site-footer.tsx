@@ -12,7 +12,7 @@ export function SiteFooter() {
   const onMethod = usePathname() === "/method";
   return (
     <footer className="border-t border-line bg-white">
-      <div className="mx-auto flex max-w-[1200px] flex-wrap justify-between gap-2 px-6 py-4 text-[13px] text-muted">
+      <div className="mx-auto flex max-w-[1100px] flex-wrap justify-between gap-2 px-6 py-4 text-[13px] text-muted">
         <span>
           d.LAND prototype · LEADERISE-PRESTIJ CPS-SC 2026 · Synthetic data only · Suggestions are
           advisory and never approvals

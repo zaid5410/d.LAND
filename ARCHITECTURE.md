@@ -139,7 +139,7 @@ The repository root is the Next.js application (the brief's `dland/` folder), so
 /
 ├─ proxy.ts                     # Optimistic sign-in check: no session cookie → /login (§10.6)
 ├─ app/
-│  ├─ layout.tsx                 # Shell: header, nav, synthetic-data banner, footer
+│  ├─ layout.tsx                 # Shell: banner, top bar, sidebar (by role), footer (ticket 27, D23)
 │  ├─ page.tsx                   # /                 Overview
 │  ├─ land/page.tsx              # /land             Land register
 │  ├─ assessment/[id]/page.tsx   # /assessment/:id   Decision matrix (Gates 1–3)
@@ -147,17 +147,18 @@ The repository root is the Next.js application (the brief's `dland/` folder), so
 │  ├─ actions/page.tsx           # /actions          Action tracker
 │  ├─ actions/actions.ts         # Server Actions: updateAction, resetActions
 │  ├─ method/page.tsx            # /method           Method and limitations
+│  ├─ find/page.tsx              # /find?q=          "Find a parcel": redirects to a parcel or the filtered register (ticket 27)
 │  ├─ error.tsx                  # Data failed its checks, or the database is unreachable
 │  └─ not-found.tsx              # Unknown parcel IDs
 ├─ components/
-│  ├─ layout/                    # SyntheticBanner, SiteNav, PageHeader
+│  ├─ layout/                    # SyntheticBanner, SiteHeader* (top bar, menu drawer), SideNav*, FindParcelForm, PageHeader, Breadcrumb
 │  ├─ portfolio/                 # MetricTiles, PathwayBreakdown, RiskFlags, SchematicMap*
 │  ├─ register/                  # FilterBar*, ParcelTable, ParcelDetail, EvidenceList
 │  ├─ assessment/                # OptionPicker*, Gate1Table, Gate2Scorecard, Gate3Panel, DecisionSummary
 │  ├─ scenarios/                 # ScenarioTable, BaselineDelta, NonMonetisedImpacts
 │  ├─ actions/                   # ActionTable*, ActionEditor*, ResetButton*
 │  ├─ states/                    # IdleByState* (tiles, bar chart, table; ticket 25)
-│  ├─ admin/                     # AdminNav*, AccountTable* (ticket 22), LandByMinistry* (tiles, table; ticket 24)
+│  ├─ admin/                     # AccountTable* (ticket 22), LandByMinistry* (tiles, table; ticket 24)
 │  └─ ui/                        # Design system (ticket 26, D22): Button/ButtonLink, Pill, FilterChip, SearchField, Select, MetricTile, Callout, Card, SortableHeader, EmptyState, SegmentedToggle, TableScroll
 ├─ data/
 │  └─ parcels.json               # Synthetic parcels (seed source for the database): 12 in the MVP, about 40 from ticket 23 (D19)
@@ -175,6 +176,7 @@ The repository root is the Next.js application (the brief's `dland/` folder), so
 │  ├─ db/                        # server-only persistence layer
 │  │  ├─ client.ts               # pg connection pool from DATABASE_URL
 │  │  ├─ parcels.ts              # getParcels(), getParcel(id): rows → validated Parcel objects
+│  │  ├─ nav-counts.ts           # getNavCounts(): parcels, and pending accounts for admins (ticket 27)
 │  │  └─ actions.ts              # getActionRows(), updateActionRow(), resetActionRows()
 │  ├─ config/scoring.ts          # SCORING_CONFIG (versioned weights, bands)
 │  ├─ config/geography.ts        # The 16 states and federal territories, in a fixed order (ticket 23)
@@ -186,6 +188,8 @@ The repository root is the Next.js application (the brief's `dland/` folder), so
 │  ├─ states.ts                  # summariseIdleByState(parcels): idle and underutilised land by state (ticket 25)
 │  ├─ ministries.ts              # summariseByMinistry(parcels): parcels and hectares by ministry and utilisation (ticket 24)
 │  ├─ filters.ts                 # Filter types, parse/serialise URL params, applyFilters
+│  ├─ navigation.ts              # buildNavGroups(isAdmin, counts), isCurrentItem: the sidebar's groups (ticket 27, D23)
+│  ├─ find-parcel.ts             # findParcels, findParcelHref: where "Find a parcel" goes (ticket 27, D23)
 │  ├─ actions.ts                 # Pure: default action rows from Gate 3, merge with saved edits
 │  ├─ format.ts                  # RM, hectares, dates (en-GB), percentages
 │  ├─ geo/                       # Simplified Natural Earth state outlines + SOURCE.md (ticket 28, D21)
@@ -202,7 +206,8 @@ The repository root is the Next.js application (the brief's `dland/` folder), so
 │  │  └─ actions.test.ts         # Update, reject invalid input, reset
 │  ├─ e2e/                       # Playwright browser tests (npm run test:e2e)
 │  │  ├─ overview.spec.ts, register.spec.ts, assessment.spec.ts,
-│  │  └─ scenarios.spec.ts, actions.spec.ts, method.spec.ts
+│  │  ├─ scenarios.spec.ts, actions.spec.ts, method.spec.ts
+│  │  └─ navigation.spec.ts      # Sidebar, icon-only sidebar, menu drawer, page header, "Find a parcel" (ticket 27)
 │  └─ helpers/builders.ts        # makeParcel(), makeOption() test builders
 ├─ .github/workflows/ci.yml
 ├─ playwright.config.ts
@@ -545,8 +550,19 @@ Action tracker edits are validated by a second pure function, `validateActionEdi
 | `/admin/users` | `requireAdmin()`, `listAccounts()`; list and manage accounts (ticket 22) | Row actions | `buildAccountRows`; Server Actions for activate, disable, re-enable, make/remove admin, password reset |
 | `/admin/ministries` | `requireAdmin()`, `getParcels()` (ticket 24) | `FilterBar` (state) | `summariseByMinistry` |
 | `/states` | `requireUser()`, `getParcels()` (ticket 25) | `FilterBar` (ministry) | `summariseIdleByState` |
+| `/find?q=` | `requireUser()`, `getParcels()`, then `redirect()`; renders nothing (ticket 27) | None | `findParcelHref` |
 
 Every route in this table except the three public ones calls `requireUser()` or `requireAdmin()` before it reads any data (§10.6). `/method` reads no data and is protected by the proxy.
+
+**App shell (ticket 27, D23).** The root layout renders the synthetic-data banner, the top bar and, for a signed-in user, the sidebar, then the page and the footer. The layout builds the sidebar's groups on the server with `buildNavGroups(isAdmin, counts)`: **Portfolio** (Overview, By state, Land register), **Follow-up** (Action tracker), **Reference** (Method and limits), and, for administrators only, **Administration** (Accounts, Land by ministry). For anyone else the Administration group is never built, so it is never in their HTML. The counts come from `getNavCounts()`, two small count queries: the parcel count on Land register and, for administrators only, the number of accounts waiting for activation on Accounts. If the counts fail, the sidebar is shown without them. The current page is marked with `aria-current="page"`; a parcel's assessment and scenarios mark Land register. A user who must change a reset password, and anyone signed out, gets no sidebar and no search.
+
+- **1200 px and up:** a 248 px sidebar with group titles, labels and counts.
+- **960–1199 px:** a 72 px icon-only sidebar. Each link keeps its label as its accessible name and shows it as a tooltip on hover and keyboard focus.
+- **Below 960 px:** the top bar has a **Menu** button (`aria-expanded`) that opens a drawer: "Find a parcel" first, then the same groups, then the user and "Sign out". Focus moves to the search, Tab stays inside the top bar and drawer, the rest of the page is `inert`, and Esc, Close or a tap outside closes it and returns focus to the button. Following a link or searching closes it.
+
+**"Find a parcel"** is a GET form to `/find`. A parcel matches when the text is part of its ID, district or ministry code (as the register's own search), or is its state's full name, ignoring case. An exact parcel ID, or a single match, goes to that parcel's assessment; a state's name with several parcels goes to `/land?state=…`; anything else, including no match, goes to `/land?q=…`, which shows the register's empty state when nothing matches. So the register always shows exactly the parcels the search found (`tests/find-parcel.test.ts` checks this against the real data).
+
+**Page header.** Every page starts with `PageHeader`: a breadcrumb (group › page, such as "Portfolio › Land register › DL-SEL-001"), one `<h1>`, a one-line purpose, an optional smaller line (such as the scoring version) and at most one primary action. Content is at most 1100 px wide.
 
 ### 10.3 Portfolio aggregation (`lib/portfolio.ts`)
 `summarisePortfolio(parcels, filters)` returns:
@@ -659,6 +675,7 @@ One journey test per screen, run against a production build (`npm run build && n
 | Action tracker | An edit is saved and survives a reload, and names the editor; an invalid edit shows a field error; reset (after confirming) restores the defaults |
 | Method | Weights and bands match `SCORING_CONFIG` |
 | Accounts (`admin-users.spec.ts`, ticket 22) | Activating a pending account lets it sign in; disabling signs the owner out at their next request; a password reset shows a temporary password once, ends the old session and forces a new password; a non-admin gets the not-found page. At 1280 px and 360 px |
+| Navigation (`navigation.spec.ts`, ticket 27) | The sidebar at 1280 px (three groups for a user, the current page marked, every page reached, the Administration group never in a user's HTML), the icon-only sidebar at 1024 px (names and tooltips), the menu drawer at 360 px (search first, focus kept inside, Esc and Close return focus, a link closes it), the same page header on every page, and "Find a parcel" for one match, several, a state and none. The admin projects check the Administration group. At 1280 px and 360 px |
 | Land by ministry (`admin-ministries.spec.ts`, ticket 24) | Every ministry's row and the total row match `summariseByMinistry`, largest area first; the state filter narrows every figure and survives a reload; each ministry links to the register filtered to it (keeping the state); the empty state appears for a state with no parcels; a non-admin gets the not-found page. At 1280 px and 360 px |
 
 Every test also checks that the synthetic-data banner is visible. Tests run in Chromium at 1280 px, and the register and action tracker tests also at 360 px.

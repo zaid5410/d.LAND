@@ -6,7 +6,7 @@ import { Gate1Table } from "@/components/assessment/gate1-table";
 import { Gate2Scorecard } from "@/components/assessment/gate2-scorecard";
 import { Gate3Panel } from "@/components/assessment/gate3-panel";
 import { OptionPicker, type PickerOption } from "@/components/assessment/option-picker";
-import { Breadcrumb, Main, Stepper } from "@/components/layout";
+import { Main, PageHeader, Stepper } from "@/components/layout";
 import { ButtonLink, Callout, EmptyNote } from "@/components/ui";
 import { buildAssessmentView, GATE1_STATUS_LABELS, type AssessmentView } from "@/lib/assessment";
 import { requireUser } from "@/lib/auth/session";
@@ -67,20 +67,23 @@ export default async function AssessmentPage({ params }: PageProps<"/assessment/
         holdLabel="further review"
       />
       <Main>
-        <Breadcrumb items={[{ label: "Land register", href: "/land" }, { label: view.parcelId }, { label: "Decision matrix" }]} />
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="flex flex-col gap-1.5">
-            <h1 className="text-display font-bold tracking-tight text-navy">Decision matrix · {view.parcelId}</h1>
-            <p className="text-[15px] text-muted">
-              {view.facts} · Scoring config <span data-testid="scoring-version">{view.scoringVersion}</span>
-            </p>
-          </div>
-          {!furtherReview && (
-            <ButtonLink href={`/scenarios/${view.parcelId}`} variant="secondary">
-              Compare scenarios
-            </ButtonLink>
-          )}
-        </div>
+        <PageHeader
+          breadcrumb={[{ label: "Portfolio" }, { label: "Land register", href: "/land" }, { label: view.parcelId }]}
+          title={`Decision matrix · ${view.parcelId}`}
+          intro={view.facts}
+          meta={
+            <>
+              Scoring config <span data-testid="scoring-version">{view.scoringVersion}</span>
+            </>
+          }
+          action={
+            furtherReview ? undefined : (
+              <ButtonLink href={`/scenarios/${view.parcelId}`} variant="secondary">
+                Compare scenarios
+              </ButtonLink>
+            )
+          }
+        />
 
         {view.blockedAlert && (
           <Callout tone="danger" role={null} className="flex items-start gap-3.5 px-5 py-4">

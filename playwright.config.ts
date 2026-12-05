@@ -43,26 +43,28 @@ export default defineConfig({
     },
     {
       // The land register, the method page, the accessibility check, the
-      // sign-in journey and the summary by state also run at 360 px (§12.3).
+      // sign-in journey, the summary by state and the navigation (ticket 27)
+      // also run at 360 px (§12.3).
       name: "mobile-360",
       use: { ...devices["Desktop Chrome"], viewport: { width: 360, height: 800 }, ...SIGNED_IN },
-      testMatch: ["register.spec.ts", "method.spec.ts", "accessibility.spec.ts", "auth.spec.ts", "states.spec.ts"],
+      testMatch: ["register.spec.ts", "method.spec.ts", "accessibility.spec.ts", "auth.spec.ts", "states.spec.ts", "navigation.spec.ts"],
       dependencies: ["setup"],
     },
-    // Account administration (ticket 22) and the land summary by ministry
-    // (ticket 24) run at 1280 px and 360 px, signed in as the test admin. Each
+    // Account administration (ticket 22), the land summary by ministry
+    // (ticket 24) and the Administration group of the navigation (ticket 27)
+    // run at 1280 px and 360 px, signed in as the test admin. Each
     // account test makes its own accounts, and the ministry summary only
     // reads, so the two widths can run at the same time.
     {
       name: "admin-1280",
       use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 }, ...SIGNED_IN_ADMIN },
-      testMatch: ["admin-users.spec.ts", "admin-ministries.spec.ts"],
+      testMatch: ["admin-users.spec.ts", "admin-ministries.spec.ts", "navigation.spec.ts"],
       dependencies: ["setup"],
     },
     {
       name: "admin-360",
       use: { ...devices["Desktop Chrome"], viewport: { width: 360, height: 800 }, ...SIGNED_IN_ADMIN },
-      testMatch: ["admin-users.spec.ts", "admin-ministries.spec.ts"],
+      testMatch: ["admin-users.spec.ts", "admin-ministries.spec.ts", "navigation.spec.ts"],
       dependencies: ["setup"],
     },
     // The action tracker runs at 1280 px and 360 px (§12.3). Its tests save and
