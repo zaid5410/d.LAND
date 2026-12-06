@@ -31,7 +31,7 @@ The scans first check that the figures are on the page, so a scan cannot pass wi
 - [ ] An action tracker edit shows at once, survives a reload, names its editor and is visible from a second browser. Reset restores the defaults.
 - [ ] `/states` shows both figure cards (11 lots · 41.65 ha; 58 lots · 234.68 ha), the Kuala Lumpur card first, both unchanged under a ministry filter.
 - [ ] The Overview's two summaries link to their cards. `/method` names both sources.
-- [ ] On `/`, `/states` and `/method`, the banner names both figures, and "official" appears only in "not for official use" and the banner.
+- [ ] On `/`, `/states` and `/method`, the banner names both figures, and the figures' own text uses "official" only in "not for official use".
 
 ---
 
