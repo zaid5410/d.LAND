@@ -20,12 +20,13 @@ Each screen was screenshotted at 1280 px and 360 px, signed in as an administrat
 | 2 · Overview, 360 px | `/` | Matches |
 | 3 · Navigation, desktop and mobile menu | Sidebar at 1280 px; drawer at 360 px | Matches |
 | 4 · Land register | `/land` | Matched after the table fix below |
-| 5 · By state | `/states` | Matches |
-| 6 · Admin, land by ministry | `/admin/ministries` | Matches |
+| 5 · By state | `/states` | Matches (checked again after the header change below) |
+| 6 · Admin, land by ministry | `/admin/ministries` | Matches (checked again after the header change below) |
 
 **Fixed in this ticket**
 - **Overview filters beside the heading.** On artboard 1 the State, Ministry and Utilisation filters sit beside the heading. At 1280 px the app put them under it, because the three drop-downs and the "Showing N of M parcels" count were too wide to fit. The drop-downs now keep a compact width in one row, with the count below them. The page header's own column also gives way (its purpose line wraps) before an action drops below it.
 - **Register table at 1280 px.** The table was 751 px wide in a 682 px box, so the "Suggested pathway" column was cut off and had to be scrolled sideways. Sortable column headers could not wrap. Now a long header wraps onto two lines, as on the artboard ("Area (ha)", "Suggested pathway"), with its arrow beside it, and the table fits at 1280 px. From 960 to 1199 px it still scrolls inside its own labelled box, as before.
+- **The same header change on By state and Land by ministry.** Both tables use the same sortable headers, so both screens were checked again after the change, at 1280 px and 360 px, signed in as an administrator (Land by ministry in hectares and in parcels). At 1280 px each table fits its 982 px box, with no sideways page scroll, and still matches artboards 5 and 6. At 360 px there is no sideways page scroll; the headers stay on one line, and the tables (720 px and 760 px) scroll inside their own box, as approved in ticket 31.
 
 **Intentional differences, left as they are** (each was recorded when its screen was built, in tickets 27–31)
 - Every page has the same header, with a breadcrumb and the scoring-configuration line on the Overview. Artboard 1 has neither.
@@ -52,7 +53,7 @@ Colour is never the only cue. Utilisation has a marker shape as well as a colour
 
 ### 3. Manual demonstration check (ARCHITECTURE.md §12.5) on production
 
-Run on 6 Dec 2026 (09:33–09:40 UTC) on https://dland-sooty.vercel.app, serving `main` at commit `4c9cd6e` (ticket 31). The check used Playwright at 1280 px and 360 px, signed in through the login form as a temporary administrator and a temporary user (`@example.test`, created for the check) in two separate browser contexts. All items passed.
+Run on 6 Dec 2026 (09:33–09:40 UTC) on https://dland-sooty.vercel.app, serving `main` at commit `4c9cd6e` (ticket 31). The check used Playwright at 1280 px and 360 px, signed in through the login form as a temporary administrator and a temporary user (`@example.test`, created for the check) in two separate browser contexts. All items passed for the code then on production.
 
 - [x] Every route loads (200) for both accounts at both widths, with the banner and one `<h1>`: `/`, `/states`, `/land`, `/actions`, `/method`, `/account/password`, and `/assessment/[id]` and `/scenarios/[id]` for all 40 parcels (86 routes).
 - [x] Unknown IDs and routes (`/assessment/DL-XXX-999`, `/scenarios/DL-XXX-999`, `/no-such-page`) show the not-found page (404), with the banner.
@@ -63,7 +64,7 @@ Run on 6 Dec 2026 (09:33–09:40 UTC) on https://dland-sooty.vercel.app, serving
 - [x] The banner is visible on every page, including the not-found pages.
 - [x] There is no sideways page scroll at 360 px or 1280 px on any of these pages, admin pages included. Wide tables scroll inside their own box.
 
-The two layout fixes in this ticket were not yet on production at the time of this check. They are checked locally at 1280 px and 360 px (§1), and every browser test passes on them. After the merge, the no-sideways-scroll item is to be repeated on production.
+**Open: repeat after the merge.** This check ran before this ticket's two layout fixes (the sortable headers and the Overview filters) reached production, so it does not yet show §12.5 for the code this ticket ships. They are checked locally at 1280 px and 360 px (§1), and every browser test passes on them. After the merge and deployment, the no-sideways-scroll item and a quick pass of the others are to be repeated on production, and recorded here with the new commit. Until then, the acceptance criterion "every item in §12.5 passes on production" is not met.
 
 Production had no saved edits before the check, and was reset to the defaults after it. Afterwards, both temporary accounts were disabled and their sessions ended. The check script is not committed, because it edits and resets production data.
 

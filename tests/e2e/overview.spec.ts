@@ -104,6 +104,27 @@ test("shows the key figures, next steps, map, pathways and utilisation for every
   await expect(page.getByLabel("Search by ID, district or ministry")).toHaveCount(0);
 });
 
+test("at 1280 px the filters sit beside the heading, in one row, as on artboard 1", async ({ page }) => {
+  // Ticket 32: at 1280 px they used to drop below the heading.
+  test.skip((page.viewportSize()?.width ?? 0) < 1280, "artboard 1 is the 1280 px layout");
+  await page.goto("/");
+  const heading = await page.getByRole("heading", { level: 1, name: "Overview" }).boundingBox();
+  const figures = await page.getByTestId("figure-parcels").boundingBox();
+  const boxes = await Promise.all(
+    ["State", "Ministry", "Observed utilisation"].map((label) => page.getByLabel(label, { exact: true }).boundingBox()),
+  );
+  expect(heading).not.toBeNull();
+  expect(figures).not.toBeNull();
+  for (const box of boxes) {
+    expect(box).not.toBeNull();
+    // To the right of the heading, and in the header, above the key figures.
+    expect(box!.x).toBeGreaterThan(heading!.x + heading!.width);
+    expect(box!.y + box!.height).toBeLessThan(figures!.y);
+  }
+  // One row: the three drop-downs share a top edge.
+  expect(new Set(boxes.map((box) => Math.round(box!.y))).size).toBe(1);
+});
+
 test("a filter updates the URL, figures, next steps and map together, and survives a reload", async ({ page }) => {
   await page.goto("/");
   await openFilters(page);
