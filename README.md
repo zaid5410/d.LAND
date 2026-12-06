@@ -13,8 +13,9 @@ A working prototype of the d.LAND MVP described in [`BRIEF.md`](./BRIEF.md) and 
 
 | Route | Screen |
 | --- | --- |
-| `/` | Portfolio overview: figures, state map, pathway breakdown and risk flags for the filtered parcels |
-| `/land` | Land register: search, filters, a selected parcel's facts and evidence, and an empty state when nothing matches |
+| `/` | Overview: four key figures, "Next steps to review", the interactive state map, the suggested-pathway bars and utilisation by area, all for the State, Ministry and Utilisation filters |
+| `/states` | Idle and underutilised land by state: totals, a "Find a state" search, a ministry filter, and a sortable table with stacked bars and a Malaysia total row. Each figure links to the register |
+| `/land` | Land register: search, drop-downs, utilisation chips and column sorting, all kept in the URL; a selected parcel's facts and evidence; cards and a Filters button on a phone; an empty state when nothing matches |
 | `/assessment/[id]` | Decision matrix: Gates 1–3 for each option, an option picker and the decision summary. For example `/assessment/DL-SEL-001` (an option suggested for review) and `/assessment/DL-WPK-002` (options blocked at Gate 1) |
 | `/scenarios/[id]` | Scenario comparison: every option against the retain baseline, with indicative / modelled costs, funding, risks and non-monetised impacts |
 | `/actions` | Action tracker: one row per parcel, edited inline and saved for everyone signed in, showing who last changed each row, with a reset to the defaults |
@@ -29,7 +30,15 @@ Every other page, and every save, needs a signed-in, active account (ARCHITECTUR
 
 The sidebar groups the screens into Portfolio (Overview, By state, Land register), Follow-up (Action tracker), Reference (Method and limits) and, for administrators only, Administration (Accounts, Land by ministry). From 960 to 1199 px it shows icons only; below 960 px a Menu button opens it as a drawer (ARCHITECTURE.md §10.2, D23).
 
-Filters are kept in the URL, so a filtered view can be shared or reloaded. Every screen except `/method` is computed per request from the database by the decision engine (`lib/decision-engine.ts`); nothing it suggests is stored.
+Filters and sorting are kept in the URL, so a view can be shared or reloaded. Every screen except `/method` is computed per request from the database by the decision engine (`lib/decision-engine.ts`); nothing it suggests is stored.
+
+### The state map
+
+The Overview's map of Malaysia's 13 states and 3 federal territories is **illustrative, not an authoritative boundary or cadastral map**. It is shaded by idle and underutilised hectares (or parcel count), a state is selected with a click, a tap or the keyboard, and "View as table" shows the same figures as a table. Parcel positions are synthetic and approximate.
+
+- **Outlines:** [Natural Earth](https://www.naturalearthdata.com/) 1:10m *Admin 1 – States, Provinces*, v5.1.2, simplified to about 9 KB and bundled with the app as `lib/geo/malaysia-states.json`. Nothing is loaded from another site: no tiles, no keys, and the Content Security Policy stays `default-src 'self'`.
+- **Licence:** public domain. Natural Earth needs no permission or credit; the map's caption credits it anyway.
+- **Rebuilding:** `lib/geo/SOURCE.md` records the source file, its SHA-256 and each simplification step; `npm run geo:build -- <file> --check` confirms the bundled file matches.
 
 ## Run locally (from a clean clone)
 
@@ -98,6 +107,7 @@ You need Node.js 22 (see `.nvmrc`; `nvm use` picks it up) and access to the Neon
 | `npm run check:bundle` | After a build, fails if a connection string, database password or password hash reached any file sent to browsers |
 | `npm run user:create-admin -- <email>` | Makes `<email>` an active administrator: promotes and activates an existing account, or creates one after asking for a name and a password (hidden prompt, never on the command line) |
 | `npm run user:activate -- <email>` | Activates a pending account from the command line. Usually done at `/admin/users` instead |
+| `npm run geo:build -- <file> [--check]` | Rebuilds the state map's outlines (`lib/geo/malaysia-states.json`) from the Natural Earth file named in `lib/geo/SOURCE.md`; `--check` fails if the bundled file differs |
 
 The database scripts read `.env.local` when it exists; variables already set in the environment win.
 
@@ -145,7 +155,7 @@ npm run test:e2e
 
 The browser tests sign in first: a setup project (`tests/e2e/auth.setup.ts`) uses `DATABASE_URL_UNPOOLED` to create an active test user and admin (`@example.test` addresses, random passwords), signs each in through the login form and saves the session for the other tests. `auth.spec.ts` covers sign-up, sign-in, sign-out and the redirects, starting signed out.
 
-There is one journey test per screen in `tests/e2e/`, plus `smoke.spec.ts` (every route, the banner, the Content Security Policy and the not-found pages) and `accessibility.spec.ts` (WCAG 2.2 AA rules with axe, one `<h1>` per page, and a keyboard walk-through of every screen with a visible focus ring on every stop). They run at 1280 px, and the register, action tracker, method, accessibility, sign-in, by-state, navigation and admin tests also at 360 px; the navigation test also checks the icon-only sidebar at 1024 px.
+There is one journey test per screen in `tests/e2e/`, plus `smoke.spec.ts` (every route, the banner, the Content Security Policy and the not-found pages) and `accessibility.spec.ts` (WCAG 2.2 AA rules with axe, one `<h1>` per page, and a keyboard walk-through of every screen with a visible focus ring on every stop; it also covers the admin pages, the map with a state selected, a parcel's summary and the table view, the menu drawer and the phone filter panels). They run at 1280 px, and the register, action tracker, method, accessibility, sign-in, by-state, navigation and admin tests also at 360 px; the navigation test also checks the icon-only sidebar at 1024 px.
 
 Before a demonstration, run the manual check in ARCHITECTURE.md §12.5 on the production URL. The last results, with the artboard comparison and the §15 traceability, are in [`docs/demo-check.md`](./docs/demo-check.md).
 

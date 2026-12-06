@@ -1,3 +1,61 @@
+# Demonstration checks
+
+Repeat the ARCHITECTURE.md §12.5 check on production before each demonstration. The latest check comes first.
+
+# Ticket 32: Phase 3 design, accessibility and demonstration check
+
+Record of the final check of Phase 3 (TICKETS.md, ticket 32), carried out on 6 Dec 2026.
+
+## 1. Side-by-side comparison with the Phase 3 artboards
+
+Each screen was screenshotted at 1280 px and 360 px, signed in as an administrator as the artboards are, next to its artboard on the [Phase 3 design canvas](https://claude.ai/artifact/1Ms4k4wwR8uqqPUpwq4DAy).
+
+| Artboard | Screen | Result |
+| --- | --- | --- |
+| 0 · Design system | Colours, type and components on every screen | Matches |
+| Component · Banner and top bar | Every page | Matches |
+| Component · Side navigation | Every page from 1200 px | Matches |
+| Component · Interactive state map | `/` | Matches |
+| 1 · Overview, 1280 px | `/` | Matched after the filter fix below |
+| 2 · Overview, 360 px | `/` | Matches |
+| 3 · Navigation, desktop and mobile menu | Sidebar at 1280 px; drawer at 360 px | Matches |
+| 4 · Land register | `/land` | Matched after the table fix below |
+| 5 · By state | `/states` | Matches |
+| 6 · Admin, land by ministry | `/admin/ministries` | Matches |
+
+**Fixed in this ticket**
+- **Overview filters beside the heading.** On artboard 1 the State, Ministry and Utilisation filters sit beside the heading. At 1280 px the app put them under it, because the three drop-downs and the "Showing N of M parcels" count were too wide to fit. The drop-downs now keep a compact width in one row, with the count below them. The page header's own column also gives way (its purpose line wraps) before an action drops below it.
+- **Register table at 1280 px.** The table was 751 px wide in a 682 px box, so the "Suggested pathway" column was cut off and had to be scrolled sideways. Sortable column headers could not wrap. Now a long header wraps onto two lines, as on the artboard ("Area (ha)", "Suggested pathway"), with its arrow beside it, and the table fits at 1280 px. From 960 to 1199 px it still scrolls inside its own labelled box, as before.
+
+**Intentional differences, left as they are** (each was recorded when its screen was built, in tickets 27–31)
+- Every page has the same header, with a breadcrumb and the scoring-configuration line on the Overview. Artboard 1 has neither.
+- The Overview's filters are labelled "All states" and "All ministries", and "Observed utilisation", as in the register, rather than the artboard's "All 16" and "All 13".
+- The Overview shows "Utilisation by area" at 360 px as well (ticket 29).
+- The register's search matches ID, district and ministry, not state. The parcel panel has no close button, and keeps the app's button labels (ticket 30).
+- By state and Land by ministry have a total row, and a status line under their filters. "By utilisation" sorts by the idle plus underutilised share (ticket 31).
+- The sidebar's note sits at the bottom of the sidebar, not straight under the links. The "pending" badge on Accounts shows only when accounts are waiting.
+- The banner text is the one set in ticket 13.
+
+## 2. Accessibility
+
+Automated in `tests/e2e/accessibility.spec.ts`, at 1280 px and 360 px, on every screen and state:
+
+- **axe-core** with the WCAG 2.0, 2.1 and 2.2 A and AA rules. Every violation fails, not only serious and critical ones; none are reported. Covered: the Overview (also filtered), the register (also empty, with a parcel selected, and filtered and sorted), both assessment cases, scenarios, By state (also empty, and filtered and sorted), the action tracker and its edit form, method, the not-found page, change password, the sign-in pages (also with errors), and, signed in as an administrator, Accounts and Land by ministry (also in parcels for one state, and empty).
+- **The map:** a state selected from the keyboard, a parcel's summary card open, and the table view.
+- **The drawer and the phone filters:** the menu drawer open at 360 px, and the panels behind the Overview's and the register's "Filters" buttons.
+- **One `<h1>`** on every page.
+- **Keyboard walk-through:** Tab, starting at the top of the page, reaches every link, button and form control in document order, and every stop has a focus ring of at least 3:1 against the background behind it. The map's states and markers are Tab stops too. With the drawer open, the page behind is inert, so the walk covers the top bar and the drawer.
+
+The map's keyboard use (Tab to a state, Enter to select it, Enter on a marker to open its card, Esc to close it) is tested in `map.spec.ts`. The drawer's (focus starts on the search, stays inside, Esc returns it to the Menu button) is tested in `navigation.spec.ts`.
+
+Colour is never the only cue. Utilisation has a marker shape as well as a colour, every pill carries its word, every bar has its figure in text, and the map's shading is also given in its panel, the tooltips and the table view.
+
+## 3. Manual demonstration check (ARCHITECTURE.md §12.5) on production
+
+*Pending: run on https://dland-sooty.vercel.app once this ticket is merged and deployed, signed in as an administrator and as a user.*
+
+---
+
 # Ticket 20: design, accessibility and demonstration check
 
 Record of the final check before the demonstration (TICKETS.md, ticket 20), carried out on 3 Dec 2026. Repeat the §12.5 check before each demonstration.

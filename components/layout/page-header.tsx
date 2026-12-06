@@ -28,7 +28,9 @@ export function PageHeader({
     <div className="flex flex-col gap-2">
       {breadcrumb && breadcrumb.length > 0 && <Breadcrumb items={breadcrumb} />}
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-1.5">
+        {/* The heading's column gives way (its purpose line wraps) before the
+            action drops below it (ticket 32). */}
+        <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-1.5">
           {badge ? (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
               <h1 className="text-display font-bold tracking-tight text-navy">{title}</h1>
