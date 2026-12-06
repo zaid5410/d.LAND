@@ -979,3 +979,58 @@ Added 6 December 2026. The product owner approved showing one **aggregate figure
 - [ ] README and ARCHITECTURE.md match what was built.
 
 **Architecture:** §6, §12.4, §12.5, §14 (D24), §16.
+
+---
+
+# Phase 5 — the idle lots in the land register
+
+Added 6 December 2026 at the product owner's request. The owner wants every lot behind the two learning figures (tickets 33 and 34), 11 in W.P. Kuala Lumpur and 58 held by PTP, listed in the Land register, and approved estimated data for them. Decision D25 in `ARCHITECTURE.md` §14 records it and changes D24: the lots are now added to the totals. The same definition of done and review loop apply.
+
+**Still never stored:** lot, PT or title numbers, file numbers, mukim, addresses, place names, coordinates, per-lot dates, per-lot areas or anything else from the source lists. Every field of an estimated lot is either a figure total shared out, or "not recorded".
+
+| # | Ticket | Depends on |
+|---|---|---|
+| 36 | The 69 idle lots in the land register, as estimated parcels | 35 |
+
+---
+
+## 36. The 69 idle lots in the land register, as estimated parcels
+
+*Added 6 Dec 2026 at the owner's request.* **Design:** no artboard; uses the existing design system (`Pill`, register table and cards). **Routes:** every parcel screen.
+
+**Goal.** The Land register (and every other screen) lists all 69 idle lots behind the two learning figures as parcels, each clearly marked "Estimated, for learning only", so a user filtering on W.P. Kuala Lumpur sees 2 demo parcels and 15 estimated lots, not 2.
+
+**Scope**
+- **Data** (`data/parcels.json`, after the 40 synthetic parcels, which stay byte for byte unchanged): 69 parcels, `DL-<state code>-041` to `-109`.
+  - 11 from the Kuala Lumpur figure: one per lot, in its ministry (KPKT 1, KKD 1, KPM 4, KPKM 3, JPM 2).
+  - 58 from the PTP figure: one per lot, in its state, as the figure gives the lot counts. The ministry is **NRES** (estimated: PTP's ministry), because the stored figure has none.
+  - **Area (estimated):** each figure row's area (Kuala Lumpur rows converted from m²) shared equally among its lots, in hectares rounded to six decimal places, with the rounding remainder on the row's last lot, so each row's lots add up to the row's total (the figures stay 41.65 ha and 234.68 ha).
+  - `utilisation: "idle"`; `district: "Not recorded"`; `titleStatus`, `annualHoldingCostMyr`, `indicativeValueMyr` and `location` all `null` (unknown).
+  - One evidence item: "Estimated from the Kuala Lumpur (or PTP) idle-land figure, for learning only", `synthetic: true`, `asOf: null`.
+  - Two options, `retain` and `repurpose`: all six Gate 1 checks `unknown` ("Not assessed: estimated lot"), all five ratings `null`, costs `null`, `fundingStatus: "unconfirmed"`. The engine therefore suggests **Further review** for every one. No estimated pathway, score or check result is invented.
+  - A new optional field `estimateOf: "kl_idle_figure" | "ptp_idle_figure"`, absent on the 40 synthetic parcels.
+- **Database:** migration `0006_parcel_estimate.sql` adds `parcels.estimate_of text NULL` with a check on the two values; seed and loader map it (absent ⇄ `NULL`), so the round-trip test still deep-equals the file.
+- **Validation:** `estimateOf` is optional and one of the two values; a parcel with `estimateOf` must be `idle`, have `location: null` and `district: "Not recorded"`.
+- **Screens:**
+  - an "Estimated, for learning only" pill on the parcel's register row and phone card, and on its assessment page header, next to a one-line note that its area is a share of the figure's total and nothing else about it is known;
+  - the register's lead and caption say "40 synthetic parcels and 69 estimated lots" (counts from data, not typed);
+  - the map shows the estimated lots in their state's counts and shading; they have no marker (no location);
+  - Overview, By state, Land by ministry, Scenarios and the Action tracker include them like any parcel.
+- **Figure cards and banner:** the two cards and Overview summaries keep their totals; their note now says the lots are also listed in the register as estimated parcels and counted in the totals. The PTP card adds that its 4 W.P. Kuala Lumpur lots may overlap the Kuala Lumpur figure's 11, which the stored totals cannot check. The banner's second sentence becomes "The idle-land figures and the 69 estimated lots built from them are for learning purposes only."
+- **Production:** the new data reaches production only by `npm run db:seed -- --allow-production` after merge, with the owner's go-ahead; it clears saved action tracker edits (§9.3).
+- **Docs:** `BRIEF.md` amendments (D25), ARCHITECTURE.md §1, §9.1, §9.2, §9.4, §10.2, §14 (D25), §16; README; `docs/demo-check.md`.
+
+**Acceptance criteria**
+- [ ] Unit tests check that:
+  - the file holds 109 parcels, the first 40 unchanged;
+  - the estimated lots' counts and areas, grouped by `estimateOf` and ministry (KL) or state (PTP), equal the figure rows (to within 0.000001 ha);
+  - every estimated lot holds only the fields above, with nothing from the source lists;
+  - every estimated lot's recommendation is Further review;
+  - validation rejects a bad `estimateOf`, or an estimated lot with a location, a district or a non-idle utilisation.
+- [ ] The database round trip (`npm run test:db`) deep-equals the file, including `estimateOf`.
+- [ ] Playwright, at 1280 px and 360 px: the register with State = W.P. Kuala Lumpur shows 17 parcels, 15 with the pill; an estimated lot's assessment page shows the pill and note; the banner shows the new sentence; no banned word, and "official" appears in the new text only in "not for official use".
+- [ ] The accessibility check (axe) reports no issues on `/register` (filtered to W.P. Kuala Lumpur), an estimated lot's page, `/states` and `/`.
+- [ ] `npm run check:files` passes; no source list is committed.
+- [ ] README and ARCHITECTURE.md match what was built.
+
+**Architecture:** §1, §9, §10.2, §14 (D24, D25), §16.
