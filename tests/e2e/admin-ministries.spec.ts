@@ -16,6 +16,7 @@ import {
 } from "@/lib/ministries";
 import { countMatching, FILTER_STATES, PARCEL_COUNT, PARCELS, registerStatus } from "./fixture";
 import { STORAGE } from "./support/accounts";
+import { hydrated } from "./support/hydration";
 import { mainNav } from "./support/nav";
 
 // Land summary by ministry (tickets 24 and 31; artboard 6; ARCHITECTURE.md
@@ -178,6 +179,41 @@ test("the ministry search narrows the list but never the total", async ({ page }
   await page.getByTestId("empty-ministries").getByRole("link", { name: "clear filters" }).click();
   await expect(page).toHaveURL(/\/admin\/ministries$/);
   await expect(page.getByLabel("Find a ministry")).toHaveValue("");
+});
+
+test("typing a search of several words quickly keeps every character", async ({ page }) => {
+  // The URL lags behind the box and holds the search trimmed; the box must
+  // not snap back to an earlier value ("home") as the URL catches up.
+  await page.goto("/admin/ministries");
+  const box = page.getByLabel("Find a ministry");
+  await hydrated(box);
+  // About 20 keys a second: fast enough that the URL lands after the next key.
+  await box.pressSequentially("home affairs", { delay: 50 });
+  await expect(page).toHaveURL(/\/admin\/ministries\?q=home\+affairs$/);
+  await expect(box).toHaveValue("home affairs");
+  expect(ministryRowsShown(ALL.rows, view({ q: "home affairs" })).map((r) => r.code)).toEqual(["KDN"]);
+  await expectTable(page, ALL, view({ q: "home affairs" }));
+});
+
+test("below 640 px the table scrolls inside its own region, with the ministry column fixed", async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 1280) >= 640, "phone only");
+  await page.goto("/admin/ministries");
+  const summary = page.getByTestId("table-summary");
+  await summary.scrollIntoViewIfNeeded();
+  await expect(summary).toBeInViewport({ ratio: 1 });
+  const region = page.getByRole("region", { name: /Land by ministry, scrolls sideways/ });
+  expect(await region.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+  await table(page).locator("tbody tr").first().scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  // The ministry column leaves room for the parcels beside it.
+  await expect(table(page).locator("tbody tr").first().locator("td").first()).toBeInViewport({ ratio: 1 });
+
+  const first = table(page).locator("tbody tr").first().getByRole("rowheader");
+  const before = (await first.boundingBox())!.x;
+  await region.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
+  await expect.poll(async () => (await first.boundingBox())!.x).toBe(before);
+  await expect(first).toBeInViewport();
+  await expect(table(page).locator("tbody tr").first().locator("td").last()).toBeInViewport();
 });
 
 test("the Administration group links to both admin pages", async ({ page }) => {

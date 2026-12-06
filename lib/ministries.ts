@@ -313,6 +313,9 @@ export function ministryRowsShown<T extends MinistryRow>(rows: readonly T[], vie
         return row.parcels;
       case "ha":
         return row.ha;
+      // A share of nothing (null) sorts below every real share. No row has
+      // one today: a row exists only for a ministry holding parcels, and
+      // every parcel's area is above 0 (validation, §9.4).
       case "utilisation":
         return idleShare(row, view.unit) ?? -1;
       case "share":

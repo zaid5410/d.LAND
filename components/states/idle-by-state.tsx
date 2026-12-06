@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import { Card, EmptyNote, MetricTile, SearchField, Select, SortableHeader, TableScroll, UtilisationIcon } from "@/components/ui";
 import { useUrlCopy } from "@/components/ui/use-url-copy";
-import { applyFilters, EMPTY_FILTERS, serialiseFilters, type FilterableParcel } from "@/lib/filters";
+import { applyFilters, EMPTY_FILTERS, searchInUrl, serialiseFilters, type FilterableParcel } from "@/lib/filters";
 import { formatHectares } from "@/lib/format";
 import {
   DEFAULT_STATE_VIEW,
@@ -117,7 +117,8 @@ export function IdleByState({ parcels, ministries }: Props) {
 
   // Each control keeps its own copy of its value, so it changes at once and
   // follows the URL when that changes from elsewhere (back button, "clear filters").
-  const [q, setQ] = useUrlCopy(view.q);
+  // The URL holds the search trimmed (`parseFilters`), so that is what this box waits for.
+  const [q, setQ] = useUrlCopy(view.q, searchInUrl);
   const [ministry, setMinistry] = useUrlCopy(view.ministry ?? "");
   const [hideEmpty, setHideEmpty] = useUrlCopy(view.hideEmpty);
 

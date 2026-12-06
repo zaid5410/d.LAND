@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import parcelsJson from "@/data/parcels.json";
 import { STATE_NAMES } from "@/lib/config/geography";
-import { applyFilters, EMPTY_FILTERS } from "@/lib/filters";
+import { applyFilters, EMPTY_FILTERS, parseFilters, SEARCH_MAX, searchInUrl } from "@/lib/filters";
 import { summarisePortfolio } from "@/lib/portfolio";
 import {
   DEFAULT_STATE_SORT,
@@ -187,5 +187,16 @@ describe("stateBarScale", () => {
 
   it("is 0 with no state named when there is none", () => {
     expect(stateBarScale(summariseStateTable([]).rows)).toEqual({ state: null, ha: 0 });
+  });
+});
+
+describe("searchInUrl", () => {
+  it("is the search as the URL holds it, the same as parseFilters reads it back", () => {
+    expect(searchInUrl("  w.p. ")).toBe("w.p.");
+    expect(searchInUrl("w.p. kuala")).toBe("w.p. kuala");
+    expect(searchInUrl("x".repeat(150))).toHaveLength(SEARCH_MAX);
+    for (const text of ["", " sa", "Sabah ", "x".repeat(150)]) {
+      expect(searchInUrl(text)).toBe(parseFilters({ q: text }).q);
+    }
   });
 });

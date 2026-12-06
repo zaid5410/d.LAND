@@ -11,6 +11,7 @@ import {
   type StateView,
 } from "@/lib/states";
 import { countMatching, PARCEL_COUNT, PARCELS, registerStatus } from "./fixture";
+import { hydrated } from "./support/hydration";
 import { isNarrow, mainNav } from "./support/nav";
 
 // Idle and underutilised land by state (tickets 25 and 31; artboard 5;
@@ -159,6 +160,39 @@ test("the state search and 'Hide states with none' narrow the list but never the
   await expect(page).toHaveURL(/\/states\?sort=state&dir=asc$/);
   await expect(page.getByLabel("Find a state")).toHaveValue("");
   await expect(page.getByLabel("Hide states with none")).not.toBeChecked();
+});
+
+test("typing a search of several words quickly keeps every character", async ({ page }) => {
+  // The URL lags behind the box and holds the search trimmed; the box must
+  // not snap back to an earlier value ("w.p.") as the URL catches up.
+  await page.goto("/states");
+  const box = page.getByLabel("Find a state");
+  await hydrated(box);
+  // About 20 keys a second: fast enough that the URL lands after the next key.
+  await box.pressSequentially("w.p. kuala", { delay: 50 });
+  await expect(page).toHaveURL(/\/states\?q=w\.p\.\+kuala$/);
+  await expect(box).toHaveValue("w.p. kuala");
+  await expectTable(page, ALL, view({ q: "w.p. kuala" }));
+});
+
+test("below 640 px the table scrolls inside its own region, with the state column fixed", async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 1280) >= 640, "phone only");
+  await page.goto("/states");
+  // The summary line sits above the scrolling region, so it is never cut off.
+  const summary = page.getByTestId("table-summary");
+  await summary.scrollIntoViewIfNeeded();
+  await expect(summary).toBeInViewport({ ratio: 1 });
+  const region = page.getByRole("region", { name: /Idle and underutilised land by state, scrolls sideways/ });
+  expect(await region.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+  await table(page).locator("tbody tr").first().scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  const first = table(page).locator("tbody tr").first().getByRole("rowheader");
+  const before = (await first.boundingBox())!.x;
+  await region.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
+  await expect.poll(async () => (await first.boundingBox())!.x).toBe(before);
+  await expect(first).toBeInViewport();
+  await expect(table(page).locator("tbody tr").first().locator("td").last()).toBeInViewport();
 });
 
 test("idle and underutilised figures link to the land register for that state", async ({ page }) => {
