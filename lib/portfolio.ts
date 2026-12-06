@@ -3,11 +3,13 @@ import { recommendParcel } from "./decision-engine";
 import { applyFilters, type ParcelFilters } from "./filters";
 import {
   PATHWAYS,
+  UTILISATIONS,
   type Gate1Status,
   type Outcome,
   type Parcel,
   type ParcelRecommendation,
   type ReviewFlag,
+  type Utilisation,
 } from "./types";
 
 // Portfolio aggregation for the Overview screen (ARCHITECTURE.md §10.3).
@@ -29,9 +31,23 @@ const REVIEW_FLAG_KEYS: Record<ReviewFlag, true> = {
 /** Every ReviewFlag. */
 export const REVIEW_FLAGS = Object.keys(REVIEW_FLAG_KEYS) as readonly ReviewFlag[];
 
+/** A number of parcels and their total area in hectares. */
+export interface AreaFigure {
+  parcels: number;
+  ha: number;
+}
+
 export interface PortfolioSummary {
   parcelCount: number;
   totalAreaHa: number;
+  /** Distinct states and federal territories among the parcels. */
+  stateCount: number;
+  /**
+   * Parcels and hectares by observed utilisation (ticket 29). Every
+   * utilisation is present; parcels and hectares sum to `parcelCount` and
+   * `totalAreaHa`.
+   */
+  byUtilisation: Record<Utilisation, AreaFigure>;
   /**
    * Holding cost over the parcels that record one. `totalMyr` is null when no
    * parcel records one, so it is shown as "Not recorded", never as RM 0.
@@ -72,6 +88,8 @@ function roundArea(value: number): number {
  * and summarises them on the client as filters change.
  */
 export interface PortfolioRow {
+  state: string;
+  utilisation: Utilisation;
   areaHa: number;
   annualHoldingCostMyr: number | null;
   outcome: Outcome;
@@ -83,6 +101,8 @@ export interface PortfolioRow {
 /** One parcel's summary row, from the parcel and its recommendation. */
 export function toPortfolioRow(parcel: Parcel, recommendation: ParcelRecommendation): PortfolioRow {
   return {
+    state: parcel.state,
+    utilisation: parcel.utilisation,
     areaHa: parcel.areaHa,
     annualHoldingCostMyr: parcel.annualHoldingCostMyr,
     outcome: recommendation.outcome,
@@ -99,9 +119,15 @@ export function summariseRows(rows: readonly PortfolioRow[]): PortfolioSummary {
   let restrictedParcels = 0;
   let verificationRequiredParcels = 0;
   let gate1IssueParcels = 0;
+  const byUtilisation = Object.fromEntries(UTILISATIONS.map((u) => [u, { parcels: 0, ha: 0 }])) as Record<
+    Utilisation,
+    AreaFigure
+  >;
 
   for (const row of rows) {
     pathwayBreakdown[row.outcome] += 1;
+    byUtilisation[row.utilisation].parcels += 1;
+    byUtilisation[row.utilisation].ha += row.areaHa;
     for (const flag of new Set(row.flags)) byFlag[flag] += 1;
     const statuses = new Set(row.gate1Statuses);
     const restricted = statuses.has("restricted");
@@ -114,6 +140,10 @@ export function summariseRows(rows: readonly PortfolioRow[]): PortfolioSummary {
   return {
     parcelCount: rows.length,
     totalAreaHa: roundArea(rows.reduce((sum, r) => sum + r.areaHa, 0)),
+    stateCount: new Set(rows.map((r) => r.state)).size,
+    byUtilisation: Object.fromEntries(
+      UTILISATIONS.map((u) => [u, { parcels: byUtilisation[u].parcels, ha: roundArea(byUtilisation[u].ha) }]),
+    ) as Record<Utilisation, AreaFigure>,
     annualHoldingCost: {
       totalMyr: known.length === 0 ? null : known.reduce((sum, r) => sum + r.annualHoldingCostMyr!, 0),
       knownCount: known.length,
@@ -127,12 +157,19 @@ export function summariseRows(rows: readonly PortfolioRow[]): PortfolioSummary {
 
 /**
  * Summarises the parcels that match `filters`. Pure: recommendations are
- * computed here with `config`, and the input is not changed.
+ * computed here with `config`, before filtering, so the `review` filter can
+ * read each parcel's flags. The input is not changed.
  */
 export function summarisePortfolio(
   parcels: readonly Parcel[],
   filters: ParcelFilters,
   config: ScoringConfig = SCORING_CONFIG,
 ): PortfolioSummary {
-  return summariseRows(applyFilters(parcels, filters).map((p) => toPortfolioRow(p, recommendParcel(p, config))));
+  const rows = parcels.map((p) => ({
+    id: p.id,
+    district: p.district,
+    ministry: p.ministry,
+    ...toPortfolioRow(p, recommendParcel(p, config)),
+  }));
+  return summariseRows(applyFilters(rows, filters));
 }

@@ -1,13 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef } from "react";
 import { ButtonLink, Card, EmptyState, chipClass } from "@/components/ui";
-import { applyFilters, parseFilters } from "@/lib/filters";
+import { applyFilters, parseFilters, REVIEW_FILTER_LABELS } from "@/lib/filters";
 import {
   PARCEL_PARAM,
   activeFilterLabels,
   emptyStateText,
+  registerHref,
   selectParcel,
   type RegisterParcel,
 } from "@/lib/register";
@@ -62,12 +64,24 @@ export function LandRegister({ parcels, states, ministries }: Props) {
       />
 
       {chips.length > 0 && (
-        <ul aria-label="Active filters" className="flex flex-wrap gap-2">
+        <ul aria-label="Active filters" className="flex flex-wrap items-center gap-2">
           {chips.map((chip) => (
             <li key={chip} className={chipClass(true)}>
               {chip}
             </li>
           ))}
+          {/* The review filter (ticket 29) has no control on the filter bar, so it gets its own way out. */}
+          {filters.review && (
+            <li>
+              <Link
+                href={registerHref({ ...filters, review: null }, requestedId)}
+                scroll={false}
+                className="inline-flex min-h-9 items-center text-sm font-semibold"
+              >
+                Remove filter: {REVIEW_FILTER_LABELS[filters.review]}
+              </Link>
+            </li>
+          )}
         </ul>
       )}
 

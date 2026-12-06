@@ -160,13 +160,16 @@ test("other filter parameters in the URL are ignored", async ({ page }) => {
   await expectSummary(page, ALL);
 });
 
-test("the Overview has a tile that opens the summary by state", async ({ page }) => {
-  await page.goto("/");
-  const tile = page.getByTestId("tile-by-state");
-  await expect(tile).toContainText(formatHectares(ALL.total.combined.ha));
-  await expect(tile).toContainText(`${ALL.total.combined.parcels} parcels`);
-  await tile.click();
-  await expect(page).toHaveURL(/\/states$/);
+test("the Overview's next steps open the summary by state, keeping the ministry", async ({ page }) => {
+  // Ticket 29: the "Next steps to review" prompt replaces ticket 25's tile.
+  await page.goto("/?ministry=KPM");
+  const step = page.getByTestId("next-top_states");
+  const kpm = summariseIdleByState(applyFilters(PARCELS, { ...EMPTY_FILTERS, ministry: "KPM" }));
+  const [first, second] = kpm.rows.filter((r) => r.combined.ha > 0).sort((a, b) => b.combined.ha - a.combined.ha);
+  await expect(step).toContainText(first!.state);
+  if (second) await expect(step).toContainText(second.state);
+  await step.getByRole("link", { name: "Compare states" }).click();
+  await expect(page).toHaveURL(/\/states\?ministry=KPM$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Idle and underutilised land by state");
 });
 

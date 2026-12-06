@@ -83,7 +83,7 @@ test("sign-in never redirects to another site", async ({ page }) => {
   await page.goto(`/login?next=${encodeURIComponent("//evil.example/land")}`);
   await signIn(page, user.email, user.password);
   await expect(page).toHaveURL("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Federal land portfolio overview" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
 });
 
 test("the public pages show the banner and no data, and pass the banned-word check", async ({ page }) => {

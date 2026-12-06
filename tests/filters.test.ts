@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  activeFilterCount,
   applyFilters,
   EMPTY_FILTERS,
   hasActiveFilters,
@@ -23,8 +24,20 @@ const ids = (filters: ParcelFilters) => applyFilters(parcels, filters).map((p) =
 
 describe("parseFilters", () => {
   it("reads every filter from URLSearchParams", () => {
-    const params = new URLSearchParams("state=Selangor&ministry=KPM&utilisation=idle&q=Petaling");
-    expect(parseFilters(params)).toEqual({ state: "Selangor", ministry: "KPM", utilisation: "idle", q: "Petaling" });
+    const params = new URLSearchParams("state=Selangor&ministry=KPM&utilisation=idle&q=Petaling&review=missing_evidence");
+    expect(parseFilters(params)).toEqual({
+      state: "Selangor",
+      ministry: "KPM",
+      utilisation: "idle",
+      q: "Petaling",
+      review: "missing_evidence",
+    });
+  });
+
+  it("ignores a review value that is not one of the review filters", () => {
+    expect(parseFilters(new URLSearchParams("review=tie")).review).toBeNull();
+    expect(parseFilters(new URLSearchParams("review=gate1")).review).toBeNull();
+    expect(parseFilters(new URLSearchParams("review=No_Eligible_Options")).review).toBe("no_eligible_options");
   });
 
   it("reads a Next.js searchParams object, taking the first of repeated values", () => {
@@ -61,17 +74,17 @@ describe("parseFilters", () => {
 
 describe("serialiseFilters", () => {
   it("writes parameters in a fixed order and leaves out empty filters", () => {
-    expect(serialiseFilters({ q: "Kepong", utilisation: "idle", ministry: null, state: "W.P. Kuala Lumpur" })).toBe(
-      "state=W.P.+Kuala+Lumpur&utilisation=idle&q=Kepong",
-    );
+    expect(
+      serialiseFilters({ review: "no_eligible_options", q: "Kepong", utilisation: "idle", ministry: null, state: "W.P. Kuala Lumpur" }),
+    ).toBe("state=W.P.+Kuala+Lumpur&utilisation=idle&q=Kepong&review=no_eligible_options");
     expect(serialiseFilters(EMPTY_FILTERS)).toBe("");
   });
 
   it.each<ParcelFilters>([
     EMPTY_FILTERS,
-    { state: "Selangor", ministry: "KPM", utilisation: "underutilised", q: "DL-SEL" },
-    { state: "W.P. Kuala Lumpur", ministry: null, utilisation: null, q: "a&b=c ?#%" },
-    { state: null, ministry: "KPKT", utilisation: "unknown", q: "Seberang Perai Tengah" },
+    { state: "Selangor", ministry: "KPM", utilisation: "underutilised", q: "DL-SEL", review: null },
+    { state: "W.P. Kuala Lumpur", ministry: null, utilisation: null, q: "a&b=c ?#%", review: "missing_evidence" },
+    { state: null, ministry: "KPKT", utilisation: "unknown", q: "Seberang Perai Tengah", review: "no_eligible_options" },
   ])("round-trips parse → serialise: %j", (filters) => {
     const query = serialiseFilters(filters);
     expect(parseFilters(new URLSearchParams(query))).toEqual(filters);
@@ -89,6 +102,18 @@ describe("hasActiveFilters", () => {
     expect(hasActiveFilters(EMPTY_FILTERS)).toBe(false);
     expect(hasActiveFilters({ ...EMPTY_FILTERS, q: "   " })).toBe(false);
     expect(hasActiveFilters({ ...EMPTY_FILTERS, ministry: "KPM" })).toBe(true);
+    expect(hasActiveFilters({ ...EMPTY_FILTERS, review: "missing_evidence" })).toBe(true);
+  });
+});
+
+describe("activeFilterCount", () => {
+  it("counts the filters that are set, ignoring blank search text", () => {
+    expect(activeFilterCount(EMPTY_FILTERS)).toBe(0);
+    expect(activeFilterCount({ ...EMPTY_FILTERS, q: "  " })).toBe(0);
+    expect(activeFilterCount({ ...EMPTY_FILTERS, state: "Kedah", utilisation: "idle" })).toBe(2);
+    expect(
+      activeFilterCount({ state: "Kedah", ministry: "KPM", utilisation: "idle", q: "muda", review: "missing_evidence" }),
+    ).toBe(5);
   });
 });
 
@@ -118,6 +143,25 @@ describe("applyFilters", () => {
   it("combines filters with AND", () => {
     expect(ids({ ...EMPTY_FILTERS, ministry: "KPM", utilisation: "idle", q: "muda" })).toEqual(["DL-KDH-003"]);
     expect(ids({ ...EMPTY_FILTERS, state: "Sabah", utilisation: "idle" })).toEqual([]);
+  });
+
+  it("matches the review filter against each parcel's flags", () => {
+    const flagged = [
+      { ...parcels[0]!, flags: ["no_eligible_options", "missing_evidence"] as const },
+      { ...parcels[1]!, flags: ["missing_evidence"] as const },
+      { ...parcels[2]!, flags: [] as const },
+      parcels[3]!,
+    ];
+    const reviewIds = (review: ParcelFilters["review"], extra: Partial<ParcelFilters> = {}) =>
+      applyFilters(flagged, { ...EMPTY_FILTERS, ...extra, review }).map((p) => p.id);
+    expect(reviewIds(null)).toEqual(["DL-SEL-001", "DL-WPK-002", "DL-KDH-003", "DL-SBH-010"]);
+    expect(reviewIds("no_eligible_options")).toEqual(["DL-SEL-001"]);
+    expect(reviewIds("missing_evidence")).toEqual(["DL-SEL-001", "DL-WPK-002"]);
+    expect(reviewIds("missing_evidence", { ministry: "KPKT" })).toEqual(["DL-WPK-002"]);
+  });
+
+  it("never matches a parcel without flags to a review filter", () => {
+    expect(ids({ ...EMPTY_FILTERS, review: "missing_evidence" })).toEqual([]);
   });
 
   it("does not change its input", () => {

@@ -11,6 +11,8 @@
 
 /** Observed use of the parcel today. Not a recommendation. */
 export type Utilisation = "idle" | "underutilised" | "utilised" | "unknown";
+/** Every Utilisation, in display order. */
+export const UTILISATIONS: readonly Utilisation[] = ["idle", "underutilised", "utilised", "unknown"];
 
 /**
  * A pathway an option proposes. Input only: `further_review` is deliberately

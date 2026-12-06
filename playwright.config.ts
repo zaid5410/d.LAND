@@ -44,10 +44,20 @@ export default defineConfig({
     {
       // The land register, the method page, the accessibility check, the
       // sign-in journey, the summary by state and the navigation (ticket 27)
-      // also run at 360 px (§12.3), and so does the state map (ticket 28).
+      // also run at 360 px (§12.3), and so do the state map (ticket 28) and
+      // the Overview (ticket 29).
       name: "mobile-360",
       use: { ...devices["Desktop Chrome"], viewport: { width: 360, height: 800 }, ...SIGNED_IN },
-      testMatch: ["register.spec.ts", "method.spec.ts", "accessibility.spec.ts", "auth.spec.ts", "states.spec.ts", "navigation.spec.ts", "map.spec.ts"],
+      testMatch: [
+        "register.spec.ts",
+        "method.spec.ts",
+        "accessibility.spec.ts",
+        "auth.spec.ts",
+        "states.spec.ts",
+        "navigation.spec.ts",
+        "map.spec.ts",
+        "overview.spec.ts",
+      ],
       dependencies: ["setup"],
     },
     // Account administration (ticket 22), the land summary by ministry

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import parcelsJson from "@/data/parcels.json";
 import { applyFilters, EMPTY_FILTERS, type ParcelFilters } from "@/lib/filters";
-import { buildOverviewParcels, RISK_KIND_LABELS } from "@/lib/overview";
+import { recommendParcel } from "@/lib/decision-engine";
+import { buildOverviewParcels, countWithFlag, RISK_KIND_LABELS, riskItems } from "@/lib/overview";
 import {
   activeFilterLabels,
   buildRegisterParcels,
@@ -61,7 +62,7 @@ describe("buildRegisterParcels", () => {
     for (const [i, row] of register.entries()) {
       expect(row.outcome).toBe(overview[i]!.outcome);
       // With a suggested pathway, Gate 1 flags on other options are left out.
-      const first = overview[i]!.risks.find(
+      const first = riskItems(parcels[i]!, recommendParcel(parcels[i]!)).find(
         (r) => row.outcome === "further_review" || (r.kind !== "restricted" && r.kind !== "verification_required"),
       );
       expect(row.flag).toBe(first ? RISK_KIND_LABELS[first.kind] : null);
@@ -178,15 +179,35 @@ describe("registerHref", () => {
   });
 });
 
+describe("the review filter (ticket 29)", () => {
+  it("lists exactly the parcels the Overview's next steps count", () => {
+    const overview = buildOverviewParcels(parcels);
+    for (const review of ["no_eligible_options", "missing_evidence"] as const) {
+      for (const extra of [{}, { ministry: "KPM" }, { state: "Johor" }] satisfies Partial<ParcelFilters>[]) {
+        const filters = { ...EMPTY_FILTERS, ...extra };
+        const listed = applyFilters(register, { ...filters, review });
+        expect(listed).toHaveLength(countWithFlag(applyFilters(overview, filters), review));
+        for (const p of listed) expect(p.flags).toContain(review);
+      }
+    }
+    expect(applyFilters(register, { ...EMPTY_FILTERS, review: "no_eligible_options" }).length).toBeGreaterThan(0);
+  });
+});
+
 describe("activeFilterLabels and emptyStateText", () => {
   it("labels each set filter, search first, as in the RegisterEmpty artboard", () => {
-    const filters: ParcelFilters = { state: "Johor", ministry: "KKM", utilisation: "idle", q: "Kuching" };
+    const filters: ParcelFilters = { state: "Johor", ministry: "KKM", utilisation: "idle", q: "Kuching", review: null };
     expect(activeFilterLabels(filters)).toEqual([
       "Search: Kuching",
       "State: Johor",
       "Ministry: KKM",
       "Utilisation: Idle",
     ]);
+    expect(activeFilterLabels({ ...filters, review: "no_eligible_options" })).toContain(
+      "Review: No option eligible at Gate 1",
+    );
+    expect(activeFilterLabels({ ...EMPTY_FILTERS, review: "missing_evidence" })).toEqual(["Review: Missing evidence"]);
+    expect(emptyStateText(40, 5)).toContain("match all five filters.");
     expect(applyFilters(register, filters)).toEqual([]);
     expect(emptyStateText(12, 4)).toBe(
       "None of the 12 synthetic parcels match all four filters. Remove a filter or clear them all to see the full register.",

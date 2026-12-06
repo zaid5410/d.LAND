@@ -1,8 +1,14 @@
 import { SCORING_CONFIG, type ScoringConfig } from "./config/scoring";
 import { PATHWAY_LABELS, recommendParcel } from "./decision-engine";
-import { FILTER_PARAMS, serialiseFilters, type FilterableParcel, type ParcelFilters } from "./filters";
+import {
+  FILTER_PARAMS,
+  REVIEW_FILTER_LABELS,
+  serialiseFilters,
+  type FilterableParcel,
+  type ParcelFilters,
+} from "./filters";
 import { RISK_KIND_LABELS, UTILISATION_LABELS, riskItems } from "./overview";
-import type { Evidence, Outcome, Parcel, Pathway } from "./types";
+import type { Evidence, Outcome, Parcel, Pathway, ReviewFlag } from "./types";
 
 // Data for the land register (ticket 15; ARCHITECTURE.md §10.1, §10.2).
 //
@@ -36,6 +42,8 @@ export interface RegisterParcel extends FilterableParcel {
   hasLocation: boolean;
   evidence: Evidence[];
   outcome: Outcome;
+  /** The engine's review flags, for the `review` filter (ticket 29). */
+  flags: readonly ReviewFlag[];
   /**
    * Label of the parcel's first risk flag (Overview order), or null. When a
    * pathway is suggested, Gate 1 flags on its other options are left out here:
@@ -88,6 +96,7 @@ export function buildRegisterParcels(
       hasLocation: parcel.location !== null,
       evidence: parcel.evidence.map((e) => ({ ...e })),
       outcome: recommendation.outcome,
+      flags: [...recommendation.flags],
       flag: risks[0] ? RISK_KIND_LABELS[risks[0].kind] : null,
       verification: verificationSummary(parcel, statuses),
     };
@@ -143,18 +152,24 @@ export function activeFilterLabels(filters: ParcelFilters): string[] {
     state: "State",
     ministry: "Ministry",
     utilisation: "Utilisation",
+    review: "Review",
   };
   // Search first, as on the filter bar.
   const order = ["q", ...FILTER_PARAMS.filter((k) => k !== "q")] as const;
   return order.flatMap((key) => {
     const value = filters[key]?.trim();
     if (!value) return [];
-    const shown = key === "utilisation" && filters.utilisation ? UTILISATION_LABELS[filters.utilisation] : value;
+    const shown =
+      key === "utilisation" && filters.utilisation
+        ? UTILISATION_LABELS[filters.utilisation]
+        : key === "review" && filters.review
+          ? REVIEW_FILTER_LABELS[filters.review]
+          : value;
     return [`${labels[key]}: ${shown}`];
   });
 }
 
-const COUNT_WORDS = ["", "", "both", "all three", "all four"];
+const COUNT_WORDS = ["", "", "both", "all three", "all four", "all five"];
 
 /** The empty state's explanation, for example "None of the 12 synthetic parcels match all four filters." */
 export function emptyStateText(totalParcels: number, activeCount: number): string {

@@ -152,7 +152,7 @@ The repository root is the Next.js application (the brief's `dland/` folder), so
 │  └─ not-found.tsx              # Unknown parcel IDs
 ├─ components/
 │  ├─ layout/                    # SyntheticBanner, SiteHeader* (top bar, menu drawer), SideNav*, FindParcelForm, PageHeader, Breadcrumb
-│  ├─ portfolio/                 # MetricTiles, PathwayBreakdown, RiskFlags
+│  ├─ portfolio/                 # Overview: MetricTiles, NextSteps, PathwayBreakdown, UtilisationByArea
 │  ├─ map/                       # StateMap* (interactive state map; ticket 28, D21), its panel, parcel card and table view
 │  ├─ register/                  # FilterBar*, ParcelTable, ParcelDetail, EvidenceList
 │  ├─ assessment/                # OptionPicker*, Gate1Table, Gate2Scorecard, Gate3Panel, DecisionSummary
@@ -539,13 +539,13 @@ Action tracker edits are validated by a second pure function, `validateActionEdi
 - `assessment/[id]` and `scenarios/[id]` call `getParcel(id)`. If it returns `null`, the page calls `notFound()` and shows `not-found.tsx`.
 - Engine calls run in server components on each request. Results are passed to client components as plain serialisable props.
 - Builds no longer need the database: `npm run build` succeeds without `DATABASE_URL`, because no page reads data at build time.
-- Filters on `/` and `/land` are held in **URL search parameters** (`?state=Selangor&ministry=…&utilisation=idle&q=…`), read on the client with `useSearchParams` inside a `<Suspense>` boundary. Filtered views can be linked to and survive a reload. The full (small) dataset is passed to the client and filtered there with `lib/filters.ts`, the same pure function used in tests.
+- Filters on `/` and `/land` are held in **URL search parameters** (`?state=Selangor&ministry=…&utilisation=idle&q=…`, plus `review=no_eligible_options|missing_evidence` on `/land`, which the Overview's next steps link to; ticket 29), read on the client with `useSearchParams` inside a `<Suspense>` boundary. Filtered views can be linked to and survive a reload. The full (small) dataset is passed to the client and filtered there with `lib/filters.ts`, the same pure function used in tests.
 
 ### 10.2 Screens
 
 | Route | Server responsibilities | Client islands | Engine / view-model calls |
 |---|---|---|---|
-| `/` Overview | `getParcels()`, compute all recommendations | `FilterBar`, `StateMap` (§10.5), metric tiles that respond to filters | `summarisePortfolio(parcels, filters)` |
+| `/` Overview | `getParcels()` + `getActionRows()`, compute all recommendations | `FilterBar` (folds behind a button below 640 px), key figures, next steps, `StateMap` (§10.5), pathway bars, utilisation by area, all responding to filters | `summarisePortfolio(parcels, filters)`; `keyFigures`, `nextSteps`, `pathwayBars`, `utilisationRows` |
 | `/land` Register | `getParcels()` | `FilterBar`, search, row selection → detail panel | `applyFilters`, evidence lookup |
 | `/assessment/[id]` | `getParcel(id)`, assess all options | `OptionPicker` (choose which options to show) | `recommendParcel` |
 | `/scenarios/[id]` | `getParcel(id)`, baseline comparisons | Column toggle (optional) | `assessOption` → `vsBaseline` |
@@ -575,11 +575,19 @@ Every route in this table except the three public ones calls `requireUser()` or 
 
 - `parcelCount`, `totalAreaHa`
 - `annualHoldingCost: { totalMyr, knownCount, missingCount }`. The missing count is always shown ("RM x across 9 of 11 parcels; 2 not recorded").
+- `stateCount`: distinct states and federal territories among the parcels
+- `byUtilisation: Record<Utilisation, { parcels, ha }>`, which sums to `parcelCount` and `totalAreaHa` (ticket 29)
 - `readinessCount`: parcels whose outcome is not `further_review`
 - `pathwayBreakdown: Record<Pathway | 'further_review', number>`, which always sums to `parcelCount` (tested)
 - `riskFlags`: counts by `ReviewFlag`, plus parcels with `restricted` or `verification_required` options, and `gate1IssueParcels`, the parcels with either (a parcel with both counts once)
 
-The Overview runs the engine on the server and passes one small serialisable row per parcel (`buildOverviewParcels` in `lib/overview.ts`) to the client, which filters the rows and summarises them with `summariseRows`, the same function `summarisePortfolio` uses. Risk-flag sentences are built from each parcel's engine result and the data's own reason strings.
+The Overview runs the engine on the server and passes one small serialisable row per parcel (`buildOverviewParcels` in `lib/overview.ts`, which also merges the action tracker's saved rows with the defaults, as the tracker does) to the client, which filters the rows and summarises them with `summariseRows`, the same function `summarisePortfolio` uses. Every part of the page reads that one filtered list, so they change together. Since ticket 29 it shows (pure functions in `lib/overview.ts`, unit-tested against `summarisePortfolio` for each filter):
+
+- **Four key figures** (`keyFigures`): parcels and hectares; idle plus underutilised hectares, with each shown separately; parcels with an option suggested for review against those needing further review; and the annual holding cost with its denominator.
+- **"Next steps to review"** (`nextSteps`), the four prompts approved on the canvas: parcels with no option eligible at Gate 1 and parcels missing evidence, each linking to the land register with the page's filters plus `review=…`, so the register lists exactly the parcels counted; the two states holding the most idle plus underutilised hectares (ties in `geography.ts` order), linking to `/states` with the ministry kept; and open next steps in the action tracker, linking to `/actions`. Every approval status is open (there is no "done" status, D7), so a row is open when it names a next action.
+- The **state map** (§10.5), **suggested-pathway bars** (`pathwayBars`) and **utilisation by area** (`utilisationRows`) with its table.
+
+The `review` filter has no control on the register's filter bar; the register shows it as an active-filter chip with its own "Remove filter" link, and "Clear filters" clears it too. The Overview itself ignores it. Risk-flag sentences (`riskItems`) are still built from each parcel's engine result and the data's own reason strings; the land register shows a parcel's first one.
 
 All figures come from the filtered parcel data loaded from the database. None are copied from slides or national statistics.
 

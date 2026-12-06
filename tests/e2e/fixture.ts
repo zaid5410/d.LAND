@@ -1,6 +1,6 @@
 import parcelsJson from "@/data/parcels.json";
 import { applyFilters, EMPTY_FILTERS, type ParcelFilters } from "@/lib/filters";
-import { buildOverviewParcels, distinctValues, metricTiles, sortRisks } from "@/lib/overview";
+import { buildOverviewParcels, distinctValues, keyFigures, nextSteps, pathwayBars, utilisationRows } from "@/lib/overview";
 import { summariseRows } from "@/lib/portfolio";
 import type { Parcel } from "@/lib/types";
 import { validateParcels } from "@/lib/validation";
@@ -28,16 +28,23 @@ export function countMatching(filters: Partial<ParcelFilters>): number {
 /** States in the order the filter lists them. */
 export const FILTER_STATES: readonly string[] = distinctValues(PARCELS, "state");
 
-/** What the Overview should show for `filters`. */
+/**
+ * What the Overview should show for `filters`. The open next steps are
+ * counted from default action rows: a saved row always names a next action
+ * too (validation requires one), so the action tracker's tests, which save
+ * rows at the same time, never change that count.
+ */
 export function overviewExpected(filters: Partial<ParcelFilters> = {}) {
-  const shown = applyFilters(buildOverviewParcels(PARCELS), { ...EMPTY_FILTERS, ...filters });
-  const risks = sortRisks(shown);
-  const riskParcels = new Set(risks.map((r) => r.parcelId)).size;
+  const all = { ...EMPTY_FILTERS, ...filters };
+  const shown = applyFilters(buildOverviewParcels(PARCELS), all);
+  const summary = summariseRows(shown);
   return {
     shown: shown.length,
-    tiles: metricTiles(summariseRows(shown), PARCEL_COUNT),
+    figures: keyFigures(summary),
+    steps: nextSteps(shown, all),
+    pathways: pathwayBars(summary),
+    utilisation: utilisationRows(summary),
     placed: shown.filter((p) => p.location !== null).length,
     unplaced: shown.filter((p) => p.location === null).map((p) => p.id),
-    riskText: `${risks.length} ${risks.length === 1 ? "flag" : "flags"} across ${riskParcels} ${riskParcels === 1 ? "parcel" : "parcels"}`,
   };
 }
