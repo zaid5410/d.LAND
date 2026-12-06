@@ -160,12 +160,14 @@ test("other filter parameters in the URL are ignored", async ({ page }) => {
   await expectSummary(page, ALL);
 });
 
-test("the Overview has a tile that opens the summary by state", async ({ page }) => {
+test("the Overview's next step for the largest states opens the summary by state", async ({ page }) => {
+  // The ticket 25 tile became this prompt in the Overview redesign (ticket 29).
   await page.goto("/");
-  const tile = page.getByTestId("tile-by-state");
-  await expect(tile).toContainText(formatHectares(ALL.total.combined.ha));
-  await expect(tile).toContainText(`${ALL.total.combined.parcels} parcels`);
-  await tile.click();
+  const phone = (page.viewportSize()?.width ?? 1280) < 640;
+  const step = page.getByTestId(phone ? "next-mobile-top_states" : "next-top_states");
+  const largest = [...ALL.rows].sort((a, b) => b.combined.ha - a.combined.ha)[0]!;
+  await expect(step).toContainText(largest.state);
+  await step.getByRole("link").click();
   await expect(page).toHaveURL(/\/states$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Idle and underutilised land by state");
 });

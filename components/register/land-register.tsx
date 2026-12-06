@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef } from "react";
 import { ButtonLink, Card, EmptyState, chipClass } from "@/components/ui";
-import { applyFilters, parseFilters } from "@/lib/filters";
+import { applyFilters, parseFilters, REVIEW_FILTER_LABELS } from "@/lib/filters";
 import {
   PARCEL_PARAM,
   activeFilterLabels,
@@ -34,6 +35,12 @@ export function LandRegister({ parcels, states, ministries }: Props) {
   const requestedId = searchParams.get(PARCEL_PARAM);
   const selected = selectParcel(shown, requestedId);
   const chips = activeFilterLabels(filters);
+  // The review filter (ticket 29) has no control in the filter bar, so its
+  // chip carries a link that removes it and keeps everything else.
+  const withoutReview = new URLSearchParams(searchParams.toString());
+  withoutReview.delete("review");
+  const withoutReviewQuery = withoutReview.toString();
+  const reviewChip = filters.review ? `Review: ${REVIEW_FILTER_LABELS[filters.review]}` : null;
 
   // After a parcel ID is activated, move focus to the detail panel's heading,
   // which on narrow screens sits below the table.
@@ -66,6 +73,16 @@ export function LandRegister({ parcels, states, ministries }: Props) {
           {chips.map((chip) => (
             <li key={chip} className={chipClass(true)}>
               {chip}
+              {chip === reviewChip && (
+                <Link
+                  href={withoutReviewQuery ? `/land?${withoutReviewQuery}` : "/land"}
+                  scroll={false}
+                  aria-label={`Remove filter: ${REVIEW_FILTER_LABELS[filters.review!]}`}
+                  className="-mr-1 inline-flex min-h-6 min-w-6 items-center justify-center rounded-full text-teal-ink no-underline hover:bg-teal-soft"
+                >
+                  <span aria-hidden="true">×</span>
+                </Link>
+              )}
             </li>
           ))}
         </ul>

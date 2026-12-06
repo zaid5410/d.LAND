@@ -1,48 +1,58 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { Main, PageHeader, Stepper } from "@/components/layout";
+import { Main, PageHeader } from "@/components/layout";
 import { OverviewDashboard } from "@/components/portfolio/overview-dashboard";
-import { ButtonLink } from "@/components/ui";
+import { OverviewFilters } from "@/components/portfolio/overview-filters";
 import { requireUser } from "@/lib/auth/session";
 import { SCORING_CONFIG } from "@/lib/config/scoring";
+import { getActionRows } from "@/lib/db/actions";
 import { getParcels } from "@/lib/db/parcels";
 import { buildOverviewParcels, distinctValues } from "@/lib/overview";
 
-// Overview (ticket 14; ARCHITECTURE.md §10.2). The server loads the parcels
-// and runs the engine for each; the client filters and summarises them as the
-// URL filters change.
+// Overview (tickets 14 and 29; ARCHITECTURE.md §10.2, §10.3). The server loads
+// the parcels and the action tracker's saved rows and runs the engine for each
+// parcel; the client filters and summarises them as the URL filters change.
 
 export default async function OverviewPage() {
   // Signed-in, active accounts only (§10.6). Always first.
   await requireUser();
   // Read the database per request, never at build time (§10.1).
   await connection();
-  const parcels = await getParcels();
-  const overview = buildOverviewParcels(parcels);
+  const [parcels, savedActions] = await Promise.all([getParcels(), getActionRows()]);
+  const overview = buildOverviewParcels(parcels, SCORING_CONFIG, savedActions);
+  const states = distinctValues(parcels, "state");
+  const ministries = distinctValues(parcels, "ministry");
+  // The filters only need the fields they match on.
+  const filterable = overview.map(({ id, state, district, ministry, utilisation, flags }) => ({
+    id,
+    state,
+    district,
+    ministry,
+    utilisation,
+    flags,
+  }));
+  const stateWord = states.length === 1 ? "state or federal territory" : "states and federal territories";
 
   return (
-    <>
-      <Stepper states={["current", "todo", "todo", "todo", "todo", "todo"]} />
-      <Main>
-        <PageHeader
-          breadcrumb={[{ label: "Portfolio" }, { label: "Overview" }]}
-          title="Federal land portfolio overview"
-          intro={
-            <>
-              Figures are calculated from the {parcels.length} synthetic parcels and the filters below. Scoring
-              configuration <strong>{SCORING_CONFIG.version}</strong> (illustrative, unvalidated).
-            </>
-          }
-          action={<ButtonLink href="/land">Open land register</ButtonLink>}
-        />
-        <Suspense>
-          <OverviewDashboard
-            parcels={overview}
-            states={distinctValues(parcels, "state")}
-            ministries={distinctValues(parcels, "ministry")}
-          />
-        </Suspense>
-      </Main>
-    </>
+    <Main>
+      <PageHeader
+        breadcrumb={[{ label: "Portfolio" }, { label: "Overview" }]}
+        title="Overview"
+        intro={`${parcels.length} synthetic federal ${parcels.length === 1 ? "parcel" : "parcels"} across ${states.length} ${stateWord}.`}
+        meta={
+          <>
+            Scoring configuration <strong>{SCORING_CONFIG.version}</strong> (illustrative, unvalidated).
+          </>
+        }
+        action={
+          <Suspense>
+            <OverviewFilters parcels={filterable} states={states} ministries={ministries} />
+          </Suspense>
+        }
+      />
+      <Suspense>
+        <OverviewDashboard parcels={overview} />
+      </Suspense>
+    </Main>
   );
 }

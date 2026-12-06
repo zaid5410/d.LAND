@@ -74,7 +74,7 @@ test.describe("as a user", () => {
       { link: "Land register", url: /\/land$/, h1: "Land register" },
       { link: "Action tracker", url: /\/actions$/, h1: "Action tracker" },
       { link: "Method and limits", url: /\/method$/, h1: "Method and limitations" },
-      { link: "Overview", url: /\/$/, h1: "Federal land portfolio overview" },
+      { link: "Overview", url: /\/$/, h1: "Overview" },
     ];
     for (const target of pages) {
       await nav.getByRole("link", { name: target.link }).click();

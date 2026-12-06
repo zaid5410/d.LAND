@@ -1,62 +1,99 @@
 import { expect, test, type Page } from "@playwright/test";
+import type { ParcelFilters } from "@/lib/filters";
+import { formatHectaresNumber, formatPercent } from "@/lib/format";
 import { MAP_CAPTION } from "@/lib/map";
+import { OUTCOMES } from "@/lib/portfolio";
 import { FILTER_STATES, countMatching, overviewExpected, PARCEL_COUNT } from "./fixture";
 
-// Overview journey (ticket 14; ARCHITECTURE.md §10.2, §10.5, §12.3). Runs
-// against the seeded synthetic data (data/parcels.json). Expected counts are
-// taken from that file (./fixture.ts), so they follow the data (ticket 23).
+// Overview journey (tickets 14 and 29; ARCHITECTURE.md §10.2, §10.3, §10.5,
+// §12.3), at 1280 px and 360 px. Runs against the seeded synthetic data
+// (data/parcels.json). Expected figures come from that file through the same
+// pure functions the page uses (./fixture.ts); their exact values are pinned
+// by the unit tests (tests/overview.test.ts).
 
 const BANNED = /\b(approved|recommended action|savings|live)\b/i;
-const CAPTION = MAP_CAPTION;
 
-function tile(page: Page, label: string) {
-  return page.getByRole("region", { name: "Key figures" }).locator("div", { has: page.getByText(label, { exact: true }) });
-}
-
-async function expectTile(page: Page, label: string, value: string, note?: string) {
-  const t = tile(page, label);
-  await expect(t.locator("span").nth(1)).toHaveText(value);
-  if (note) await expect(t.locator("span").nth(2)).toHaveText(note);
-}
+/** Below 640 px the Overview shows artboard 2: short labels, filters behind a button. */
+const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1280) < 640;
 
 const mapMarkers = (page: Page) => page.locator('svg[aria-label^="Map of Malaysia"] [data-parcel-id]');
 const unplacedNote = (page: Page) => page.getByText("Not on the map (location not recorded):");
 
-async function expectTiles(page: Page, tiles: ReturnType<typeof overviewExpected>["tiles"]) {
-  for (const t of tiles) await expectTile(page, t.label, t.value, t.note);
+/** Shows the filters: they sit behind the "Filters" button below 640 px. */
+async function openFilters(page: Page) {
+  if (!isPhone(page)) return;
+  const button = page.getByRole("button", { name: /^Filters · / });
+  await expect(async () => {
+    if ((await button.getAttribute("aria-expanded")) === "true") return;
+    await button.click();
+    await expect(button).toHaveAttribute("aria-expanded", "true", { timeout: 1_000 });
+  }).toPass();
 }
 
-const ALL = overviewExpected();
-const SHOWING_ALL = `Showing ${PARCEL_COUNT} of ${PARCEL_COUNT} parcels`;
+/** The key figures, the next steps, the pathway bars and utilisation by area all match `filters`. */
+async function expectPage(page: Page, filters: Partial<ParcelFilters> = {}) {
+  const e = overviewExpected(filters);
+  const phone = isPhone(page);
 
-test("shows figures, map and flags calculated from every parcel", async ({ page }) => {
+  for (const f of e.figures) {
+    // innerText: only the text shown at this width (short below 640 px).
+    const tile = page.getByTestId(`figure-${f.id}`);
+    await expect
+      .poll(() => tile.innerText())
+      .toBe([phone ? f.shortLabel : f.label, `${f.value}${f.valueSuffix ? ` ${f.valueSuffix}` : ""}`, phone ? f.shortNote : f.note].join("\n"));
+  }
+
+  for (const s of e.steps) {
+    const step = page.getByTestId(`${phone ? "next-mobile" : "next"}-${s.id}`);
+    await expect.poll(() => step.innerText()).toContain(s.value);
+    await expect.poll(() => step.innerText()).toContain(phone ? s.shortText : s.text);
+    const link = step.getByRole("link");
+    if (s.href === null) await expect(link).toHaveCount(0);
+    else await expect(link).toHaveAttribute("href", s.href);
+  }
+
+  for (const outcome of OUTCOMES) {
+    await expect(page.getByTestId(`pathway-${outcome}`).locator("strong")).toHaveText(
+      `${e.summary.pathwayBreakdown[outcome]} of ${e.shown}`,
+    );
+  }
+
+  for (const u of e.utilisation.rows) {
+    const cells = page.getByTestId(`util-${u.utilisation}`).locator("td");
+    await expect(cells).toHaveText([String(u.parcels), formatHectaresNumber(u.ha), formatPercent(u.share)]);
+  }
+
+  await expect(mapMarkers(page)).toHaveCount(e.placed);
+  return e;
+}
+
+test("shows the key figures, next steps, map, pathways and utilisation for every parcel", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Federal land portfolio overview" })).toBeVisible();
-  await expect(page.getByRole("status")).toHaveText(SHOWING_ALL);
+  await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
+  await expect(page.getByText(`${PARCEL_COUNT} synthetic federal parcels across`)).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Next steps to review" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Suggested pathway" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Utilisation by area" })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Utilisation by area and parcels" })).toBeVisible();
 
-  await expectTile(page, "Synthetic parcels", String(PARCEL_COUNT), `All ${PARCEL_COUNT} in the data`);
-  await expectTiles(page, ALL.tiles);
+  const all = await expectPage(page);
+  // The four prompts approved on the canvas, each with a count from the data.
+  expect(all.steps.map((s) => s.id)).toEqual(["no_eligible_options", "missing_evidence", "top_states", "action_tracker"]);
+  expect(Number(all.steps[3]!.value)).toBe(PARCEL_COUNT);
 
-  // State map (ticket 28; tests/e2e/map.spec.ts covers it in full): a marker
-  // per located parcel; parcels without a location listed under it.
-  await expect(page.getByText(CAPTION, { exact: true })).toBeVisible();
-  await expect(mapMarkers(page)).toHaveCount(ALL.placed);
-  for (const id of ALL.unplaced) await expect(unplacedNote(page)).toContainText(id);
-  await expect(page.locator('[data-parcel-id^="DL-LBN-"]')).not.toHaveCount(0);
+  // State map (ticket 28; tests/e2e/map.spec.ts covers it in full).
+  await expect(page.getByText(MAP_CAPTION, { exact: true })).toBeVisible();
+  for (const id of all.unplaced) await expect(unplacedNote(page)).toContainText(id);
 
-  // Pathway breakdown reconciles to the parcels shown.
-  await expect(page.getByText(`Counts reconcile to the ${PARCEL_COUNT} parcels shown.`)).toBeVisible();
-
-  // Risk flags link to each parcel's assessment.
-  const risks = page.getByRole("region", { name: "Risk flags needing attention" });
-  await expect(risks).toContainText(ALL.riskText);
-  await expect(risks).toContainText("Repurpose and Lease / shared use both score 72");
-  await risks.getByRole("link", { name: "View assessment for DL-PHG-007" }).click();
-  await expect(page).toHaveURL(/\/assessment\/DL-PHG-007$/);
+  // Parts the redesign removed (ticket 29) stay removed.
+  await expect(page.getByRole("list", { name: "Decision process" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Risk flags needing attention" })).toHaveCount(0);
+  await expect(page.getByLabel("Search by ID, district or ministry")).toHaveCount(0);
 });
 
-test("a filter updates the URL, tiles, map and flags together, and survives a reload", async ({ page }) => {
+test("a filter updates the URL, figures, next steps and map together, and survives a reload", async ({ page }) => {
   await page.goto("/");
+  await openFilters(page);
   await page.getByLabel("Ministry").selectOption("KPM");
   await expect(page).toHaveURL(/\?ministry=KPM$/);
 
@@ -65,17 +102,15 @@ test("a filter updates the URL, tiles, map and flags together, and survives a re
   expect(kpm.shown).toBeLessThan(PARCEL_COUNT);
   const check = async () => {
     await expect(page.getByRole("status")).toHaveText(`Showing ${kpm.shown} of ${PARCEL_COUNT} parcels`);
-    await expectTile(page, "Synthetic parcels", String(kpm.shown), `Filtered from ${PARCEL_COUNT}`);
-    await expectTiles(page, kpm.tiles);
-    await expect(mapMarkers(page)).toHaveCount(kpm.placed);
+    await expectPage(page, { ministry: "KPM" });
     await expect(unplacedNote(page)).toContainText("DL-SBH-010");
-    await expect(page.getByText(`Counts reconcile to the ${kpm.shown} parcels shown.`)).toBeVisible();
-    await expect(page.getByRole("region", { name: "Risk flags needing attention" })).toContainText(kpm.riskText);
   };
   await check();
 
   await page.reload();
+  await openFilters(page);
   await expect(page.getByLabel("Ministry")).toHaveValue("KPM");
+  if (isPhone(page)) await expect(page.getByRole("button", { name: "Filters · 1 applied" })).toBeVisible();
   await check();
 
   // No KPM parcel is in use, so this combination matches nothing.
@@ -83,17 +118,60 @@ test("a filter updates the URL, tiles, map and flags together, and survives a re
   await page.getByLabel("Observed utilisation").selectOption("utilised");
   await expect(page).toHaveURL(/\?ministry=KPM&utilisation=utilised$/);
   await expect(page.getByText("No parcels match these filters")).toBeVisible();
-  await expectTile(page, "Synthetic parcels", "0");
-  await expect(mapMarkers(page)).toHaveCount(0);
+  await expectPage(page, { ministry: "KPM", utilisation: "utilised" });
 
   await page.getByRole("link", { name: "Clear filters", exact: true }).click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("status")).toHaveText(SHOWING_ALL);
+  await openFilters(page);
+  await expect(page.getByRole("status")).toHaveText(`Showing ${PARCEL_COUNT} of ${PARCEL_COUNT} parcels`);
   await expect(page.getByLabel("Ministry")).toHaveValue("");
+});
+
+test("the Gate 1 prompt opens the land register filtered to exactly the parcels counted", async ({ page }) => {
+  await page.goto("/?ministry=KPM");
+  const step = overviewExpected({ ministry: "KPM" }).steps[0]!;
+  expect(step.href).toBe("/land?ministry=KPM&review=no_eligible_options");
+  await page.getByTestId(`${isPhone(page) ? "next-mobile" : "next"}-no_eligible_options`).getByRole("link").click();
+  await expect(page).toHaveURL(/\/land\?ministry=KPM&review=no_eligible_options$/);
+  await expect(page.getByRole("status")).toHaveText(`Showing ${step.value} of ${PARCEL_COUNT} parcels`);
+  await expect(page.getByRole("list", { name: "Active filters" })).toContainText("Review: No option eligible at Gate 1");
+
+  // The review filter has no drop-down, so its chip removes it, keeping the rest.
+  await page.getByRole("link", { name: "Remove filter: No option eligible at Gate 1" }).click();
+  await expect(page).toHaveURL(/\/land\?ministry=KPM$/);
+  await expect(page.getByRole("status")).toHaveText(`Showing ${countMatching({ ministry: "KPM" })} of ${PARCEL_COUNT} parcels`);
+});
+
+test("the other prompts open the missing-evidence list, the summary by state and the action tracker", async ({ page }) => {
+  const prefix = (p: Page) => (isPhone(p) ? "next-mobile" : "next");
+  const missing = overviewExpected().steps[1]!;
+
+  await page.goto("/");
+  await page.getByTestId(`${prefix(page)}-missing_evidence`).getByRole("link").click();
+  await expect(page).toHaveURL(/\/land\?review=missing_evidence$/);
+  await expect(page.getByRole("status")).toHaveText(`Showing ${missing.value} of ${PARCEL_COUNT} parcels`);
+
+  await page.goto("/");
+  await page.getByTestId(`${prefix(page)}-top_states`).getByRole("link").click();
+  await expect(page).toHaveURL(/\/states$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Idle and underutilised land by state");
+
+  await page.goto("/");
+  await page.getByTestId(`${prefix(page)}-action_tracker`).getByRole("link").click();
+  await expect(page).toHaveURL(/\/actions$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Action tracker");
 });
 
 test("filters can be operated with the keyboard", async ({ page }) => {
   await page.goto("/");
+  if (isPhone(page)) {
+    // The "Filters" button opens them from the keyboard too.
+    const button = page.getByRole("button", { name: /^Filters · / });
+    await expect.poll(() => button.evaluate((el) => Object.keys(el).some((key) => key.startsWith("__reactProps")))).toBe(true);
+    await button.focus();
+    await page.keyboard.press("Enter");
+    await expect(button).toHaveAttribute("aria-expanded", "true");
+  }
   const state = page.getByLabel("State", { exact: true });
   // Wait until React has hydrated the select: a key press before then changes
   // the value without running the filter's change handler (flaky under load).
@@ -106,16 +184,18 @@ test("filters can be operated with the keyboard", async ({ page }) => {
   const first = FILTER_STATES[0]!;
   await expect(page).toHaveURL(new RegExp(`\\?state=${encodeURIComponent(first).replace(/[.+]/g, "\\$&")}$`));
   await expect(page.getByRole("status")).toHaveText(`Showing ${countMatching({ state: first })} of ${PARCEL_COUNT} parcels`);
+  await expectPage(page, { state: first });
 });
 
 test("a linked filter for a value not in the data shows the empty state", async ({ page }) => {
   await page.goto("/?state=Nowhere");
+  await openFilters(page);
   await expect(page.getByLabel("State", { exact: true })).toHaveValue("Nowhere");
   await expect(page.getByText("No parcels match these filters")).toBeVisible();
 });
 
 test("the page uses no approval wording", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("status")).toHaveText(SHOWING_ALL);
+  await expect(page.getByTestId("figure-parcels")).toContainText(String(PARCEL_COUNT));
   expect(await page.locator("body").innerText()).not.toMatch(BANNED);
 });

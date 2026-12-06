@@ -134,5 +134,7 @@ export function summarisePortfolio(
   filters: ParcelFilters,
   config: ScoringConfig = SCORING_CONFIG,
 ): PortfolioSummary {
-  return summariseRows(applyFilters(parcels, filters).map((p) => toPortfolioRow(p, recommendParcel(p, config))));
+  // Rows first, so the review filter (ticket 29) can read the engine's flags.
+  const rows = parcels.map((p) => ({ ...p, ...toPortfolioRow(p, recommendParcel(p, config)) }));
+  return summariseRows(applyFilters(rows, filters));
 }

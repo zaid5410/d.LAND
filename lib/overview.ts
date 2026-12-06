@@ -1,17 +1,29 @@
+import { buildDefaultAction, mergeActions } from "./actions";
 import { SCORING_CONFIG, type ScoringConfig } from "./config/scoring";
 import { DIMENSION_LABELS, PATHWAY_LABELS, recommendParcel, scoreBand } from "./decision-engine";
-import type { FilterableParcel } from "./filters";
+import { serialiseFilters, type FilterableParcel, type ParcelFilters, type ReviewFilter } from "./filters";
 import { formatHectares, formatMyr } from "./format";
-import { toPortfolioRow, type PortfolioRow, type PortfolioSummary } from "./portfolio";
-import type { Check, Gate1Status, LandOption, Outcome, Parcel, ParcelRecommendation, Utilisation } from "./types";
+import { summariseRows, toPortfolioRow, type PortfolioRow, type PortfolioSummary } from "./portfolio";
+import { summariseIdleByState, type IdleFigures, type IdleParcel } from "./states";
+import type {
+  ActionRow,
+  Check,
+  Gate1Status,
+  LandOption,
+  Outcome,
+  Parcel,
+  ParcelRecommendation,
+  Utilisation,
+} from "./types";
 
-// Data for the Overview screen (ticket 14; ARCHITECTURE.md §10.2, §10.3).
+// Data for the Overview screen (tickets 14 and 29; ARCHITECTURE.md §10.2, §10.3).
 //
 // The server loads the parcels and runs the engine once per parcel. This module
 // turns each result into a small, serialisable `OverviewParcel`, which the
-// client filters and summarises (`summariseRows`) as the URL filters change.
-// Every sentence here is built from the engine's result and the data's own
-// reason strings: nothing is hard-coded per parcel.
+// client filters and summarises as the URL filters change: the key figures,
+// the "Next steps to review" and utilisation by area are all pure functions
+// of the filtered rows. Every sentence here is built from the engine's result
+// and the data's own reason strings: nothing is hard-coded per parcel.
 
 /** Display names for observed utilisation. */
 export const UTILISATION_LABELS: Readonly<Record<Utilisation, string>> = {
@@ -67,7 +79,13 @@ export interface OverviewParcel extends FilterableParcel, PortfolioRow {
   /** 1-based position in the full parcel list; the marker number on the map. */
   number: number;
   location: Parcel["location"];
-  risks: RiskItem[];
+  /** The engine's review flags (required here, so the review filter always works). */
+  flags: PortfolioRow["flags"];
+  /**
+   * The parcel's row in the action tracker (its saved row, or else its
+   * default) has a next action recorded (ticket 29).
+   */
+  hasNextStep: boolean;
 }
 
 function joinWithAnd(items: readonly string[]): string {
@@ -178,14 +196,23 @@ export function riskItems(
 
 /**
  * The Overview's per-parcel data, in the order given, numbered from 1. Runs
- * the engine once per parcel with `config`. Pure.
+ * the engine once per parcel with `config`. `savedActions` are the action
+ * tracker's saved rows: each parcel's tracker row is its saved row, or else its
+ * default (`mergeActions`, as on the tracker), and `hasNextStep` says whether
+ * it records a next action. Pure.
  */
 export function buildOverviewParcels(
   parcels: readonly Parcel[],
   config: ScoringConfig = SCORING_CONFIG,
+  savedActions: readonly ActionRow[] = [],
 ): OverviewParcel[] {
+  const recommendations = parcels.map((parcel) => recommendParcel(parcel, config));
+  const tracker = mergeActions(
+    parcels.map((parcel, i) => buildDefaultAction(parcel, recommendations[i]!)),
+    savedActions,
+  );
   return parcels.map((parcel, index) => {
-    const recommendation = recommendParcel(parcel, config);
+    const recommendation = recommendations[index]!;
     const row = toPortfolioRow(parcel, recommendation);
     return {
       number: index + 1,
@@ -200,15 +227,9 @@ export function buildOverviewParcels(
       outcome: row.outcome,
       flags: [...row.flags],
       gate1Statuses: [...row.gate1Statuses],
-      risks: riskItems(parcel, recommendation, config),
+      hasNextStep: (tracker[index]?.nextAction.trim() ?? "") !== "",
     };
   });
-}
-
-/** The risk flags of these parcels, by kind (`RISK_KINDS` order), then parcel order. */
-export function sortRisks(parcels: readonly OverviewParcel[]): RiskItem[] {
-  const all = parcels.flatMap((p) => p.risks);
-  return RISK_KINDS.flatMap((kind) => all.filter((item) => item.kind === kind));
 }
 
 /** Sorted distinct values of a parcel field, for filter drop-downs. */
@@ -216,35 +237,246 @@ export function distinctValues(parcels: readonly FilterableParcel[], key: "state
   return [...new Set(parcels.map((p) => p[key]))].sort((a, b) => a.localeCompare(b, "en-GB"));
 }
 
-/** The text of each key-figure tile, from the summary of the parcels shown. Pure. */
-export function metricTiles(
-  summary: PortfolioSummary,
-  totalParcels: number,
-): { label: string; value: string; note: string }[] {
-  const { parcelCount, annualHoldingCost: cost, riskFlags } = summary;
-  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+// ---------------------------------------------------------------------------
+// Key figures (ticket 29)
+
+/** The parcel fields the Overview's figures read. */
+export type OverviewRow = PortfolioRow & IdleParcel & Pick<OverviewParcel, "hasNextStep">;
+
+/** Every number behind the Overview's four key figures, for the parcels shown. */
+export interface OverviewFigures {
+  /** The portfolio summary, exactly as `summariseRows` (and so `summarisePortfolio`) gives it. */
+  summary: PortfolioSummary;
+  /** States and federal territories with at least one parcel shown. */
+  stateCount: number;
+  /** Idle and underutilised land, from `summariseIdleByState`. */
+  idle: IdleFigures;
+}
+
+/** The figures behind the key-figure tiles. Pure. */
+export function overviewFigures(rows: readonly OverviewRow[]): OverviewFigures {
+  return {
+    summary: summariseRows(rows),
+    stateCount: new Set(rows.map((r) => r.state)).size,
+    idle: summariseIdleByState(rows).total,
+  };
+}
+
+/** Rounds away floating-point noise from summing decimal hectares (as `summariseRows` does). */
+const roundArea = (value: number) => Math.round(value * 100) / 100;
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/** One key-figure tile's text. */
+export interface KeyFigure {
+  id: "parcels" | "idle" | "suggested" | "cost";
+  label: string;
+  /** The shorter label used below 640 px (artboard 2). */
+  shortLabel: string;
+  value: string;
+  /** Smaller text after the value, such as "of 40". */
+  valueSuffix?: string;
+  note: string;
+  /** The shorter note used below 640 px. */
+  shortNote: string;
+}
+
+/** The text of the four key-figure tiles (artboards 1 and 2). Pure. */
+export function keyFigures(figures: OverviewFigures): KeyFigure[] {
+  const { summary, stateCount, idle } = figures;
+  const { parcelCount, annualHoldingCost: cost } = summary;
+  const further = summary.pathwayBreakdown.further_review;
   return [
     {
-      label: "Synthetic parcels",
+      id: "parcels",
+      label: "Federal parcels",
+      shortLabel: "Parcels",
       value: String(parcelCount),
-      note: parcelCount === totalParcels ? `All ${totalParcels} in the data` : `Filtered from ${totalParcels}`,
+      note: `${formatHectares(summary.totalAreaHa)} in ${plural(stateCount, "state or territory", "states and territories")}`,
+      shortNote: formatHectares(summary.totalAreaHa),
     },
-    { label: "Total area", value: formatHectares(summary.totalAreaHa), note: `Sum of ${plural(parcelCount, "parcel")}` },
     {
+      id: "idle",
+      label: "Idle or underutilised",
+      shortLabel: "Idle or underutilised",
+      value: formatHectares(idle.combined.ha),
+      note: `${plural(idle.combined.parcels, "parcel")} · idle ${formatHectares(idle.idle.ha)} · underutilised ${formatHectares(idle.underutilised.ha)}`,
+      shortNote: plural(idle.combined.parcels, "parcel"),
+    },
+    {
+      id: "suggested",
+      label: "Option suggested for review",
+      shortLabel: "Suggested for review",
+      value: String(summary.readinessCount),
+      valueSuffix: `of ${parcelCount}`,
+      note: `${plural(further, "parcel needs", "parcels need")} further review`,
+      shortNote: `${further} need${further === 1 ? "s" : ""} further review`,
+    },
+    {
+      id: "cost",
       label: "Annual holding cost",
+      shortLabel: "Holding cost / yr",
       value: formatMyr(cost.totalMyr),
-      note: `Across ${cost.knownCount} of ${plural(parcelCount, "parcel")}; ${cost.missingCount} not recorded`,
-    },
-    { label: "Ready for review", value: String(summary.readinessCount), note: "Single eligible top option" },
-    {
-      label: "Further review",
-      value: String(summary.pathwayBreakdown.further_review),
-      note: "Blocked, missing, tied or low",
-    },
-    {
-      label: "Gate 1 issues",
-      value: String(riskFlags.gate1IssueParcels),
-      note: `${riskFlags.restrictedParcels} restricted · ${riskFlags.verificationRequiredParcels} need verification`,
+      note: `Indicative · across ${cost.knownCount} of ${plural(parcelCount, "parcel")}; ${cost.missingCount} not recorded`,
+      shortNote: `${cost.knownCount} of ${parcelCount}; ${cost.missingCount} not recorded`,
     },
   ];
+}
+
+// ---------------------------------------------------------------------------
+// Next steps to review (ticket 29; the four prompts approved on the canvas)
+
+/** Parcels with no option eligible at Gate 1 (the engine's `no_eligible_options` flag). Pure. */
+export function countNoEligibleOption(rows: readonly Pick<PortfolioRow, "flags">[]): number {
+  return rows.filter((r) => r.flags.includes("no_eligible_options")).length;
+}
+
+/** Parcels whose eligible options cannot be compared for missing ratings (`missing_evidence`). Pure. */
+export function countMissingEvidence(rows: readonly Pick<PortfolioRow, "flags">[]): number {
+  return rows.filter((r) => r.flags.includes("missing_evidence")).length;
+}
+
+/** The states holding the most idle plus underutilised land, and their combined hectares. */
+export interface TopIdleStates {
+  /** Largest first; ties keep the fixed order of `geography.ts`. Only states with some such land. */
+  states: string[];
+  /** Their idle plus underutilised hectares, together. */
+  ha: number;
+}
+
+/**
+ * The `count` states (two by default) holding the most idle plus
+ * underutilised hectares, from `summariseIdleByState`. Fewer when fewer
+ * states have any. Pure.
+ */
+export function topIdleStates(rows: readonly IdleParcel[], count = 2): TopIdleStates {
+  const ranked = summariseIdleByState(rows)
+    .rows.filter((r) => r.combined.ha > 0)
+    .map((r, order) => ({ r, order }))
+    .sort((a, b) => b.r.combined.ha - a.r.combined.ha || a.order - b.order)
+    .slice(0, count)
+    .map(({ r }) => r);
+  return { states: ranked.map((r) => r.state), ha: roundArea(ranked.reduce((sum, r) => sum + r.combined.ha, 0)) };
+}
+
+/** Parcels shown whose action tracker row has a next step to review. Pure. */
+export function countOpenNextSteps(rows: readonly Pick<OverviewParcel, "hasNextStep">[]): number {
+  return rows.filter((r) => r.hasNextStep).length;
+}
+
+/** One "Next steps to review" prompt. */
+export interface NextStep {
+  id: ReviewFilter | "top_states" | "action_tracker";
+  /** The figure, for example "7" or "48.6 ha". */
+  value: string;
+  /** The sentence after the figure (artboard 1). */
+  text: string;
+  /** The shorter sentence used below 640 px (artboard 2). */
+  shortText: string;
+  /** Where the prompt leads, or null when there is nothing to show. */
+  href: string | null;
+  linkText: string;
+}
+
+function joinAnd(items: readonly string[]): string {
+  return items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
+}
+
+/** The land register filtered as the page is, narrowed to one review flag. */
+export function reviewHref(filters: ParcelFilters, review: ReviewFilter): string {
+  return `/land?${serialiseFilters({ ...filters, review })}`;
+}
+
+/**
+ * The four prompts, for the parcels shown with these filters. The two Gate 1
+ * and evidence prompts link to the land register with the same filters plus a
+ * review filter, so it lists exactly the parcels counted (the register takes
+ * one review filter, so while the page is already filtered by the other one
+ * that prompt has no link); the states prompt
+ * links to the summary by state (keeping the ministry, the one filter it
+ * reads); the last links to the action tracker. Pure.
+ */
+export function nextSteps(rows: readonly (OverviewRow & Pick<PortfolioRow, "flags">)[], filters: ParcelFilters): NextStep[] {
+  const noEligible = countNoEligibleOption(rows);
+  const missing = countMissingEvidence(rows);
+  const top = topIdleStates(rows);
+  const open = countOpenNextSteps(rows);
+  const parcels = (n: number) => (n === 1 ? "parcel has" : "parcels have");
+  const linkable = (review: ReviewFilter, n: number) =>
+    n > 0 && (filters.review === null || filters.review === review) ? reviewHref(filters, review) : null;
+  const parcelIs = (n: number) => (n === 1 ? "parcel is" : "parcels are");
+
+  let stateText: string;
+  let stateShort: string;
+  if (top.states.length === 0) {
+    stateText = "No idle or underutilised land among the parcels shown";
+    stateShort = "No idle or underutilised land";
+  } else if (top.states.length === 1) {
+    stateText = `idle or underutilised in ${top.states[0]}, the only state with any`;
+    stateShort = `idle or underutilised in ${top.states[0]}`;
+  } else {
+    stateText = `idle or underutilised in ${joinAnd(top.states)}, the ${top.states.length === 2 ? "two" : String(top.states.length)} largest`;
+    stateShort = `idle or underutilised in ${joinAnd(top.states)}`;
+  }
+
+  return [
+    {
+      id: "no_eligible_options",
+      value: String(noEligible),
+      text: `${parcels(noEligible)} no option eligible at Gate 1 yet`,
+      shortText: "No option eligible at Gate 1",
+      href: linkable("no_eligible_options", noEligible),
+      linkText: "Check their Gate 1 issues",
+    },
+    {
+      id: "missing_evidence",
+      value: String(missing),
+      text: `${parcelIs(missing)} missing evidence`,
+      shortText: "Missing evidence",
+      href: linkable("missing_evidence", missing),
+      linkText: "See what is missing",
+    },
+    {
+      id: "top_states",
+      value: formatHectares(top.ha),
+      text: stateText,
+      shortText: stateShort,
+      href: top.states.length > 0 ? (filters.ministry ? `/states?ministry=${encodeURIComponent(filters.ministry)}` : "/states") : null,
+      linkText: "Compare states",
+    },
+    {
+      id: "action_tracker",
+      value: String(open),
+      text: `${open === 1 ? "parcel has a next step" : "parcels each have a next step"} to review in the action tracker`,
+      shortText: `next ${open === 1 ? "step" : "steps"} in the action tracker`,
+      href: open > 0 ? "/actions" : null,
+      linkText: "Open the action tracker",
+    },
+  ];
+}
+
+// ---------------------------------------------------------------------------
+// Utilisation by area (ticket 29)
+
+/** One row of "Utilisation by area". */
+export interface UtilisationArea {
+  utilisation: Utilisation;
+  parcels: number;
+  ha: number;
+  /** Share of the total area shown, as a percentage (0–100), unrounded. */
+  share: number;
+}
+
+/** Parcels and hectares by observed utilisation, in `UTILISATION_LABELS` order, with each one's share of the area. Pure. */
+export function utilisationByArea(rows: readonly Pick<Parcel, "utilisation" | "areaHa">[]): {
+  rows: UtilisationArea[];
+  totalHa: number;
+} {
+  const totalHa = roundArea(rows.reduce((sum, r) => sum + r.areaHa, 0));
+  const result = (Object.keys(UTILISATION_LABELS) as Utilisation[]).map((utilisation) => {
+    const matching = rows.filter((r) => r.utilisation === utilisation);
+    const ha = roundArea(matching.reduce((sum, r) => sum + r.areaHa, 0));
+    return { utilisation, parcels: matching.length, ha, share: totalHa === 0 ? 0 : (ha / totalHa) * 100 };
+  });
+  return { rows: result, totalHa };
 }

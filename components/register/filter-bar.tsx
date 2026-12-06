@@ -27,6 +27,16 @@ interface Props {
    * example the land register's selected parcel.
    */
   keepParams?: Readonly<Record<string, string | null>>;
+  /**
+   * "card" (default) draws the bar as a card; "plain" leaves it unframed, as
+   * in the Overview's header (ticket 29), and takes its display (`flex`, or
+   * `hidden sm:flex`) from `className`.
+   */
+  variant?: "card" | "plain";
+  /** The form's ID, for a button that shows and hides it. */
+  id?: string;
+  /** Extra classes on the form, for example to hide it on small screens. */
+  className?: string;
 }
 
 /** Filters as a query string, followed by the kept parameters that are set. */
@@ -64,6 +74,9 @@ export function FilterBar({
   fields = ALL_FIELDS,
   countText,
   keepParams,
+  variant = "card",
+  id,
+  className = "",
 }: Props) {
   const router = useRouter();
   const pathname = usePathname();
@@ -85,10 +98,15 @@ export function FilterBar({
 
   return (
     <form
+      id={id}
       role="search"
       aria-label="Filter parcels"
       onSubmit={(event) => event.preventDefault()}
-      className="flex flex-wrap items-end gap-4 rounded-card border border-line bg-white px-5 py-4 shadow-card"
+      className={`${
+        variant === "card"
+          ? "flex flex-wrap items-end gap-4 rounded-card border border-line bg-white px-5 py-4 shadow-card"
+          : "flex-wrap items-end gap-3"
+      } ${className}`}
     >
       {withSearch && (
         <SearchField
