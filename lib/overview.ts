@@ -81,6 +81,8 @@ export interface OverviewParcel extends FilterableParcel, PortfolioRow {
   location: Parcel["location"];
   /** The engine's review flags (required here, so the review filter always works). */
   flags: PortfolioRow["flags"];
+  /** The parcel's outcome (required here, so the pathway filter always works). */
+  outcome: PortfolioRow["outcome"];
   /**
    * The parcel's row in the action tracker (its saved row, or else its
    * default) has a next action recorded (ticket 29).

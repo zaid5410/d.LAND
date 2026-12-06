@@ -1,20 +1,23 @@
 "use client";
 
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef } from "react";
-import { ButtonLink, Card, EmptyState, chipClass } from "@/components/ui";
-import { applyFilters, parseFilters, REVIEW_FILTER_LABELS } from "@/lib/filters";
+import { ButtonLink, Card, EmptyState } from "@/components/ui";
+import { applyFilters, EMPTY_FILTERS, parseFilters, parseSort, sortParcels } from "@/lib/filters";
 import {
   PARCEL_PARAM,
   activeFilterLabels,
   emptyStateText,
+  registerHref,
   selectParcel,
+  totalAreaHa,
+  utilisationCounts,
   type RegisterParcel,
 } from "@/lib/register";
-import { FilterBar } from "./filter-bar";
+import { ParcelCards } from "./parcel-cards";
 import { ParcelDetail } from "./parcel-detail";
 import { ParcelTable } from "./parcel-table";
+import { RegisterFilters } from "./register-filters";
 
 interface Props {
   parcels: readonly RegisterParcel[];
@@ -23,27 +26,23 @@ interface Props {
 }
 
 /**
- * The land register's filtered content (ticket 15). Reads the filters and the
- * selected parcel from the URL, so it must sit inside a `<Suspense>` boundary.
- * With no parcel in the URL, or one the filters hide, the first parcel shown
- * is selected.
+ * The land register's filtered, sorted content (tickets 15 and 30). Reads the
+ * filters, the sort and the selected parcel from the URL (D3), so it must sit
+ * inside a `<Suspense>` boundary. With no parcel in the URL, or one the
+ * filters hide, the first parcel shown is selected. From 640 px the parcels
+ * are a sortable table; below it, cards with a "Sort by" menu.
  */
 export function LandRegister({ parcels, states, ministries }: Props) {
   const searchParams = useSearchParams();
   const filters = useMemo(() => parseFilters(searchParams), [searchParams]);
-  const shown = useMemo(() => applyFilters(parcels, filters), [parcels, filters]);
+  const sort = useMemo(() => parseSort(searchParams), [searchParams]);
+  const shown = useMemo(() => sortParcels(applyFilters(parcels, filters), sort), [parcels, filters, sort]);
+  const counts = useMemo(() => utilisationCounts(parcels, filters), [parcels, filters]);
   const requestedId = searchParams.get(PARCEL_PARAM);
   const selected = selectParcel(shown, requestedId);
-  const chips = activeFilterLabels(filters);
-  // The review filter (ticket 29) has no control in the filter bar, so its
-  // chip carries a link that removes it and keeps everything else.
-  const withoutReview = new URLSearchParams(searchParams.toString());
-  withoutReview.delete("review");
-  const withoutReviewQuery = withoutReview.toString();
-  const reviewChip = filters.review ? `Review: ${REVIEW_FILTER_LABELS[filters.review]}` : null;
 
   // After a parcel ID is activated, move focus to the detail panel's heading,
-  // which on narrow screens sits below the table.
+  // which on narrow screens sits below the list.
   const headingRef = useRef<HTMLHeadingElement>(null);
   const focusPending = useRef<string | null>(null);
   useEffect(() => {
@@ -53,40 +52,34 @@ export function LandRegister({ parcels, states, ministries }: Props) {
     }
   }, [selected]);
 
-  let countText = `Showing ${shown.length} of ${parcels.length} parcels`;
-  if (filters.q !== "") countText += ` matching “${filters.q}”`;
+  const onSelect = (id: string) => {
+    // Already selected: the URL will not change, so focus now.
+    if (id === selected?.id) headingRef.current?.focus();
+    else focusPending.current = id;
+  };
+  const listProps = {
+    rows: shown,
+    totalParcels: parcels.length,
+    filters,
+    sort,
+    selectedId: selected?.id ?? null,
+    requestedId,
+    onSelect,
+  };
 
   return (
     <>
-      <FilterBar
-        idPrefix="r"
+      <RegisterFilters
         filters={filters}
+        sort={sort}
+        parcelId={requestedId}
         states={states}
         ministries={ministries}
-        withSearch
-        countText={countText}
-        keepParams={{ [PARCEL_PARAM]: requestedId }}
+        counts={counts}
+        shownCount={shown.length}
+        shownAreaHa={totalAreaHa(shown)}
+        totalCount={parcels.length}
       />
-
-      {chips.length > 0 && (
-        <ul aria-label="Active filters" className="flex flex-wrap gap-2">
-          {chips.map((chip) => (
-            <li key={chip} className={chipClass(true)}>
-              {chip}
-              {chip === reviewChip && (
-                <Link
-                  href={withoutReviewQuery ? `/land?${withoutReviewQuery}` : "/land"}
-                  scroll={false}
-                  aria-label={`Remove filter: ${REVIEW_FILTER_LABELS[filters.review!]}`}
-                  className="-mr-1 inline-flex min-h-6 min-w-6 items-center justify-center rounded-full text-teal-ink no-underline hover:bg-teal-soft"
-                >
-                  <span aria-hidden="true">×</span>
-                </Link>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
 
       {selected === null ? (
         parcels.length === 0 ? (
@@ -98,26 +91,19 @@ export function LandRegister({ parcels, states, ministries }: Props) {
           <EmptyState
             id="empty-h"
             title="No parcels match these filters"
-            action={<ButtonLink href="/land">Clear all filters</ButtonLink>}
+            action={<ButtonLink href={registerHref(EMPTY_FILTERS, null, sort)}>Clear all filters</ButtonLink>}
           >
-            {emptyStateText(parcels.length, chips.length)}
+            {emptyStateText(parcels.length, activeFilterLabels(filters).length)}
           </EmptyState>
         )
       ) : (
-        <div className="flex flex-wrap items-start gap-6">
-          <Card aria-label="Parcel list" className="min-w-0 flex-[999_1_560px] overflow-hidden">
-            <ParcelTable
-              rows={shown}
-              totalParcels={parcels.length}
-              filters={filters}
-              selectedId={selected.id}
-              onSelect={(id) => {
-                // Already selected: the URL will not change, so focus now.
-                if (id === selected.id) headingRef.current?.focus();
-                else focusPending.current = id;
-              }}
-            />
+        <div className="flex flex-wrap items-start gap-5">
+          <Card aria-label="Parcel list" className="hidden min-w-0 flex-[999_1_520px] overflow-hidden sm:block">
+            <ParcelTable {...listProps} />
           </Card>
+          <div className="w-full min-w-0 sm:hidden">
+            <ParcelCards {...listProps} />
+          </div>
           <ParcelDetail parcel={selected} headingRef={headingRef} />
         </div>
       )}

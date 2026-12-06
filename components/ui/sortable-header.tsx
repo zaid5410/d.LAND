@@ -3,8 +3,11 @@ import type { ReactNode } from "react";
 
 export type SortDirection = "ascending" | "descending" | "none";
 
-/** How the header sorts: through the URL, or in place. Exactly one is given. */
-type SortTarget = { href: string; onSort?: never } | { onSort: () => void; href?: never };
+/**
+ * How the header sorts: through the URL, or in place. Exactly one is given.
+ * `replace` makes the link replace the history entry, as filters do (ticket 30).
+ */
+type SortTarget = { href: string; replace?: boolean; onSort?: never } | { onSort: () => void; href?: never; replace?: never };
 
 /**
  * A table column header that sorts the table (ticket 26, D22). The sorted
@@ -16,16 +19,25 @@ export function SortableHeader({
   label,
   direction,
   href,
+  replace,
   onSort,
+  nextDirection,
   align = "left",
   className = "",
 }: {
   label: string;
   direction: SortDirection;
+  /**
+   * The direction activating the header sorts in, for the screen-reader hint.
+   * By default the sorted column turns round and an unsorted one sorts
+   * ascending; give it when a column starts otherwise (ticket 30: area starts
+   * largest first).
+   */
+  nextDirection?: Exclude<SortDirection, "none">;
   align?: "left" | "right";
   className?: string;
 } & SortTarget) {
-  const next = direction === "ascending" ? "descending" : "ascending";
+  const next = nextDirection ?? (direction === "ascending" ? "descending" : "ascending");
   const arrow = direction === "ascending" ? "↑" : direction === "descending" ? "↓" : "↕";
   const content: ReactNode = (
     <>
@@ -46,7 +58,7 @@ export function SortableHeader({
       className={`px-3 py-1 ${align === "right" ? "text-right" : "text-left"} ${className}`}
     >
       {href !== undefined ? (
-        <Link href={href} scroll={false} className={cls}>
+        <Link href={href} replace={replace} scroll={false} className={cls}>
           {content}
         </Link>
       ) : (

@@ -128,6 +128,15 @@ describe("sortable table header", () => {
     expect(out).toContain('aria-sort="descending"');
     expect(out).toMatch(/<a [^>]*href="\/land\?sort=id"/);
   });
+
+  // Ticket 30: an unsorted Area column sorts largest first, and says so.
+  it("names the direction a column starts in when it is given", () => {
+    const out = inTable(
+      <SortableHeader label="Area (ha)" direction="none" nextDirection="descending" href="/land?sort=area&dir=desc" replace />,
+    );
+    expect(out).toContain(", sort descending");
+    expect(out).not.toContain(", sort ascending");
+  });
 });
 
 describe("segmented toggle", () => {

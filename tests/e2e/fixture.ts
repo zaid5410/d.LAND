@@ -1,6 +1,8 @@
 import parcelsJson from "@/data/parcels.json";
 import { applyFilters, EMPTY_FILTERS, type ParcelFilters } from "@/lib/filters";
 import { buildOverviewParcels, distinctValues, keyFigures, nextSteps, overviewFigures, utilisationByArea } from "@/lib/overview";
+import { formatHectares } from "@/lib/format";
+import { buildRegisterParcels, totalAreaHa, type RegisterParcel } from "@/lib/register";
 import type { Parcel } from "@/lib/types";
 import { validateParcels } from "@/lib/validation";
 
@@ -45,4 +47,13 @@ export function overviewExpected(filters: Partial<ParcelFilters> = {}) {
     placed: shown.filter((p) => p.location !== null).length,
     unplaced: shown.filter((p) => p.location === null).map((p) => p.id),
   };
+}
+
+/** The register's rows, as the page builds them (ticket 30): with each parcel's outcome and flags from the engine. */
+export const REGISTER: readonly RegisterParcel[] = buildRegisterParcels(PARCELS);
+
+/** The register's status line for `filters` (ticket 30): "Showing N of 40 parcels · X ha". */
+export function registerStatus(filters: Partial<ParcelFilters> = {}): string {
+  const shown = applyFilters(REGISTER, { ...EMPTY_FILTERS, ...filters });
+  return `Showing ${shown.length} of ${PARCEL_COUNT} parcels · ${formatHectares(totalAreaHa(shown))}`;
 }

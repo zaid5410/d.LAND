@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import parcelsJson from "@/data/parcels.json";
-import { applyFilters, EMPTY_FILTERS, type ParcelFilters } from "@/lib/filters";
+import {
+  applyFilters,
+  DEFAULT_SORT,
+  EMPTY_FILTERS,
+  parseFilters,
+  parseSort,
+  sortParcels,
+  type ParcelFilters,
+  type ParcelSort,
+} from "@/lib/filters";
 import { recommendParcel } from "@/lib/decision-engine";
 import { buildOverviewParcels, RISK_KIND_LABELS, riskItems } from "@/lib/overview";
 import {
@@ -8,7 +17,11 @@ import {
   buildRegisterParcels,
   emptyStateText,
   registerHref,
+  registerQuery,
   selectParcel,
+  sortText,
+  totalAreaHa,
+  utilisationCounts,
   verificationText,
   type VerificationSummary,
 } from "@/lib/register";
@@ -178,11 +191,72 @@ describe("registerHref", () => {
     expect(registerHref(filters, "DL-KDH-003")).toBe("/land?ministry=KPM&q=Kuala+Muda&parcel=DL-KDH-003");
     expect(registerHref(EMPTY_FILTERS, null)).toBe("/land");
   });
+
+  // Ticket 30: the sort is held in the URL beside the filters.
+  it("keeps the sort, after the filters and before the parcel, leaving out the default", () => {
+    const filters: ParcelFilters = { ...EMPTY_FILTERS, utilisation: ["idle", "underutilised"], pathway: "repurpose" };
+    expect(registerHref(filters, "DL-SEL-001", { key: "area", dir: "desc" })).toBe(
+      "/land?utilisation=idle%2Cunderutilised&pathway=repurpose&sort=area&dir=desc&parcel=DL-SEL-001",
+    );
+    expect(registerHref(EMPTY_FILTERS, null, DEFAULT_SORT)).toBe("/land");
+    expect(registerQuery(EMPTY_FILTERS, { key: "ministry", dir: "asc" })).toBe("sort=ministry&dir=asc");
+  });
+
+  it("round-trips: the link's URL gives back the same filters, sort and parcel", () => {
+    const filters: ParcelFilters = { ...EMPTY_FILTERS, state: "Johor", utilisation: ["unknown"], q: "DL-JHR" };
+    const sort: ParcelSort = { key: "pathway", dir: "desc" };
+    const params = new URL(registerHref(filters, "DL-JHR-004", sort), "https://example.test").searchParams;
+    expect(parseFilters(params)).toEqual(filters);
+    expect(parseSort(params)).toEqual(sort);
+    expect(params.get("parcel")).toBe("DL-JHR-004");
+  });
+});
+
+describe("utilisationCounts, totalAreaHa and sortText (ticket 30)", () => {
+  it("counts each utilisation among the parcels matching the other filters", () => {
+    const filters: ParcelFilters = { ...EMPTY_FILTERS, ministry: "KPM", utilisation: ["idle"] };
+    const counts = utilisationCounts(register, filters);
+    expect(counts.map((c) => c.utilisation)).toEqual(["idle", "underutilised", "utilised", "unknown"]);
+    for (const { utilisation, count } of counts) {
+      expect(count).toBe(applyFilters(register, { ...filters, utilisation: [utilisation] }).length);
+    }
+    // Choosing a chip never changes the counts.
+    expect(utilisationCounts(register, { ...filters, utilisation: [] })).toEqual(counts);
+    // With no other filter, the counts add up to the whole register.
+    expect(utilisationCounts(register, EMPTY_FILTERS).reduce((n, c) => n + c.count, 0)).toBe(register.length);
+  });
+
+  it("totals the area shown, to one decimal place", () => {
+    expect(totalAreaHa([])).toBe(0);
+    expect(totalAreaHa([{ areaHa: 0.1 }, { areaHa: 0.2 }])).toBe(0.3);
+    const all = register.reduce((sum, p) => sum + p.areaHa, 0);
+    expect(totalAreaHa(register)).toBeCloseTo(all, 1);
+  });
+
+  it("says the sort in words", () => {
+    expect(sortText(DEFAULT_SORT)).toBe("Parcel, A to Z");
+    expect(sortText({ key: "area", dir: "desc" })).toBe("Area (ha), largest first");
+    expect(sortText({ key: "area", dir: "asc" })).toBe("Area (ha), smallest first");
+    expect(sortText({ key: "utilisation", dir: "asc" })).toBe("Utilisation, idle first");
+    expect(sortText({ key: "pathway", dir: "desc" })).toBe("Suggested pathway, further review first");
+    expect(sortText({ key: "district", dir: "desc" })).toBe("District, Z to A");
+  });
+
+  it("sorts the register's rows with filters and search combined", () => {
+    const filters: ParcelFilters = { ...EMPTY_FILTERS, utilisation: ["idle", "underutilised"], q: "dl-s" };
+    const rows = sortParcels(applyFilters(register, filters), { key: "area", dir: "desc" });
+    expect(rows.length).toBeGreaterThan(1);
+    for (const row of rows) {
+      expect(["idle", "underutilised"]).toContain(row.utilisation);
+      expect(row.id.toLowerCase()).toContain("dl-s");
+    }
+    for (let i = 1; i < rows.length; i++) expect(rows[i - 1]!.areaHa).toBeGreaterThanOrEqual(rows[i]!.areaHa);
+  });
 });
 
 describe("activeFilterLabels and emptyStateText", () => {
   it("labels each set filter, search first, as in the RegisterEmpty artboard", () => {
-    const filters: ParcelFilters = { state: "Johor", ministry: "KKM", utilisation: "idle", review: null, q: "Kuching" };
+    const filters: ParcelFilters = { state: "Johor", ministry: "KKM", utilisation: ["idle"], pathway: null, review: null, q: "Kuching" };
     expect(activeFilterLabels(filters)).toEqual([
       "Search: Kuching",
       "State: Johor",
@@ -202,6 +276,13 @@ describe("activeFilterLabels and emptyStateText", () => {
     ]);
     expect(activeFilterLabels({ ...EMPTY_FILTERS, review: "missing_evidence" })).toEqual(["Review: Missing evidence"]);
     expect(emptyStateText(40, 5)).toContain("match all five filters.");
+  });
+
+  it("labels the pathway filter and several utilisations (ticket 30)", () => {
+    expect(
+      activeFilterLabels({ ...EMPTY_FILTERS, utilisation: ["idle", "unknown"], pathway: "lease_shared" }),
+    ).toEqual(["Utilisation: Idle, Unknown", "Suggested pathway: Lease / shared use"]);
+    expect(emptyStateText(40, 6)).toContain("match all six filters.");
   });
 
   it("has no labels without filters, and words the count", () => {

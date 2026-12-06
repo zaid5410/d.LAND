@@ -4,7 +4,7 @@ import { ministryInfo } from "@/lib/config/ministries";
 import { applyFilters, EMPTY_FILTERS } from "@/lib/filters";
 import { formatHectares, formatHectaresNumber, formatPercent } from "@/lib/format";
 import { SUMMARY_UTILISATIONS, summariseByMinistry, type MinistryFigures, type MinistrySummary } from "@/lib/ministries";
-import { countMatching, FILTER_STATES, PARCEL_COUNT, PARCELS } from "./fixture";
+import { countMatching, FILTER_STATES, PARCEL_COUNT, PARCELS, registerStatus } from "./fixture";
 import { STORAGE } from "./support/accounts";
 import { mainNav } from "./support/nav";
 
@@ -126,7 +126,7 @@ test("the state filter narrows every figure, keeps the links in step, and surviv
   await registerLink(page, row.code).click();
   await expect(page).toHaveURL(`/land?${new URLSearchParams({ state, ministry: row.code })}`);
   expect(countMatching({ state, ministry: row.code })).toBe(row.parcels);
-  await expect(page.getByRole("status")).toHaveText(`Showing ${row.parcels} of ${PARCEL_COUNT} parcels`);
+  await expect(page.getByRole("status")).toHaveText(registerStatus({ state, ministry: row.code }));
 
   await page.goto(`/admin/ministries?state=${state}`);
   await page.getByRole("link", { name: "Clear filters", exact: true }).click();
@@ -141,7 +141,8 @@ test("each ministry links to the land register filtered to that ministry", async
   await expect(link).toContainText(`${ministryInfo(row.code)!.nameEn} (${row.code})`);
   await link.click();
   await expect(page).toHaveURL(`/land?ministry=${row.code}`);
-  await expect(page.getByRole("status")).toHaveText(`Showing ${row.parcels} of ${PARCEL_COUNT} parcels`);
+  expect(countMatching({ ministry: row.code })).toBe(row.parcels);
+  await expect(page.getByRole("status")).toHaveText(registerStatus({ ministry: row.code }));
 });
 
 test("a state with no parcels shows the empty state and zero totals", async ({ page }) => {

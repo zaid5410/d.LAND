@@ -23,13 +23,14 @@ export default async function OverviewPage() {
   const states = distinctValues(parcels, "state");
   const ministries = distinctValues(parcels, "ministry");
   // The filters only need the fields they match on.
-  const filterable = overview.map(({ id, state, district, ministry, utilisation, flags }) => ({
+  const filterable = overview.map(({ id, state, district, ministry, utilisation, flags, outcome }) => ({
     id,
     state,
     district,
     ministry,
     utilisation,
     flags,
+    outcome,
   }));
   const stateWord = states.length === 1 ? "state or federal territory" : "states and federal territories";
 

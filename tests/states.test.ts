@@ -86,14 +86,14 @@ describe("summariseIdleByState", () => {
     const filtered = applyFilters(parcels, { ...EMPTY_FILTERS, ...extra });
     const { total } = summariseIdleByState(filtered);
     for (const utilisation of ["idle", "underutilised"] as const) {
-      const expected = applyFilters(parcels, { ...EMPTY_FILTERS, ...extra, utilisation });
+      const expected = applyFilters(parcels, { ...EMPTY_FILTERS, ...extra, utilisation: [utilisation] });
       expectFigure(total[utilisation], figureOf(expected));
       // The same figures the Overview's portfolio summary gives for that filter.
-      const portfolio = summarisePortfolio(parcels, { ...EMPTY_FILTERS, ...extra, utilisation });
+      const portfolio = summarisePortfolio(parcels, { ...EMPTY_FILTERS, ...extra, utilisation: [utilisation] });
       expect(total[utilisation].parcels).toBe(portfolio.parcelCount);
       expect(total[utilisation].ha).toBeCloseTo(portfolio.totalAreaHa, 9);
     }
-    const unknown = applyFilters(parcels, { ...EMPTY_FILTERS, ...extra, utilisation: "unknown" });
+    const unknown = applyFilters(parcels, { ...EMPTY_FILTERS, ...extra, utilisation: ["unknown"] });
     expect(total.unknownParcels).toBe(unknown.length);
   });
 
