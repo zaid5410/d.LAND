@@ -3,7 +3,7 @@ import type { ParcelFilters } from "@/lib/filters";
 import { formatHectaresNumber, formatPercent } from "@/lib/format";
 import { MAP_CAPTION } from "@/lib/map";
 import { OUTCOMES } from "@/lib/portfolio";
-import { FILTER_STATES, countMatching, overviewExpected, PARCEL_COUNT } from "./fixture";
+import { FILTER_STATES, countMatching, overviewExpected, PARCEL_COUNT, registerStatus } from "./fixture";
 
 // Overview journey (tickets 14 and 29; ARCHITECTURE.md §10.2, §10.3, §10.5,
 // §12.3), at 1280 px and 360 px. Runs against the seeded synthetic data
@@ -114,11 +114,11 @@ test("a filter updates the URL, figures, next steps and map together, and surviv
   await check();
 
   // No KPM parcel is in use, so this combination matches nothing.
-  expect(countMatching({ ministry: "KPM", utilisation: "utilised" })).toBe(0);
+  expect(countMatching({ ministry: "KPM", utilisation: ["utilised"] })).toBe(0);
   await page.getByLabel("Observed utilisation").selectOption("utilised");
   await expect(page).toHaveURL(/\?ministry=KPM&utilisation=utilised$/);
   await expect(page.getByText("No parcels match these filters")).toBeVisible();
-  await expectPage(page, { ministry: "KPM", utilisation: "utilised" });
+  await expectPage(page, { ministry: "KPM", utilisation: ["utilised"] });
 
   await page.getByRole("link", { name: "Clear filters", exact: true }).click();
   await expect(page).toHaveURL(/\/$/);
@@ -133,13 +133,14 @@ test("the Gate 1 prompt opens the land register filtered to exactly the parcels 
   expect(step.href).toBe("/land?ministry=KPM&review=no_eligible_options");
   await page.getByTestId(`${isPhone(page) ? "next-mobile" : "next"}-no_eligible_options`).getByRole("link").click();
   await expect(page).toHaveURL(/\/land\?ministry=KPM&review=no_eligible_options$/);
-  await expect(page.getByRole("status")).toHaveText(`Showing ${step.value} of ${PARCEL_COUNT} parcels`);
+  await expect(page.getByRole("status")).toHaveText(registerStatus({ ministry: "KPM", review: "no_eligible_options" }));
+  expect(registerStatus({ ministry: "KPM", review: "no_eligible_options" })).toMatch(new RegExp(`^Showing ${step.value} of `));
   await expect(page.getByRole("list", { name: "Active filters" })).toContainText("Review: No option eligible at Gate 1");
 
   // The review filter has no drop-down, so its chip removes it, keeping the rest.
   await page.getByRole("link", { name: "Remove filter: No option eligible at Gate 1" }).click();
   await expect(page).toHaveURL(/\/land\?ministry=KPM$/);
-  await expect(page.getByRole("status")).toHaveText(`Showing ${countMatching({ ministry: "KPM" })} of ${PARCEL_COUNT} parcels`);
+  await expect(page.getByRole("status")).toHaveText(registerStatus({ ministry: "KPM" }));
 });
 
 test("the other prompts open the missing-evidence list, the summary by state and the action tracker", async ({ page }) => {
@@ -149,7 +150,8 @@ test("the other prompts open the missing-evidence list, the summary by state and
   await page.goto("/");
   await page.getByTestId(`${prefix(page)}-missing_evidence`).getByRole("link").click();
   await expect(page).toHaveURL(/\/land\?review=missing_evidence$/);
-  await expect(page.getByRole("status")).toHaveText(`Showing ${missing.value} of ${PARCEL_COUNT} parcels`);
+  await expect(page.getByRole("status")).toHaveText(registerStatus({ review: "missing_evidence" }));
+  expect(registerStatus({ review: "missing_evidence" })).toMatch(new RegExp(`^Showing ${missing.value} of `));
 
   await page.goto("/");
   await page.getByTestId(`${prefix(page)}-top_states`).getByRole("link").click();

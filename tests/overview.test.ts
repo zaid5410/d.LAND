@@ -79,9 +79,12 @@ const cases: [string, ParcelFilters][] = [
     ...distinctValues(parcels, "ministry").map((ministry): [string, ParcelFilters] => [ministry, { ...EMPTY_FILTERS, ministry }]),
     ...(["idle", "underutilised", "utilised", "unknown"] as const).map((utilisation): [string, ParcelFilters] => [
       utilisation,
-      { ...EMPTY_FILTERS, utilisation },
+      { ...EMPTY_FILTERS, utilisation: [utilisation] },
     ]),
     ["search", { ...EMPTY_FILTERS, q: "dl-s" }],
+    ["idle or underutilised (ticket 30)", { ...EMPTY_FILTERS, utilisation: ["idle", "underutilised"] }],
+    ["pathway repurpose (ticket 30)", { ...EMPTY_FILTERS, pathway: "repurpose" }],
+    ["pathway further review (ticket 30)", { ...EMPTY_FILTERS, pathway: "further_review" }],
     ...REVIEW_FILTERS.map((review): [string, ParcelFilters] => [review, { ...EMPTY_FILTERS, review }]),
     ["review and ministry", { ...EMPTY_FILTERS, review: "no_eligible_options", ministry: "KPM" }],
     ["nothing matches", { ...EMPTY_FILTERS, state: "Nowhere" }],
@@ -322,7 +325,7 @@ describe("next steps to review", () => {
   });
 
   it("keeps the page's filters in the register links, and the ministry in the states link", () => {
-    const filters: ParcelFilters = { ...EMPTY_FILTERS, ministry: "KPM", utilisation: "idle" };
+    const filters: ParcelFilters = { ...EMPTY_FILTERS, ministry: "KPM", utilisation: ["idle"] };
     const steps = nextSteps(applyFilters(overview, filters), filters);
     const href = (id: string) => steps.find((s) => s.id === id)?.href;
     if (countNoEligibleOption(applyFilters(overview, filters)) > 0) {

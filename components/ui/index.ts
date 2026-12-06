@@ -4,6 +4,7 @@
 export { Button, ButtonLink, buttonClass, type ButtonSize, type ButtonVariant } from "./button";
 export { Callout, type CalloutTone } from "./callout";
 export { Card } from "./card";
+export { PATHWAY_BG, PathwaySwatch, UtilisationIcon } from "./data-marks";
 export { EmptyNote, EmptyState } from "./empty-state";
 export { Field, SearchField, Select, inputClass } from "./field";
 export { FilterChip, chipClass } from "./filter-chip";

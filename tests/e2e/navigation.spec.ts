@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { findParcelHref, findParcels } from "@/lib/find-parcel";
-import { PARCEL_COUNT, PARCELS } from "./fixture";
+import { PARCEL_COUNT, PARCELS, registerStatus } from "./fixture";
 import { STORAGE } from "./support/accounts";
 import { isNarrow, mainNav } from "./support/nav";
 
@@ -142,7 +142,8 @@ test.describe("as a user", () => {
     await page.goto("/");
     await findParcel(page, SEVERAL.text);
     await expect(page).toHaveURL(new RegExp(`/land\\?q=${SEVERAL.text}$`));
-    await expect(page.getByText(`Showing ${SEVERAL.count} of ${PARCEL_COUNT} parcels`)).toBeVisible();
+    await expect(page.getByRole("status")).toHaveText(registerStatus({ q: SEVERAL.text }));
+    expect(registerStatus({ q: SEVERAL.text })).toMatch(new RegExp(`^Showing ${SEVERAL.count} of `));
     await expect(page.getByRole("searchbox", { name: /Search/ })).toHaveValue(SEVERAL.text);
   });
 
@@ -150,7 +151,8 @@ test.describe("as a user", () => {
     await page.goto("/");
     await findParcel(page, STATE.name.toUpperCase());
     await expect(page).toHaveURL(`/land?state=${encodeURIComponent(STATE.name).replace(/%20/g, "+")}`);
-    await expect(page.getByText(`Showing ${STATE.count} of ${PARCEL_COUNT} parcels`)).toBeVisible();
+    await expect(page.getByRole("status")).toHaveText(registerStatus({ state: STATE.name }));
+    expect(registerStatus({ state: STATE.name })).toMatch(new RegExp(`^Showing ${STATE.count} of `));
   });
 
   test("Find a parcel with no match shows the register's empty state", async ({ page }) => {

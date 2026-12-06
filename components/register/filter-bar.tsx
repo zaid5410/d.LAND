@@ -2,9 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
-import { SearchField, Select } from "@/components/ui";
-import { EMPTY_FILTERS, serialiseFilters, type ParcelFilters } from "@/lib/filters";
+import { Select } from "@/components/ui";
+import { UTILISATIONS, normaliseUtilisations, serialiseFilters, type ParcelFilters } from "@/lib/filters";
 import { UTILISATION_LABELS } from "@/lib/overview";
 import type { Utilisation } from "@/lib/types";
 
@@ -16,17 +15,10 @@ interface Props {
   /** Drop-down choices, from the loaded data. */
   states: readonly string[];
   ministries: readonly string[];
-  /** Shows the free-text search box (the land register). */
-  withSearch?: boolean;
   /** The drop-downs to show, in this order. All three unless set (the state summary shows the ministry only). */
   fields?: readonly FilterField[];
   /** For example "Showing 4 of 12 parcels". Announced politely when it changes. */
   countText: string;
-  /**
-   * Other URL parameters to keep when a filter changes or is cleared, for
-   * example the land register's selected parcel.
-   */
-  keepParams?: Readonly<Record<string, string | null>>;
   /**
    * "card" (default) draws the bar as a card; "plain" leaves it unframed, as
    * in the Overview's header (ticket 29), and takes its display (`flex`, or
@@ -39,19 +31,8 @@ interface Props {
   className?: string;
 }
 
-/** Filters as a query string, followed by the kept parameters that are set. */
-function buildQuery(filters: ParcelFilters, keepParams: Readonly<Record<string, string | null>> = {}): string {
-  const params = new URLSearchParams(serialiseFilters(filters));
-  for (const [key, value] of Object.entries(keepParams)) {
-    if (value) params.set(key, value);
-  }
-  return params.toString();
-}
-
 export type FilterField = "state" | "ministry" | "utilisation";
 const ALL_FIELDS: readonly FilterField[] = ["state", "ministry", "utilisation"];
-
-const UTILISATIONS = Object.keys(UTILISATION_LABELS) as Utilisation[];
 
 /** Keeps a value that is in the URL but not in the data selectable, so the control shows what is applied. */
 function withCurrent(values: readonly string[], current: string | null): readonly string[] {
@@ -70,31 +51,23 @@ export function FilterBar({
   filters,
   states,
   ministries,
-  withSearch,
   fields = ALL_FIELDS,
   countText,
-  keepParams,
   variant = "card",
   id,
   className = "",
 }: Props) {
   const router = useRouter();
   const pathname = usePathname();
-  // The search box keeps its own text while typing, and follows the URL when
-  // it changes from elsewhere (back button, "Clear filters").
-  const [q, setQ] = useState(filters.q);
-  const [urlQ, setUrlQ] = useState(filters.q);
-  if (urlQ !== filters.q) {
-    setUrlQ(filters.q);
-    setQ(filters.q);
-  }
-
   const update = (next: Partial<ParcelFilters>) => {
-    const query = buildQuery({ ...filters, ...next }, keepParams);
+    const query = serialiseFilters({ ...filters, ...next });
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
   };
   const active = Boolean(serialiseFilters(filters));
-  const cleared = buildQuery(EMPTY_FILTERS, keepParams);
+  // The register's chips can choose several utilisations (ticket 30); a link
+  // from there shows them here as one extra choice, so the control shows what
+  // is applied.
+  const utilisationValue = filters.utilisation.join(",");
 
   return (
     <form
@@ -108,20 +81,6 @@ export function FilterBar({
           : "flex-wrap items-end gap-3"
       } ${className}`}
     >
-      {withSearch && (
-        <SearchField
-          id={`${idPrefix}-q`}
-          label="Search by ID, district or ministry"
-          className="flex-[2_1_260px]"
-          active={filters.q !== ""}
-          value={q}
-          onChange={(event) => {
-            setQ(event.target.value);
-            update({ q: event.target.value });
-          }}
-          placeholder="e.g. Petaling or DL-SEL"
-        />
-      )}
       {fields.includes("state") && (
         <Select
           id={`${idPrefix}-state`}
@@ -161,9 +120,11 @@ export function FilterBar({
           id={`${idPrefix}-util`}
           label="Observed utilisation"
           className="flex-[1_1_180px]"
-          active={filters.utilisation !== null}
-          value={filters.utilisation ?? ""}
-          onChange={(event) => update({ utilisation: (event.target.value || null) as Utilisation | null })}
+          active={filters.utilisation.length > 0}
+          value={utilisationValue}
+          onChange={(event) =>
+            update({ utilisation: normaliseUtilisations(event.target.value.split(",") as Utilisation[]) })
+          }
         >
           <option value="">All</option>
           {UTILISATIONS.map((u) => (
@@ -171,6 +132,9 @@ export function FilterBar({
               {UTILISATION_LABELS[u]}
             </option>
           ))}
+          {filters.utilisation.length > 1 && (
+            <option value={utilisationValue}>{filters.utilisation.map((u) => UTILISATION_LABELS[u]).join(" or ")}</option>
+          )}
         </Select>
       )}
       <div className="flex min-h-11 items-center gap-4">
@@ -178,7 +142,7 @@ export function FilterBar({
           {countText}
         </span>
         {active && (
-          <Link href={cleared ? `${pathname}?${cleared}` : pathname} scroll={false} className="text-sm font-semibold">
+          <Link href={pathname} scroll={false} className="text-sm font-semibold">
             Clear filters
           </Link>
         )}

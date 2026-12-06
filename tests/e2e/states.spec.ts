@@ -3,7 +3,7 @@ import { STATE_NAMES } from "@/lib/config/geography";
 import { applyFilters, EMPTY_FILTERS } from "@/lib/filters";
 import { formatHectares, formatHectaresNumber } from "@/lib/format";
 import { summariseIdleByState, unknownNote, type IdleByStateSummary } from "@/lib/states";
-import { countMatching, PARCEL_COUNT, PARCELS } from "./fixture";
+import { countMatching, PARCEL_COUNT, PARCELS, registerStatus } from "./fixture";
 import { isNarrow, mainNav } from "./support/nav";
 
 // Idle and underutilised land by state (ticket 25; ARCHITECTURE.md §10.2,
@@ -102,14 +102,15 @@ test("idle and underutilised figures link to the land register for that state", 
   await page.goto("/states");
   await page.getByRole("link", { name: new RegExp(`idle parcels? in ${row.state.replace(/\./g, "\\.")},`) }).click();
   await expect(page).toHaveURL(`/land?${new URLSearchParams({ state: row.state, utilisation: "idle" })}`);
-  const count = countMatching({ state: row.state, utilisation: "idle" });
+  const count = countMatching({ state: row.state, utilisation: ["idle"] });
   expect(count).toBe(row.idle.parcels);
-  await expect(page.getByRole("status")).toHaveText(`Showing ${count} of ${PARCEL_COUNT} parcels`);
+  await expect(page.getByRole("status")).toHaveText(registerStatus({ state: row.state, utilisation: ["idle"] }));
 
   await page.goto("/states");
   await page.getByRole("link", { name: new RegExp(`underutilised parcels? in ${row.state.replace(/\./g, "\\.")},`) }).click();
   await expect(page).toHaveURL(`/land?${new URLSearchParams({ state: row.state, utilisation: "underutilised" })}`);
-  await expect(page.getByRole("status")).toHaveText(`Showing ${row.underutilised.parcels} of ${PARCEL_COUNT} parcels`);
+  expect(countMatching({ state: row.state, utilisation: ["underutilised"] })).toBe(row.underutilised.parcels);
+  await expect(page.getByRole("status")).toHaveText(registerStatus({ state: row.state, utilisation: ["underutilised"] }));
 });
 
 test("the ministry filter narrows every figure, keeps the links in step, and survives a reload", async ({ page }) => {

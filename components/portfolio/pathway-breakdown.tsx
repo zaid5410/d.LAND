@@ -1,16 +1,7 @@
 import Link from "next/link";
-import { Card } from "@/components/ui";
+import { Card, PATHWAY_BG } from "@/components/ui";
 import { OUTCOME_LABELS } from "@/lib/overview";
 import { OUTCOMES, type PortfolioSummary } from "@/lib/portfolio";
-import type { Outcome } from "@/lib/types";
-
-const BAR: Readonly<Record<Outcome, string>> = {
-  retain: "bg-path-retain",
-  repurpose: "bg-path-repurpose",
-  lease_shared: "bg-path-lease",
-  consider_disposal: "bg-path-disposal",
-  further_review: "bg-path-review",
-};
 
 /**
  * "Suggested pathway" (ticket 29): parcels by the option suggested for review,
@@ -46,7 +37,7 @@ export function PathwayBreakdown({ summary, registerHref }: { summary: Portfolio
                 aria-hidden="true"
                 className="col-span-2 flex h-2.5 overflow-hidden rounded-[4px] bg-line-soft sm:order-2 sm:col-span-1 sm:h-3.5"
               >
-                <span className={`rounded-[4px] ${BAR[outcome]}`} style={{ width: `${largest === 0 ? 0 : (count / largest) * 100}%` }} />
+                <span className={`rounded-[4px] ${PATHWAY_BG[outcome]}`} style={{ width: `${largest === 0 ? 0 : (count / largest) * 100}%` }} />
               </span>
             </li>
           );

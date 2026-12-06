@@ -101,7 +101,7 @@ export type IdleUtilisation = Extract<Utilisation, "idle" | "underutilised">;
  * ministry filter, so the register lists exactly the parcels counted.
  */
 export function registerLinkFor(state: string, utilisation: IdleUtilisation, ministry: string | null = null): string {
-  return `/land?${serialiseFilters({ ...EMPTY_FILTERS, state, ministry, utilisation })}`;
+  return `/land?${serialiseFilters({ ...EMPTY_FILTERS, state, ministry, utilisation: [utilisation] })}`;
 }
 
 /** "1 parcel with unknown utilisation is not included." / "3 parcels … are not included." */

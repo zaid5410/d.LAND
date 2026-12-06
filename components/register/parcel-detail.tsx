@@ -1,9 +1,10 @@
 import type { ReactNode, Ref } from "react";
 import { ButtonLink } from "@/components/ui";
 import { NOT_RECORDED, formatHectares, formatMyr } from "@/lib/format";
-import { UTILISATION_LABELS } from "@/lib/overview";
+import { OUTCOME_LABELS } from "@/lib/overview";
 import { verificationText, type RegisterParcel } from "@/lib/register";
 import { EvidenceList } from "./evidence-list";
+import { UtilisationPill } from "./parcel-table";
 
 /** A money fact with its caveat, or "Not recorded" alone when the value is missing. */
 function money(value: number | null, caveat: string) {
@@ -15,7 +16,10 @@ function money(value: number | null, caveat: string) {
   );
 }
 
-/** The selected parcel's facts, verification status and evidence (ticket 15). */
+/**
+ * The selected parcel's facts, suggested pathway, verification status and
+ * evidence (tickets 15 and 30).
+ */
 export function ParcelDetail({ parcel, headingRef }: { parcel: RegisterParcel; headingRef?: Ref<HTMLHeadingElement> }) {
   const verification = verificationText(parcel.verification);
   // Amber when something still needs verifying; a restricted option alone is a settled result.
@@ -24,7 +28,7 @@ export function ParcelDetail({ parcel, headingRef }: { parcel: RegisterParcel; h
     status.optionCount === 0 || status.verificationRequired.length > 0 || status.checksWithoutEvidence > 0;
   const facts: [string, ReactNode][] = [
     ["Area", formatHectares(parcel.areaHa)],
-    ["Observed utilisation", UTILISATION_LABELS[parcel.utilisation]],
+    ["Observed utilisation", <UtilisationPill key="u" utilisation={parcel.utilisation} />],
     ["Title status", parcel.titleStatus ?? NOT_RECORDED],
     ["Annual holding cost", money(parcel.annualHoldingCostMyr, "synthetic")],
     ["Indicative value", money(parcel.indicativeValueMyr, "synthetic, not a JPPH valuation")],
@@ -34,7 +38,7 @@ export function ParcelDetail({ parcel, headingRef }: { parcel: RegisterParcel; h
   return (
     <aside
       aria-labelledby="sel-h"
-      className="flex min-w-0 flex-[1_1_360px] flex-col gap-4 rounded-card border border-teal bg-white p-5"
+      className="flex min-w-0 flex-[1_1_280px] flex-col gap-4 rounded-panel border border-teal bg-white p-5"
     >
       <div className="flex flex-col gap-1.5">
         <span className="text-xs font-bold uppercase tracking-wider text-teal-ink">Selected parcel</span>
@@ -53,6 +57,19 @@ export function ParcelDetail({ parcel, headingRef }: { parcel: RegisterParcel; h
           </div>
         ))}
       </dl>
+      <div className="flex flex-col gap-1 rounded-control bg-info-soft px-3.5 py-3 text-sm text-info-ink">
+        {parcel.outcome === "further_review" ? (
+          <>
+            <strong>Further review needed</strong>
+            <span>No option can be suggested yet. The assessment shows what is missing.</span>
+          </>
+        ) : (
+          <>
+            <strong>Suggested for review: {OUTCOME_LABELS[parcel.outcome]}</strong>
+            <span>Indicative / modelled. A human decision is still needed at Gate 3.</span>
+          </>
+        )}
+      </div>
       <div
         className={`flex flex-col gap-1 rounded-control px-3.5 py-3 text-sm ${
           needsWork ? "bg-amber-soft text-amber-ink" : "bg-teal-wash text-teal-ink"

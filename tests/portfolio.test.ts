@@ -37,16 +37,22 @@ const filterCases: [string, ParcelFilters][] = [
   ...ministries.map((ministry): [string, ParcelFilters] => [`ministry ${ministry}`, { ...EMPTY_FILTERS, ministry }]),
   ...(["idle", "underutilised", "utilised", "unknown"] as const).map((utilisation): [string, ParcelFilters] => [
     `utilisation ${utilisation}`,
-    { ...EMPTY_FILTERS, utilisation },
+    { ...EMPTY_FILTERS, utilisation: [utilisation] },
   ]),
   ["search 'dl-s'", { ...EMPTY_FILTERS, q: "dl-s" }],
-  ["KPM and idle", { ...EMPTY_FILTERS, ministry: "KPM", utilisation: "idle" }],
+  ["KPM and idle", { ...EMPTY_FILTERS, ministry: "KPM", utilisation: ["idle"] }],
+  ["idle or underutilised", { ...EMPTY_FILTERS, utilisation: ["idle", "underutilised"] }],
+  ...(["retain", "repurpose", "lease_shared", "consider_disposal", "further_review"] as const).map(
+    (pathway): [string, ParcelFilters] => [`pathway ${pathway}`, { ...EMPTY_FILTERS, pathway }],
+  ),
   ["nothing matches", { ...EMPTY_FILTERS, state: "Nowhere" }],
 ];
 
 describe("summarisePortfolio: totals reconcile with filters", () => {
+  // The pathway filter reads each parcel's outcome from the engine (ticket 30).
+  const withOutcomes = parcels.map((p) => ({ ...p, outcome: recommendParcel(p).outcome }));
   it.each(filterCases)("%s", (_name, filters) => {
-    const selected = applyFilters(parcels, filters);
+    const selected = applyFilters(withOutcomes, filters);
     const summary = summarisePortfolio(parcels, filters);
 
     expect(summary.parcelCount).toBe(selected.length);

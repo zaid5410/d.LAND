@@ -1,10 +1,22 @@
 import { SCORING_CONFIG, type ScoringConfig } from "./config/scoring";
 import { PATHWAY_LABELS, recommendParcel } from "./decision-engine";
-import { FILTER_PARAMS, REVIEW_FILTER_LABELS, serialiseFilters, type FilterableParcel, type ParcelFilters } from "./filters";
-import { RISK_KIND_LABELS, UTILISATION_LABELS, riskItems } from "./overview";
-import type { Evidence, Outcome, Parcel, Pathway, ReviewFlag } from "./types";
+import {
+  applyFilters,
+  DEFAULT_SORT,
+  FILTER_PARAMS,
+  REVIEW_FILTER_LABELS,
+  serialiseFilters,
+  serialiseSort,
+  UTILISATIONS,
+  type FilterableParcel,
+  type ParcelFilters,
+  type ParcelSort,
+  type SortKey,
+} from "./filters";
+import { OUTCOME_LABELS, RISK_KIND_LABELS, UTILISATION_LABELS, riskItems } from "./overview";
+import type { Evidence, Outcome, Parcel, Pathway, ReviewFlag, Utilisation } from "./types";
 
-// Data for the land register (ticket 15; ARCHITECTURE.md §10.1, §10.2).
+// Data for the land register (tickets 15 and 30; ARCHITECTURE.md §10.1, §10.2).
 //
 // The server loads the parcels and runs the engine once per parcel. This module
 // turns each into a small, serialisable `RegisterParcel` holding the table row
@@ -105,12 +117,68 @@ export function selectParcel<T extends { id: string }>(shown: readonly T[], sele
   return shown.find((p) => p.id === selectedId) ?? shown[0] ?? null;
 }
 
-/** Link to the register with these filters and this parcel selected. */
-export function registerHref(filters: ParcelFilters, parcelId: string | null): string {
+/**
+ * The register's query string, without the `?`: the filters, then the sort
+ * (left out when it is the default), then the selected parcel. Pure.
+ */
+export function registerQuery(filters: ParcelFilters, sort: ParcelSort = DEFAULT_SORT, parcelId: string | null = null): string {
   const params = new URLSearchParams(serialiseFilters(filters));
+  for (const [key, value] of new URLSearchParams(serialiseSort(sort))) params.set(key, value);
   if (parcelId) params.set(PARCEL_PARAM, parcelId);
-  const query = params.toString();
+  return params.toString();
+}
+
+/** Link to the register with these filters, this parcel selected and this sort. */
+export function registerHref(filters: ParcelFilters, parcelId: string | null, sort: ParcelSort = DEFAULT_SORT): string {
+  const query = registerQuery(filters, sort, parcelId);
   return query ? `/land?${query}` : "/land";
+}
+
+/** Column names, as the table headers and the phone's sort menu show them (ticket 30). */
+export const SORT_LABELS: Readonly<Record<SortKey, string>> = {
+  parcel: "Parcel",
+  district: "District",
+  ministry: "Ministry",
+  area: "Area (ha)",
+  utilisation: "Utilisation",
+  pathway: "Suggested pathway",
+};
+
+/** How each column's two directions read, ascending then descending. */
+const SORT_WORDS: Readonly<Record<SortKey, readonly [string, string]>> = {
+  parcel: ["A to Z", "Z to A"],
+  district: ["A to Z", "Z to A"],
+  ministry: ["A to Z", "Z to A"],
+  area: ["smallest first", "largest first"],
+  utilisation: ["idle first", "unknown first"],
+  pathway: ["retain first", "further review first"],
+};
+
+/** The sort in words, for the table's caption and the sort menu: "Area (ha), largest first". Pure. */
+export function sortText(sort: ParcelSort): string {
+  return `${SORT_LABELS[sort.key]}, ${SORT_WORDS[sort.key][sort.dir === "asc" ? 0 : 1]}`;
+}
+
+/**
+ * How many parcels each utilisation chip would show: the parcels matching
+ * every other filter, counted by utilisation, in `UTILISATIONS` order (ticket
+ * 30). The chips' own selection is left out, so a chip's count does not drop
+ * to zero when another chip is chosen. Pure.
+ */
+export function utilisationCounts(
+  parcels: readonly FilterableParcel[],
+  filters: ParcelFilters,
+): { utilisation: Utilisation; count: number }[] {
+  const base = applyFilters(parcels, { ...filters, utilisation: [] });
+  return UTILISATIONS.map((utilisation) => ({
+    utilisation,
+    count: base.filter((p) => p.utilisation === utilisation).length,
+  }));
+}
+
+/** The total area of the parcels, in hectares, rounded to one decimal place as shown. Pure. */
+export function totalAreaHa(parcels: readonly { areaHa: number }[]): number {
+  return Math.round(parcels.reduce((sum, p) => sum + p.areaHa, 0) * 10) / 10;
 }
 
 function lowerPathways(pathways: readonly Pathway[]): string {
@@ -146,24 +214,27 @@ export function activeFilterLabels(filters: ParcelFilters): string[] {
     state: "State",
     ministry: "Ministry",
     utilisation: "Utilisation",
+    pathway: "Suggested pathway",
     review: "Review",
   };
   // Search first, as on the filter bar.
   const order = ["q", ...FILTER_PARAMS.filter((k) => k !== "q")] as const;
   return order.flatMap((key) => {
-    const value = filters[key]?.trim();
-    if (!value) return [];
-    const shown =
-      key === "utilisation" && filters.utilisation
-        ? UTILISATION_LABELS[filters.utilisation]
-        : key === "review" && filters.review
-          ? REVIEW_FILTER_LABELS[filters.review]
-          : value;
-    return [`${labels[key]}: ${shown}`];
+    let shown: string;
+    if (key === "utilisation") {
+      shown = filters.utilisation.map((u) => UTILISATION_LABELS[u]).join(", ");
+    } else if (key === "pathway") {
+      shown = filters.pathway ? OUTCOME_LABELS[filters.pathway] : "";
+    } else if (key === "review") {
+      shown = filters.review ? REVIEW_FILTER_LABELS[filters.review] : "";
+    } else {
+      shown = filters[key]?.trim() ?? "";
+    }
+    return shown ? [`${labels[key]}: ${shown}`] : [];
   });
 }
 
-const COUNT_WORDS = ["", "", "both", "all three", "all four", "all five"];
+const COUNT_WORDS = ["", "", "both", "all three", "all four", "all five", "all six"];
 
 /** The empty state's explanation, for example "None of the 12 synthetic parcels match all four filters." */
 export function emptyStateText(totalParcels: number, activeCount: number): string {

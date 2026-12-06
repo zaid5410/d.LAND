@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { Pill, TableScroll, type Tone } from "@/components/ui";
-import type { ParcelFilters } from "@/lib/filters";
+import { PathwaySwatch, Pill, SortableHeader, TableScroll, UtilisationIcon, type Tone } from "@/components/ui";
+import { nextSort, SORT_KEYS, type ParcelFilters, type ParcelSort, type SortKey } from "@/lib/filters";
 import { formatHectaresNumber } from "@/lib/format";
 import { OUTCOME_LABELS, UTILISATION_LABELS } from "@/lib/overview";
-import { registerHref, type RegisterParcel } from "@/lib/register";
+import { registerHref, SORT_LABELS, sortText, type RegisterParcel } from "@/lib/register";
 import type { Utilisation } from "@/lib/types";
 
-/** Pill colours by observed utilisation. Each pill also carries its label. */
+/** Pill colours by observed utilisation. Each pill also carries its label and shape. */
 export const UTILISATION_TONE: Readonly<Record<Utilisation, Tone>> = {
   idle: "idle",
   underutilised: "underutilised",
@@ -14,78 +14,128 @@ export const UTILISATION_TONE: Readonly<Record<Utilisation, Tone>> = {
   unknown: "neutral",
 };
 
-interface Props {
+/** A parcel's utilisation as a pill, with its marker shape and its label. */
+export function UtilisationPill({ utilisation }: { utilisation: Utilisation }) {
+  return (
+    <Pill tone={UTILISATION_TONE[utilisation]} className="inline-flex items-center gap-1.5 text-xs">
+      <UtilisationIcon utilisation={utilisation} size={10} />
+      {UTILISATION_LABELS[utilisation]}
+    </Pill>
+  );
+}
+
+/** A parcel's suggested pathway with its colour, and its first risk flag below. */
+export function PathwayCell({ parcel }: { parcel: RegisterParcel }) {
+  return (
+    <span className="flex flex-col gap-0.5">
+      <span className="inline-flex items-center gap-2">
+        <PathwaySwatch outcome={parcel.outcome} />
+        {OUTCOME_LABELS[parcel.outcome]}
+      </span>
+      {parcel.flag && <span className="text-xs text-amber-ink">{parcel.flag}</span>}
+    </span>
+  );
+}
+
+/** Props shared by the table and the phone cards. */
+export interface ParcelListProps {
   rows: readonly RegisterParcel[];
   totalParcels: number;
   filters: ParcelFilters;
+  sort: ParcelSort;
   selectedId: string | null;
+  /**
+   * The parcel named in the URL, kept when the sort changes. Null when the
+   * panel shows the first parcel only because none was chosen, so the new
+   * first parcel is shown after sorting, as after filtering.
+   */
+  requestedId: string | null;
   /** Called when a parcel ID is activated, before the URL changes. */
   onSelect: (id: string) => void;
 }
 
-/** The register's parcel table (ticket 15). Each parcel ID selects the parcel; each row links onwards. */
-export function ParcelTable({ rows, totalParcels, filters, selectedId, onSelect }: Props) {
+/** The link on a parcel ID that selects the parcel (the detail panel shows it). */
+export function SelectLink({
+  parcel,
+  filters,
+  sort,
+  selected,
+  onSelect,
+}: {
+  parcel: RegisterParcel;
+  filters: ParcelFilters;
+  sort: ParcelSort;
+  selected: boolean;
+  onSelect: (id: string) => void;
+}) {
+  return (
+    <Link
+      href={registerHref(filters, parcel.id, sort)}
+      scroll={false}
+      replace
+      aria-current={selected ? "true" : undefined}
+      onClick={() => onSelect(parcel.id)}
+      className="font-semibold tabular-nums"
+    >
+      {parcel.id}
+      <span className="sr-only"> — show details</span>
+    </Link>
+  );
+}
+
+const RIGHT: ReadonlySet<SortKey> = new Set(["area"]);
+
+/**
+ * The register's parcel table, from 640 px (tickets 15 and 30). Every column
+ * header sorts the table through the URL (`?sort=area&dir=desc`) and carries
+ * `aria-sort` when it is the sorted column. Each parcel ID selects the parcel.
+ */
+export function ParcelTable({ rows, totalParcels, filters, sort, selectedId, requestedId, onSelect }: ParcelListProps) {
   const shown = rows.length === totalParcels ? `${totalParcels}` : `${rows.length} of ${totalParcels}`;
   return (
     <TableScroll label="Parcel table, scrolls sideways on small screens">
-      <table className="w-full min-w-[700px] border-collapse text-sm">
+      <table className="w-full min-w-[640px] border-collapse text-sm">
         <caption className="px-4 py-3.5 text-left text-[13px] text-muted">
-          {shown} synthetic parcels · area in hectares · suggested pathway is advisory
+          {shown} synthetic parcels · sorted by {sortText(sort).replace(/^\S/, (c) => c.toLowerCase())} · area in
+          hectares · suggested pathway is advisory
         </caption>
         <thead>
-          <tr className="bg-canvas text-left text-body">
-            <th scope="col" className="px-4 py-2.5 font-semibold">Parcel</th>
-            <th scope="col" className="px-3 py-2.5 font-semibold">State · district</th>
-            <th scope="col" className="px-3 py-2.5 font-semibold">Ministry</th>
-            <th scope="col" className="px-3 py-2.5 text-right font-semibold">Area (ha)</th>
-            <th scope="col" className="px-3 py-2.5 font-semibold">Utilisation</th>
-            <th scope="col" className="px-3 py-2.5 font-semibold">Suggested pathway</th>
-            <th scope="col" className="px-3 py-2.5 font-semibold">Open</th>
+          <tr className="border-b border-line bg-canvas">
+            {SORT_KEYS.map((key) => (
+              <SortableHeader
+                key={key}
+                label={SORT_LABELS[key]}
+                align={RIGHT.has(key) ? "right" : "left"}
+                direction={sort.key === key ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}
+                href={registerHref(filters, requestedId, nextSort(sort, key))}
+              />
+            ))}
           </tr>
         </thead>
         <tbody>
           {rows.map((p) => {
             const selected = p.id === selectedId;
             return (
-              <tr key={p.id} className={`border-t border-line-soft ${selected ? "bg-teal-wash" : ""}`}>
-                <th scope="row" className="whitespace-nowrap px-4 py-3 text-left font-semibold">
-                  <Link
-                    href={registerHref(filters, p.id)}
-                    scroll={false}
-                    replace
-                    aria-current={selected ? "true" : undefined}
-                    onClick={() => onSelect(p.id)}
-                    className="text-navy"
-                  >
-                    {p.id}
-                    <span className="sr-only"> — show details</span>
-                  </Link>
+              <tr
+                key={p.id}
+                className={`border-t border-line-soft ${selected ? "bg-teal-wash shadow-[inset_3px_0_0_var(--color-teal)]" : "hover:bg-canvas"}`}
+              >
+                <th scope="row" className="whitespace-nowrap px-4 py-2.5 text-left">
+                  <SelectLink parcel={p} filters={filters} sort={sort} selected={selected} onSelect={onSelect} />
                 </th>
-                <td className="px-3 py-3">
-                  {p.state} · {p.district}
-                </td>
-                <td className="px-3 py-3">{p.ministry}</td>
-                <td className="px-3 py-3 text-right tabular-nums">{formatHectaresNumber(p.areaHa)}</td>
-                <td className="px-3 py-3">
-                  <Pill tone={UTILISATION_TONE[p.utilisation]} className="font-semibold">
-                    {UTILISATION_LABELS[p.utilisation]}
-                  </Pill>
-                </td>
-                <td className="px-3 py-3">
-                  <div className="flex flex-col gap-0.5">
-                    <span className="font-semibold">{OUTCOME_LABELS[p.outcome]}</span>
-                    {p.flag && <span className="text-xs text-amber-ink">{p.flag}</span>}
-                  </div>
-                </td>
-                <td className="whitespace-nowrap px-3 py-3">
-                  <span className="flex flex-col gap-1">
-                    <Link href={`/assessment/${p.id}`} className="font-semibold">
-                      Assess<span className="sr-only"> {p.id}</span>
-                    </Link>
-                    <Link href={`/scenarios/${p.id}`} className="font-semibold">
-                      Scenarios<span className="sr-only"> for {p.id}</span>
-                    </Link>
+                <td className="px-3 py-2.5">
+                  <span className="flex flex-col">
+                    <span>{p.district}</span>
+                    <span className="text-xs text-muted">{p.state}</span>
                   </span>
+                </td>
+                <td className="px-3 py-2.5">{p.ministry}</td>
+                <td className="px-3 py-2.5 text-right tabular-nums">{formatHectaresNumber(p.areaHa)}</td>
+                <td className="px-3 py-2.5">
+                  <UtilisationPill utilisation={p.utilisation} />
+                </td>
+                <td className="px-3 py-2.5">
+                  <PathwayCell parcel={p} />
                 </td>
               </tr>
             );
