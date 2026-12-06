@@ -23,18 +23,18 @@ export default async function LandRegisterPage() {
 
   return (
     <Main>
-        <PageHeader
-          breadcrumb={[{ label: "Portfolio" }, { label: "Land register" }]}
-          title="Land register"
-          intro={`Search, filter and sort all ${parcels.length} synthetic parcels. Filters and sorting are kept in the address, so a view can be shared.`}
+      <PageHeader
+        breadcrumb={[{ label: "Portfolio" }, { label: "Land register" }]}
+        title="Land register"
+        intro={`Search, filter and sort all ${parcels.length} synthetic parcels. Filters and sorting are kept in the address, so a view can be shared.`}
+      />
+      <Suspense>
+        <LandRegister
+          parcels={buildRegisterParcels(parcels)}
+          states={distinctValues(parcels, "state")}
+          ministries={distinctValues(parcels, "ministry")}
         />
-        <Suspense>
-          <LandRegister
-            parcels={buildRegisterParcels(parcels)}
-            states={distinctValues(parcels, "state")}
-            ministries={distinctValues(parcels, "ministry")}
-          />
-        </Suspense>
+      </Suspense>
     </Main>
   );
 }
