@@ -2,11 +2,11 @@
 
 Repeat the ARCHITECTURE.md §12.5 check on production before each demonstration. The latest check comes first.
 
-# Ticket 32: Phase 3 design, accessibility and demonstration check
+## Ticket 32: Phase 3 design, accessibility and demonstration check
 
 Record of the final check of Phase 3 (TICKETS.md, ticket 32), carried out on 6 Dec 2026.
 
-## 1. Side-by-side comparison with the Phase 3 artboards
+### 1. Side-by-side comparison with the Phase 3 artboards
 
 Each screen was screenshotted at 1280 px and 360 px, signed in as an administrator as the artboards are, next to its artboard on the [Phase 3 design canvas](https://claude.ai/artifact/1Ms4k4wwR8uqqPUpwq4DAy).
 
@@ -36,7 +36,7 @@ Each screen was screenshotted at 1280 px and 360 px, signed in as an administrat
 - The sidebar's note sits at the bottom of the sidebar, not straight under the links. The "pending" badge on Accounts shows only when accounts are waiting.
 - The banner text is the one set in ticket 13.
 
-## 2. Accessibility
+### 2. Accessibility
 
 Automated in `tests/e2e/accessibility.spec.ts`, at 1280 px and 360 px, on every screen and state:
 
@@ -50,17 +50,17 @@ The map's keyboard use (Tab to a state, Enter to select it, Enter on a marker to
 
 Colour is never the only cue. Utilisation has a marker shape as well as a colour, every pill carries its word, every bar has its figure in text, and the map's shading is also given in its panel, the tooltips and the table view.
 
-## 3. Manual demonstration check (ARCHITECTURE.md §12.5) on production
+### 3. Manual demonstration check (ARCHITECTURE.md §12.5) on production
 
 *Pending: run on https://dland-sooty.vercel.app once this ticket is merged and deployed, signed in as an administrator and as a user.*
 
 ---
 
-# Ticket 20: design, accessibility and demonstration check
+## Ticket 20: design, accessibility and demonstration check
 
 Record of the final check before the demonstration (TICKETS.md, ticket 20), carried out on 3 Dec 2026. Repeat the §12.5 check before each demonstration.
 
-## 1. Side-by-side comparison with the artboards
+### 1. Side-by-side comparison with the artboards
 
 Each screen was screenshotted at 1280 px next to its artboard in the [mockup canvas](https://claude.ai/artifact/Ew3kZyw6Dgzhw2nDiQ6vP6).
 
@@ -87,7 +87,7 @@ Each screen was screenshotted at 1280 px next to its artboard in the [mockup can
 - The action tracker notice reads "Shared with everyone using this demo." because edits are saved in the database (D11), not stored in the browser as the mockup said.
 - The register artboard's "Try a filter with no matches" link was a mockup shortcut and is not reproduced.
 
-## 2. Accessibility
+### 2. Accessibility
 
 Automated in `tests/e2e/accessibility.spec.ts`, at 1280 px and 360 px, on every screen and state (overview, filtered overview, register, register empty state, both assessment cases, scenarios, action tracker, method, not-found) plus the open action editor:
 
@@ -98,7 +98,7 @@ Automated in `tests/e2e/accessibility.spec.ts`, at 1280 px and 360 px, on every 
 
 Status colours are always paired with text: every pill carries its label (Pass, Idle, Blocked at Gate 1, …), and the map legend names each colour.
 
-## 3. Manual demonstration check (ARCHITECTURE.md §12.5) on production
+### 3. Manual demonstration check (ARCHITECTURE.md §12.5) on production
 
 Run on https://dland-sooty.vercel.app, serving `main` at commit `6eabde8` (ticket 19; this ticket changes no behaviour that the check covers), with Playwright at 1280 px and 360 px, using two separate browser contexts. All items passed.
 
@@ -112,7 +112,7 @@ Run on https://dland-sooty.vercel.app, serving `main` at commit `6eabde8` (ticke
 
 Production had no saved edits before the check, and was reset to the defaults after it. The check script is not committed, because it edits and resets production data.
 
-## 4. Traceability (ARCHITECTURE.md §15)
+### 4. Traceability (ARCHITECTURE.md §15)
 
 | Acceptance criterion | Demonstrated by |
 | --- | --- |

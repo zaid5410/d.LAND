@@ -13,19 +13,54 @@ import { hydrated } from "./support/hydration";
 // marker's summary open and the table view, the menu drawer, and the filter
 // panels behind the "Filters" buttons on a phone.
 
-const SCREENS: { name: string; path: string }[] = [
+/**
+ * A screen to check. `shows`, when given, first proves the page is in the
+ * state the name says (a value the URL can't parse falls back to the default
+ * silently, so the check would otherwise pass on the wrong state).
+ */
+interface Screen {
+  name: string;
+  path: string;
+  shows?: (page: Page) => Promise<void>;
+}
+
+const sortedBy = (page: Page, column: RegExp, direction: "ascending" | "descending") =>
+  expect(page.getByRole("columnheader", { name: column })).toHaveAttribute("aria-sort", direction);
+
+const SCREENS: Screen[] = [
   { name: "Overview", path: "/" },
   { name: "Overview, filtered", path: "/?state=Selangor" },
   { name: "Land register", path: "/land" },
   { name: "Land register, no results", path: "/land?q=zzzz" },
-  { name: "Land register, parcel selected", path: "/land?parcel=DL-SEL-001" },
-  { name: "Land register, filtered and sorted", path: "/land?utilisation=idle,underutilised&sort=area&dir=desc" },
+  {
+    name: "Land register, parcel selected",
+    path: "/land?parcel=DL-SEL-001",
+    shows: (page) => expect(page.locator("#sel-h")).toHaveText("DL-SEL-001"),
+  },
+  {
+    name: "Land register, filtered and sorted",
+    path: "/land?utilisation=idle,underutilised&sort=area&dir=desc",
+    shows: async (page) => {
+      await expect(page.getByRole("status").first()).toContainText("Showing 22 of 40 parcels");
+      // Below 640 px the register shows cards with a "Sort by" menu instead of headers.
+      if ((page.viewportSize()?.width ?? 1280) < 640) await expect(page.getByLabel("Sort by")).toHaveValue("area:desc");
+      else await sortedBy(page, /^Area \(ha\)/, "descending");
+    },
+  },
   { name: "Assessment, suggested option", path: "/assessment/DL-SEL-001" },
   { name: "Assessment, blocked at Gate 1", path: "/assessment/DL-WPK-002" },
   { name: "Scenarios", path: "/scenarios/DL-SEL-001" },
   { name: "Idle and underutilised land by state", path: "/states" },
   { name: "By state, no results", path: "/states?ministry=NONE" },
-  { name: "By state, filtered and sorted", path: "/states?ministry=KPM&hide=empty&sort=state&dir=asc" },
+  {
+    name: "By state, filtered and sorted",
+    path: "/states?ministry=KPM&hide=empty&sort=state&dir=asc",
+    shows: async (page) => {
+      await expect(page.getByLabel("Ministry")).toHaveValue("KPM");
+      await expect(page.getByLabel("Hide states with none")).toBeChecked();
+      await sortedBy(page, /^State or territory/, "ascending");
+    },
+  },
   { name: "Action tracker", path: "/actions" },
   { name: "Method & limits", path: "/method" },
   { name: "Not found", path: "/assessment/DL-XXX-999" },
@@ -137,6 +172,7 @@ async function expectKeyboardWalkThrough(page: Page, scope = "") {
 for (const screen of SCREENS) {
   test(`${screen.name} meets WCAG 2.2 AA, has one h1, and can be walked through with the keyboard`, async ({ page }) => {
     await page.goto(screen.path);
+    await screen.shows?.(page);
     await expect(page.locator("h1")).toHaveCount(1);
     await expectNoAxeViolations(page);
     await expectKeyboardWalkThrough(page);
@@ -223,16 +259,28 @@ test.describe("on a phone", () => {
 test.describe("signed in as an administrator", () => {
   test.use({ storageState: "playwright/.auth/admin.json" });
 
-  const ADMIN_SCREENS = [
+  const ADMIN_SCREENS: Screen[] = [
     { name: "Accounts", path: "/admin/users" },
     { name: "Land by ministry", path: "/admin/ministries" },
-    { name: "Land by ministry, in parcels for one state", path: "/admin/ministries?state=Johor&unit=parcels" },
-    { name: "Land by ministry, no results", path: "/admin/ministries?q=zzzz" },
+    {
+      name: "Land by ministry, in parcels for one state",
+      path: "/admin/ministries?state=Johor&unit=parcels",
+      shows: async (page) => {
+        await expect(page.getByLabel("State or territory")).toHaveValue("Johor");
+        await expect(page.getByRole("radio", { name: "Parcels" })).toBeChecked();
+      },
+    },
+    {
+      name: "Land by ministry, no results",
+      path: "/admin/ministries?q=zzzz",
+      shows: (page) => expect(page.getByText("No ministries match these filters")).toBeVisible(),
+    },
   ];
 
   for (const screen of ADMIN_SCREENS) {
     test(`${screen.name} meets WCAG 2.2 AA, has one h1, and can be walked through with the keyboard`, async ({ page }) => {
       await page.goto(screen.path);
+      await screen.shows?.(page);
       await expect(page.locator("h1")).toHaveCount(1);
       await expectNoAxeViolations(page);
       await expectKeyboardWalkThrough(page);
