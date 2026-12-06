@@ -61,9 +61,9 @@ function zeroCounts<K extends string>(keys: readonly K[]): Record<K, number> {
   return Object.fromEntries(keys.map((k) => [k, 0])) as Record<K, number>;
 }
 
-/** Rounds away floating-point noise from summing decimal hectares. */
+/** Rounds away floating-point noise from summing decimal hectares (to 6 places: estimated lots, ticket 36, carry up to 6). */
 function roundArea(value: number): number {
-  return Math.round(value * 100) / 100;
+  return Math.round(value * 1e6) / 1e6;
 }
 
 /**

@@ -114,9 +114,10 @@ export function PtpIdleFigureCard({ figure = PTP_IDLE_FIGURE }: { figure?: PtpId
         </p>
         <p>
           For learning purposes only, not for official use. Totals by state only: no lot numbers, titles, file numbers
-          or locations are held in d.LAND. This figure is not added to the synthetic figures above and does not change
-          with their filters. Its lots in W.P. Kuala Lumpur come from a different list from the Kuala Lumpur figure and
-          are not added to it.
+          or locations are held in d.LAND. Its lots are also listed in the land register as estimated lots, each an
+          equal share of its state&apos;s area, and are counted in the totals above. This table does not change with the
+          page&apos;s filters. Its lots in W.P. Kuala Lumpur are different lots from the Kuala Lumpur figure&apos;s, so
+          both are listed.
         </p>
       </div>
     </Card>
@@ -137,8 +138,8 @@ export function PtpIdleFigureSummary({ figure = PTP_IDLE_FIGURE }: { figure?: Pt
         <span className="tabular-nums">{formatHectares(totals.ha, 2)}</span> held by PTP in {statesText(states)}
       </h2>
       <p className="text-[13px] leading-5 text-body">
-        <SourceLine figure={figure} /> For learning purposes only, not for official use, and not added to the synthetic
-        figures or the Kuala Lumpur figure.{" "}
+        <SourceLine figure={figure} /> For learning purposes only, not for official use. Its lots are listed in the
+        land register as estimated lots, apart from the Kuala Lumpur figure&apos;s.{" "}
         <Link href="/states#ptp-idle" className="font-semibold">
           See the PTP figure by state
         </Link>

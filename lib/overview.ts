@@ -265,7 +265,7 @@ export function overviewFigures(rows: readonly OverviewRow[]): OverviewFigures {
 }
 
 /** Rounds away floating-point noise from summing decimal hectares (as `summariseRows` does). */
-const roundArea = (value: number) => Math.round(value * 100) / 100;
+const roundArea = (value: number) => Math.round(value * 1e6) / 1e6;
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 

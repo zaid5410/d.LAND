@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { applyFilters, EMPTY_FILTERS, sortParcels, type ParcelFilters, type ParcelSort } from "@/lib/filters";
 import { OUTCOME_LABELS } from "@/lib/overview";
-import { PARCEL_COUNT, PARCEL_IDS_BY_ID, REGISTER, registerStatus } from "./fixture";
+import { ESTIMATED_COUNT, PARCEL_COUNT, PARCEL_IDS_BY_ID, REGISTER, registerStatus } from "./fixture";
 
 // Land register journey (tickets 15 and 30; ARCHITECTURE.md §10.1, §10.2, §11,
 // §12.3). Runs against the seeded synthetic data (data/parcels.json), at
@@ -81,7 +81,7 @@ test("lists every parcel in ID order, with the status line, and selects the firs
   } else {
     // Accessible table: caption, sortable column headers and row headers.
     await expect(table(page).locator("caption")).toHaveText(
-      `${PARCEL_COUNT} synthetic parcels · sorted by parcel, A to Z · area in hectares · suggested pathway is advisory`,
+      `${PARCEL_COUNT} parcels, ${ESTIMATED_COUNT} of them estimated · sorted by parcel, A to Z · area in hectares · suggested pathway is advisory`,
     );
     const headers = table(page).locator("thead th[scope=col]");
     await expect(headers).toHaveText([/^Parcel/, /^District/, /^Ministry/, /^Area \(ha\)/, /^Utilisation/, /^Suggested pathway/]);
@@ -273,7 +273,7 @@ test("the empty state appears, and clearing filters restores the list", async ({
 
   const empty = page.getByRole("region", { name: "No parcels match these filters" });
   await expect(empty).toBeVisible();
-  await expect(empty).toContainText(`None of the ${PARCEL_COUNT} synthetic parcels match all four filters.`);
+  await expect(empty).toContainText(`None of the ${PARCEL_COUNT} parcels match all four filters.`);
   await expectCommon(page);
 
   await empty.getByRole("link", { name: "Clear all filters" }).click();

@@ -265,7 +265,7 @@ describe("activeFilterLabels and emptyStateText", () => {
     ]);
     expect(applyFilters(register, filters)).toEqual([]);
     expect(emptyStateText(12, 4)).toBe(
-      "None of the 12 synthetic parcels match all four filters. Remove a filter or clear them all to see the full register.",
+      "None of the 12 parcels match all four filters. Remove a filter or clear them all to see the full register.",
     );
   });
 

@@ -14,7 +14,7 @@ import {
   type SortKey,
 } from "./filters";
 import { OUTCOME_LABELS, RISK_KIND_LABELS, UTILISATION_LABELS, riskItems } from "./overview";
-import type { Evidence, Outcome, Parcel, Pathway, ReviewFlag, Utilisation } from "./types";
+import type { EstimateSource, Evidence, Outcome, Parcel, Pathway, ReviewFlag, Utilisation } from "./types";
 
 // Data for the land register (tickets 15 and 30; ARCHITECTURE.md §10.1, §10.2).
 //
@@ -41,6 +41,8 @@ export interface VerificationSummary {
 
 /** Everything the register's table and detail panel need about one parcel. */
 export interface RegisterParcel extends FilterableParcel {
+  /** The learning figure an estimated lot was built from, or null for a synthetic parcel (ticket 36). */
+  estimateOf: EstimateSource | null;
   areaHa: number;
   titleStatus: string | null;
   annualHoldingCostMyr: number | null;
@@ -95,6 +97,7 @@ export function buildRegisterParcels(
       district: parcel.district,
       ministry: parcel.ministry,
       utilisation: parcel.utilisation,
+      estimateOf: parcel.estimateOf ?? null,
       areaHa: parcel.areaHa,
       titleStatus: parcel.titleStatus,
       annualHoldingCostMyr: parcel.annualHoldingCostMyr,
@@ -236,9 +239,9 @@ export function activeFilterLabels(filters: ParcelFilters): string[] {
 
 const COUNT_WORDS = ["", "", "both", "all three", "all four", "all five", "all six"];
 
-/** The empty state's explanation, for example "None of the 12 synthetic parcels match all four filters." */
+/** The empty state's explanation, for example "None of the 109 parcels match all four filters." */
 export function emptyStateText(totalParcels: number, activeCount: number): string {
   const which =
     activeCount <= 1 ? "this filter" : `${COUNT_WORDS[activeCount] ?? `all ${activeCount}`} filters`;
-  return `None of the ${totalParcels} synthetic parcels match ${which}. Remove a filter or clear them all to see the full register.`;
+  return `None of the ${totalParcels} parcels match ${which}. Remove a filter or clear them all to see the full register.`;
 }

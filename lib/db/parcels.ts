@@ -1,5 +1,14 @@
 import "server-only";
-import { DIMENSIONS, type Check, type Dimension, type Evidence, type LandOption, type Parcel, type Rating } from "../types";
+import {
+  DIMENSIONS,
+  type Check,
+  type Dimension,
+  type EstimateSource,
+  type Evidence,
+  type LandOption,
+  type Parcel,
+  type Rating,
+} from "../types";
 import { validateParcels, type ValidationIssue } from "../validation";
 import { isLookupId, withTransaction, type Queryable } from "./client";
 
@@ -70,6 +79,7 @@ interface ParcelRow {
   indicative_value_myr: number | null;
   lat: number | null;
   lng: number | null;
+  estimate_of: EstimateSource | null;
 }
 
 interface EvidenceRow {
@@ -140,7 +150,7 @@ async function loadParcels(client: Queryable, parcelId: string | null): Promise<
     `SELECT id, state, district, ministry, area_ha::float8 AS area_ha, utilisation, title_status,
             annual_holding_cost_myr::float8 AS annual_holding_cost_myr,
             indicative_value_myr::float8 AS indicative_value_myr,
-            lat::float8 AS lat, lng::float8 AS lng
+            lat::float8 AS lat, lng::float8 AS lng, estimate_of
        FROM parcels
       WHERE ($1::text IS NULL OR id = $1::text)
       ORDER BY id COLLATE "C"`,
@@ -309,6 +319,8 @@ function assemble(t: Tables): Parcel[] {
     location: row.lat === null || row.lng === null ? null : { lat: row.lat, lng: row.lng },
     evidence: evidenceByParcel.get(row.id) ?? [],
     options: optionsByParcel.get(row.id) ?? [],
+    // Absent, not undefined, on a synthetic parcel, so it matches parcels.json.
+    ...(row.estimate_of === null ? {} : { estimateOf: row.estimate_of }),
   }));
 }
 

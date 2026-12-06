@@ -2,6 +2,28 @@
 
 Repeat the ARCHITECTURE.md §12.5 check on production before each demonstration. The latest check comes first.
 
+## Ticket 36: the estimated lots in the land register
+
+Ticket 36 (D25) lists the 69 idle lots behind the two learning figures as estimated parcels. Record of its checks on 6 Dec 2026.
+
+### 1. Automated, on the branch
+
+Run locally against a freshly migrated and seeded Postgres 16 (109 parcels: 40 synthetic, 69 estimated):
+
+- `npm run check:files`, lint and typecheck pass.
+- Unit tests: 1,652 passed. They include the checks that the estimated lots' counts and areas equal the figures' rows, that each lot holds nothing beyond its share of a figure total, and that each is suggested for further review.
+- Integration tests (`npm run test:db`): 315 passed, including the round trip of `estimateOf` and the two new constraints.
+- Browser tests: 344 passed, 46 skipped as usual. At 1280 px and 360 px the register filtered to W.P. Kuala Lumpur lists 17 parcels, 15 marked "Estimated, for learning only"; an estimated lot's panel and assessment page show the label and note; and the banner names the estimated lots. The axe scan reports no issues on `/land` filtered to W.P. Kuala Lumpur, on `/assessment/DL-WPK-041`, and on every page scanned before.
+
+### 2. Production
+
+**Not yet run.** The estimated lots reach production only when the database is re-seeded after merge (`npm run db:seed -- --allow-production`), which clears saved action tracker edits and needs the owner's go-ahead. After that re-seed, check on https://dland-sooty.vercel.app at 1280 px and 360 px that:
+
+- [ ] the register shows 109 parcels, and filtering to W.P. Kuala Lumpur shows 17, 15 of them marked;
+- [ ] an estimated lot's panel and assessment page show the label and note, and suggest further review;
+- [ ] By state and the Overview include the lots, and the figure cards still show 11 lots · 41.65 ha and 58 lots · 234.68 ha;
+- [ ] the banner's second sentence names the estimated lots.
+
 ## Ticket 35: Phase 4 check
 
 Record of the check that closes Phase 4 (TICKETS.md, ticket 35), on 6 Dec 2026. Phase 4 added the two learning figures (tickets 33 and 34, D24) and changed no screen layout, so there is no artboard comparison.

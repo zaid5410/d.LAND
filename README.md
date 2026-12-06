@@ -2,7 +2,7 @@
 
 *Right Land. Right Use. Right Public Value.*
 
-A working prototype of the d.LAND MVP described in [`BRIEF.md`](./BRIEF.md) and [`ARCHITECTURE.md`](./ARCHITECTURE.md): a decision-support tool that screens 40 synthetic federal land parcels, across every state and federal territory, through three gates and suggests options for human review.
+A working prototype of the d.LAND MVP described in [`BRIEF.md`](./BRIEF.md) and [`ARCHITECTURE.md`](./ARCHITECTURE.md): a decision-support tool that screens 40 synthetic federal land parcels, across every state and federal territory, through three gates and suggests options for human review. It also lists 69 **estimated lots, for learning only**: the idle lots behind the Kuala Lumpur and PTP idle-land figures, each holding only a share of its figure's totals (ticket 36, D25).
 
 > **Synthetic demonstration data — not for official decisions.** Every parcel, valuation, score and agency action is invented for demonstration. Nothing here is an official record or an approval.
 
@@ -126,6 +126,8 @@ The Kuala Lumpur and PTP idle-land figures are totals compiled from lists the ow
 - `npm run check:files` checks every tracked file, including staged ones; run it before committing. CI runs it first, so a pull request that adds a source list cannot pass.
 - It also rejects any file type the repository does not use yet. If a new type is really needed, add it to `ALLOWED_EXTENSIONS` in `scripts/lib/tracked-files.ts` in its own reviewed pull request.
 
+The 69 estimated lots in `data/parcels.json` (ticket 36) are built from the figures' totals only: an equal share of a ministry's or state's area, with everything else "not recorded". Never add a lot, title or PT number, place, date or exact area from a source list to them; validation and the database reject a location or district on an estimated lot.
+
 **If a source list is ever pushed**, deleting it in a later commit is not enough: it stays in the branch's history on GitHub. Do not merge. Tell the owner at once, so the branch can be deleted and its history removed from GitHub.
 
 ## Testing
@@ -173,6 +175,8 @@ Before a demonstration, run the manual check in ARCHITECTURE.md §12.5 on the pr
 ## Deployment
 
 Deployed on Vercel (project `dland`) from the `main` branch using the Next.js preset. Every pull request gets a preview deployment. The build command, set in `vercel.json`, is `npm run db:migrate && npm run build && npm run check:bundle`: each deployment migrates its own database branch first, and the deployment fails if a connection string or database password ends up in any file sent to browsers.
+
+**Data changes reach production only by a deliberate re-seed** after merge: `npm run db:seed -- --allow-production` with the owner's go-ahead. It clears the saved action tracker edits. Ticket 36's estimated lots need one.
 
 Database: Neon project `d.LAND` (`ap-southeast-1`). Production uses the `main` branch; each preview gets its own branch copied from `main` by the Neon–Vercel integration and deleted when the PR closes; local development uses `dev`.
 

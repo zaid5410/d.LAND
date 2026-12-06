@@ -9,7 +9,7 @@ import type {
   Rating,
   Utilisation,
 } from "./types";
-import { APPROVAL_STATUSES, DIMENSIONS, PATHWAYS } from "./types";
+import { APPROVAL_STATUSES, DIMENSIONS, ESTIMATE_SOURCES, ESTIMATED_DISTRICT, PATHWAYS } from "./types";
 import { isStateName, STATE_NAMES } from "./config/geography";
 import { isMinistryCode, MINISTRY_CODES } from "./config/ministries";
 
@@ -59,6 +59,8 @@ const PARCEL_KEYS = [
   "evidence",
   "options",
 ] as const satisfies readonly (keyof Parcel)[];
+// Optional parcel fields: absent on the synthetic parcels (ticket 36, D25).
+const OPTIONAL_PARCEL_KEYS = ["estimateOf"] as const satisfies readonly (keyof Parcel)[];
 const LOCATION_KEYS = ["lat", "lng"] as const;
 const EVIDENCE_KEYS = [
   "id",
@@ -162,7 +164,7 @@ class Issues {
   }
 
   /** Checks `value` is an object with exactly `keys`. Returns it, or null if it is not an object. */
-  object(value: unknown, path: string, keys: readonly string[]): Json | null {
+  object(value: unknown, path: string, keys: readonly string[], optionalKeys: readonly string[] = []): Json | null {
     if (!isPlainObject(value)) {
       this.error(path, `must be an object, got ${describe(value)}`);
       return null;
@@ -171,7 +173,7 @@ class Issues {
       if (!Object.hasOwn(value, key)) this.error(`${path}.${key}`, "is required");
     }
     for (const key of Object.keys(value)) {
-      if (!keys.includes(key)) this.error(`${path}.${key}`, "is not a known field");
+      if (!keys.includes(key) && !optionalKeys.includes(key)) this.error(`${path}.${key}`, "is not a known field");
     }
     return value;
   }
@@ -395,7 +397,7 @@ function validateOption(issues: Issues, value: unknown, path: string, evidenceId
 }
 
 function validateParcel(issues: Issues, value: unknown, path: string): string | null {
-  const parcel = issues.object(value, path, PARCEL_KEYS);
+  const parcel = issues.object(value, path, PARCEL_KEYS, OPTIONAL_PARCEL_KEYS);
   if (!parcel) return null;
   const id = issues.text(parcel.id, `${path}.id`);
   const state = issues.text(parcel.state, `${path}.state`);
@@ -423,6 +425,7 @@ function validateParcel(issues: Issues, value: unknown, path: string): string | 
   issues.nullableAmount(parcel.annualHoldingCostMyr, `${path}.annualHoldingCostMyr`, { signed: false });
   issues.nullableAmount(parcel.indicativeValueMyr, `${path}.indicativeValueMyr`, { signed: false });
   validateLocation(issues, parcel.location, `${path}.location`);
+  validateEstimate(issues, parcel, path);
 
   const evidenceIds = validateEvidence(issues, parcel.evidence, `${path}.evidence`);
 
@@ -456,6 +459,26 @@ function validateParcel(issues: Issues, value: unknown, path: string): string | 
  * the seed script can print them. On failure, every error and warning found is
  * listed, so a broken file can be fixed in one pass.
  */
+/**
+ * An estimated lot (ticket 36, D25) is built from a learning figure's totals
+ * only, so it is idle, has no location and no district: anything more would
+ * have to come from the source lists, which never enter d.LAND.
+ */
+function validateEstimate(issues: Issues, parcel: Json, path: string): void {
+  if (!Object.hasOwn(parcel, "estimateOf")) return;
+  const source = issues.oneOf(parcel.estimateOf, `${path}.estimateOf`, ESTIMATE_SOURCES);
+  if (source === null) return;
+  if (parcel.utilisation !== "idle") {
+    issues.error(`${path}.utilisation`, `must be "idle" on an estimated lot, got ${describe(parcel.utilisation)}`);
+  }
+  if (parcel.location !== null) {
+    issues.error(`${path}.location`, `must be null on an estimated lot, got ${describe(parcel.location)}`);
+  }
+  if (parcel.district !== ESTIMATED_DISTRICT) {
+    issues.error(`${path}.district`, `must be "${ESTIMATED_DISTRICT}" on an estimated lot, got ${describe(parcel.district)}`);
+  }
+}
+
 export function validateParcels(input: unknown): ParcelValidationResult {
   const issues = new Issues();
   if (!Array.isArray(input)) {

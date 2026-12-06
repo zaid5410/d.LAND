@@ -47,11 +47,12 @@ test("By state shows the PTP figure by state, for learning only, after the Kuala
   await expect(page.getByTestId("ptp-figure-source")).toContainText("status as at 24 Apr 2026");
   await expect(page.getByTestId("ptp-figure-rule")).toContainText("Of the 60 lots listed, the 2 rented lots are left out.");
   await expect(card).toContainText("For learning purposes only, not for official use.");
-  await expect(card).toContainText("not added to the synthetic figures above and does not change with their filters");
-  await expect(card).toContainText("from a different list from the Kuala Lumpur figure and are not added to it");
+  // Ticket 36: its lots are listed as estimated lots; its Kuala Lumpur lots are different lots from the other figure's.
+  await expect(card).toContainText("Its lots are also listed in the land register as estimated lots");
+  await expect(card).toContainText("Its lots in W.P. Kuala Lumpur are different lots from the Kuala Lumpur figure's, so both are listed.");
   expect((await card.innerText()).replace(/not for official use/g, "")).not.toMatch(/official/i);
 
-  // The Kuala Lumpur figure comes first, and the PTP lots are not added to it.
+  // The Kuala Lumpur figure comes first, and keeps its own totals.
   const klBox = await page.getByTestId("kl-figure").boundingBox();
   const ptpBox = await card.boundingBox();
   expect(klBox!.y).toBeLessThan(ptpBox!.y);

@@ -558,3 +558,44 @@ describe("validateActionEdit", () => {
     expect(input.nextAction).toBe("  padded  ");
   });
 });
+
+// Ticket 36 (D25): an estimated lot is built from a learning figure's totals
+// only, so it is idle, has no location and no district.
+describe("validateParcels: estimated lots", () => {
+  function estimatedLot(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+    return rawParcel({
+      utilisation: "idle",
+      district: "Not recorded",
+      location: null,
+      estimateOf: "kl_idle_figure",
+      ...overrides,
+    });
+  }
+
+  it("accepts an estimated lot from either figure, and a parcel without estimateOf", () => {
+    expect(validateParcels([estimatedLot()]).ok).toBe(true);
+    expect(validateParcels([estimatedLot({ estimateOf: "ptp_idle_figure" })]).ok).toBe(true);
+    expect(validateParcels([rawParcel()]).ok).toBe(true);
+  });
+
+  it("rejects an unknown estimate source", () => {
+    expectSingleError([estimatedLot({ estimateOf: "myland_list" })], "parcels[0].estimateOf", /must be one of/);
+    expectSingleError([estimatedLot({ estimateOf: null })], "parcels[0].estimateOf", /must be one of/);
+  });
+
+  it("rejects an estimated lot with a location", () => {
+    expectSingleError([estimatedLot({ location: { lat: 3.1, lng: 101.7 } })], "parcels[0].location", /must be null on an estimated lot/);
+  });
+
+  it("rejects an estimated lot with a district", () => {
+    expectSingleError([estimatedLot({ district: "Kepong" })], "parcels[0].district", /must be "Not recorded" on an estimated lot/);
+  });
+
+  it("rejects an estimated lot that is not idle", () => {
+    expectSingleError([estimatedLot({ utilisation: "underutilised" })], "parcels[0].utilisation", /must be "idle" on an estimated lot/);
+  });
+
+  it("still rejects any other unknown field", () => {
+    expectSingleError([estimatedLot({ lotNumber: "12345" })], "parcels[0].lotNumber", /is not a known field/);
+  });
+});

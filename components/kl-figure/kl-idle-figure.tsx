@@ -103,7 +103,9 @@ export function KlIdleFigureCard({ figure = KL_IDLE_FIGURE }: { figure?: IdleLan
         </p>
         <p>
           For learning purposes only, not for official use. Totals only: no lot numbers, titles or locations are held in
-          d.LAND. This figure is not added to the synthetic figures above and does not change with their filters.
+          d.LAND. Its lots are also listed in the land register as estimated lots, each an equal share of its
+          ministry&apos;s area, and are counted in the totals above. This table does not change with the page&apos;s
+          filters.
         </p>
       </div>
     </Card>
@@ -123,8 +125,8 @@ export function KlIdleFigureSummary({ figure = KL_IDLE_FIGURE }: { figure?: Idle
         <span className="tabular-nums">{formatHectares(totals.ha, 2)}</span> in {figure.state}
       </h2>
       <p className="text-[13px] leading-5 text-body">
-        <SourceLine figure={figure} /> For learning purposes only, not for official use, and not added to the synthetic
-        figures above.{" "}
+        <SourceLine figure={figure} /> For learning purposes only, not for official use. Its lots are listed in the
+        land register as estimated lots.{" "}
         <Link href="/states#kl-idle" className="font-semibold">
           See the figure by ministry
         </Link>

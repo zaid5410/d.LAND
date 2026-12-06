@@ -280,12 +280,13 @@ test("shading switches between hectares and parcel count, with a legend for each
   const legend = page.getByRole("list", { name: /^Legend:/ });
   await expect(legend).toContainText("Idle and underutilised hectares");
   await expect(legend).toContainText("20 ha or more");
-  const johorFill = () => mapSvg(page).locator('path[data-state="Johor"]').getAttribute("fill");
-  const byHectares = await johorFill();
+  // Since ticket 36 no single state is sure to change band, so compare them all.
+  const fills = () => mapSvg(page).locator("path[data-state]").evaluateAll((paths) => paths.map((p) => p.getAttribute("fill")));
+  const byHectares = await fills();
   await page.getByText("Parcel count", { exact: true }).click();
   await expect(legend).toContainText("Idle and underutilised parcels");
   await expect(legend).toContainText("4 or more parcels");
-  expect(await johorFill()).not.toBe(byHectares);
+  expect(await fills()).not.toEqual(byHectares);
 });
 
 test("the table view shows the same figures as the map, and selects states too", async ({ page }) => {

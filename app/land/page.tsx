@@ -5,6 +5,7 @@ import { Main, PageHeader } from "@/components/layout";
 import { LandRegister } from "@/components/register/land-register";
 import { requireUser } from "@/lib/auth/session";
 import { getParcels } from "@/lib/db/parcels";
+import { describeParcels } from "@/lib/estimates";
 import { distinctValues } from "@/lib/overview";
 import { buildRegisterParcels } from "@/lib/register";
 
@@ -26,7 +27,7 @@ export default async function LandRegisterPage() {
       <PageHeader
         breadcrumb={[{ label: "Portfolio" }, { label: "Land register" }]}
         title="Land register"
-        intro={`Search, filter and sort all ${parcels.length} synthetic parcels. Filters and sorting are kept in the address, so a view can be shared.`}
+        intro={`Search, filter and sort all ${describeParcels(parcels)}. Filters and sorting are kept in the address, so a view can be shared.`}
       />
       <Suspense>
         <LandRegister

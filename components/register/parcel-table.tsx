@@ -5,6 +5,7 @@ import { formatHectaresNumber } from "@/lib/format";
 import { OUTCOME_LABELS, UTILISATION_LABELS } from "@/lib/overview";
 import { registerHref, SORT_LABELS, sortText, type RegisterParcel } from "@/lib/register";
 import type { Utilisation } from "@/lib/types";
+import { EstimatePill } from "./estimate-pill";
 
 /** Pill colours by observed utilisation. Each pill also carries its label and shape. */
 export const UTILISATION_TONE: Readonly<Record<Utilisation, Tone>> = {
@@ -92,11 +93,12 @@ const RIGHT: ReadonlySet<SortKey> = new Set(["area"]);
  */
 export function ParcelTable({ rows, totalParcels, filters, sort, selectedId, requestedId, onSelect }: ParcelListProps) {
   const shown = rows.length === totalParcels ? `${totalParcels}` : `${rows.length} of ${totalParcels}`;
+  const estimated = rows.filter((p) => p.estimateOf !== null).length;
   return (
     <TableScroll label="Parcel table, scrolls sideways on small screens">
       <table className="w-full min-w-[640px] border-collapse text-sm">
         <caption className="px-4 py-3.5 text-left text-[13px] text-muted">
-          {shown} synthetic parcels · sorted by {sortText(sort).replace(/^\S/, (c) => c.toLowerCase())} · area in
+          {shown} parcels{estimated > 0 ? `, ${estimated} of them estimated` : ""} · sorted by {sortText(sort).replace(/^\S/, (c) => c.toLowerCase())} · area in
           hectares · suggested pathway is advisory
         </caption>
         <thead>
@@ -127,6 +129,7 @@ export function ParcelTable({ rows, totalParcels, filters, sort, selectedId, req
               >
                 <th scope="row" className="whitespace-nowrap px-4 py-2.5 text-left">
                   <SelectLink parcel={p} filters={filters} sort={sort} selected={selected} onSelect={onSelect} />
+                  {p.estimateOf !== null && <EstimatePill className="mt-1 block w-fit text-xs font-semibold" />}
                 </th>
                 <td className="px-3 py-2.5">
                   <span className="flex flex-col">
