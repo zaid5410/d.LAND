@@ -68,6 +68,11 @@ export function FilterBar({
   // from there shows them here as one extra choice, so the control shows what
   // is applied.
   const utilisationValue = filters.utilisation.join(",");
+  // In the Overview's header (ticket 32, artboard 1) the drop-downs keep a
+  // compact width, in a row of their own with the count below, so the filters
+  // fit beside the heading at 1280 px instead of wrapping under it.
+  const plain = variant === "plain";
+  const fieldClass = plain ? "sm:w-[168px] sm:flex-none" : "flex-[1_1_180px]";
 
   return (
     <form
@@ -78,66 +83,72 @@ export function FilterBar({
       className={`${
         variant === "card"
           ? "flex flex-wrap items-end gap-4 rounded-card border border-line bg-white px-5 py-4 shadow-card"
-          : "flex-wrap items-end gap-3"
+          : "flex-col gap-3 sm:gap-2"
       } ${className}`}
     >
-      {fields.includes("state") && (
-        <Select
-          id={`${idPrefix}-state`}
-          label="State"
-          className="flex-[1_1_180px]"
-          active={filters.state !== null}
-          value={filters.state ?? ""}
-          onChange={(event) => update({ state: event.target.value || null })}
-        >
-          <option value="">All states</option>
-          {withCurrent(states, filters.state).map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </Select>
-      )}
-      {fields.includes("ministry") && (
-        <Select
-          id={`${idPrefix}-ministry`}
-          label="Ministry"
-          className="flex-[1_1_180px]"
-          active={filters.ministry !== null}
-          value={filters.ministry ?? ""}
-          onChange={(event) => update({ ministry: event.target.value || null })}
-        >
-          <option value="">All ministries</option>
-          {withCurrent(ministries, filters.ministry).map((m) => (
-            <option key={m} value={m}>
-              {m}
-            </option>
-          ))}
-        </Select>
-      )}
-      {fields.includes("utilisation") && (
-        <Select
-          id={`${idPrefix}-util`}
-          label="Observed utilisation"
-          className="flex-[1_1_180px]"
-          active={filters.utilisation.length > 0}
-          value={utilisationValue}
-          onChange={(event) =>
-            update({ utilisation: normaliseUtilisations(event.target.value.split(",") as Utilisation[]) })
-          }
-        >
-          <option value="">All</option>
-          {UTILISATIONS.map((u) => (
-            <option key={u} value={u}>
-              {UTILISATION_LABELS[u]}
-            </option>
-          ))}
-          {filters.utilisation.length > 1 && (
-            <option value={utilisationValue}>{filters.utilisation.map((u) => UTILISATION_LABELS[u]).join(" or ")}</option>
-          )}
-        </Select>
-      )}
-      <div className="flex min-h-11 items-center gap-4">
+      {/* "contents" keeps the card's single wrapping row; in the Overview's
+          header the drop-downs form their own row, with the count below. */}
+      <div className={plain ? "contents sm:flex sm:items-end sm:gap-3" : "contents"}>
+        {fields.includes("state") && (
+          <Select
+            id={`${idPrefix}-state`}
+            label="State"
+            className={fieldClass}
+            active={filters.state !== null}
+            value={filters.state ?? ""}
+            onChange={(event) => update({ state: event.target.value || null })}
+          >
+            <option value="">All states</option>
+            {withCurrent(states, filters.state).map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </Select>
+        )}
+        {fields.includes("ministry") && (
+          <Select
+            id={`${idPrefix}-ministry`}
+            label="Ministry"
+            className={fieldClass}
+            active={filters.ministry !== null}
+            value={filters.ministry ?? ""}
+            onChange={(event) => update({ ministry: event.target.value || null })}
+          >
+            <option value="">All ministries</option>
+            {withCurrent(ministries, filters.ministry).map((m) => (
+              <option key={m} value={m}>
+                {m}
+              </option>
+            ))}
+          </Select>
+        )}
+        {fields.includes("utilisation") && (
+          <Select
+            id={`${idPrefix}-util`}
+            label="Observed utilisation"
+            className={fieldClass}
+            active={filters.utilisation.length > 0}
+            value={utilisationValue}
+            onChange={(event) =>
+              update({ utilisation: normaliseUtilisations(event.target.value.split(",") as Utilisation[]) })
+            }
+          >
+            <option value="">All</option>
+            {UTILISATIONS.map((u) => (
+              <option key={u} value={u}>
+                {UTILISATION_LABELS[u]}
+              </option>
+            ))}
+            {filters.utilisation.length > 1 && (
+              <option value={utilisationValue}>
+                {filters.utilisation.map((u) => UTILISATION_LABELS[u]).join(" or ")}
+              </option>
+            )}
+          </Select>
+        )}
+      </div>
+      <div className={`flex items-center gap-4 ${plain ? "" : "min-h-11"}`}>
         <span role="status" className="text-sm text-muted">
           {countText}
         </span>

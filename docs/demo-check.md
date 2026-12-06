@@ -1,8 +1,80 @@
-# Ticket 20: design, accessibility and demonstration check
+# Demonstration checks
+
+Repeat the ARCHITECTURE.md §12.5 check on production before each demonstration. The latest check comes first.
+
+## Ticket 32: Phase 3 design, accessibility and demonstration check
+
+Record of the final check of Phase 3 (TICKETS.md, ticket 32), carried out on 6 Dec 2026.
+
+### 1. Side-by-side comparison with the Phase 3 artboards
+
+Each screen was screenshotted at 1280 px and 360 px, signed in as an administrator as the artboards are, next to its artboard on the [Phase 3 design canvas](https://claude.ai/artifact/1Ms4k4wwR8uqqPUpwq4DAy).
+
+| Artboard | Screen | Result |
+| --- | --- | --- |
+| 0 · Design system | Colours, type and components on every screen | Matches |
+| Component · Banner and top bar | Every page | Matches |
+| Component · Side navigation | Every page from 1200 px | Matches |
+| Component · Interactive state map | `/` | Matches |
+| 1 · Overview, 1280 px | `/` | Matched after the filter fix below |
+| 2 · Overview, 360 px | `/` | Matches |
+| 3 · Navigation, desktop and mobile menu | Sidebar at 1280 px; drawer at 360 px | Matches |
+| 4 · Land register | `/land` | Matched after the table fix below |
+| 5 · By state | `/states` | Matches (checked again after the header change below) |
+| 6 · Admin, land by ministry | `/admin/ministries` | Matches (checked again after the header change below) |
+
+**Fixed in this ticket**
+- **Overview filters beside the heading.** On artboard 1 the State, Ministry and Utilisation filters sit beside the heading. At 1280 px the app put them under it, because the three drop-downs and the "Showing N of M parcels" count were too wide to fit. The drop-downs now keep a compact width in one row, with the count below them. The page header's own column also gives way (its purpose line wraps) before an action drops below it.
+- **Register table at 1280 px.** The table was 751 px wide in a 682 px box, so the "Suggested pathway" column was cut off and had to be scrolled sideways. Sortable column headers could not wrap. Now a long header wraps onto two lines, as on the artboard ("Area (ha)", "Suggested pathway"), with its arrow beside it, and the table fits at 1280 px. From 960 to 1199 px it still scrolls inside its own labelled box, as before.
+- **The same header change on By state and Land by ministry.** Both tables use the same sortable headers, so both screens were checked again after the change, at 1280 px and 360 px, signed in as an administrator (Land by ministry in hectares and in parcels). At 1280 px each table fits its 982 px box, with no sideways page scroll, and still matches artboards 5 and 6. At 360 px there is no sideways page scroll; the headers stay on one line, and the tables (720 px and 760 px) scroll inside their own box, as approved in ticket 31.
+
+**Intentional differences, left as they are** (each was recorded when its screen was built, in tickets 27–31)
+- Every page has the same header, with a breadcrumb and the scoring-configuration line on the Overview. Artboard 1 has neither.
+- The Overview's filters are labelled "All states" and "All ministries", and "Observed utilisation", as in the register, rather than the artboard's "All 16" and "All 13".
+- The Overview shows "Utilisation by area" at 360 px as well (ticket 29).
+- The register's search matches ID, district and ministry, not state. The parcel panel has no close button, and keeps the app's button labels (ticket 30).
+- By state and Land by ministry have a total row, and a status line under their filters. "By utilisation" sorts by the idle plus underutilised share (ticket 31).
+- The sidebar's note sits at the bottom of the sidebar, not straight under the links. The "pending" badge on Accounts shows only when accounts are waiting.
+- The banner text is the one set in ticket 13.
+
+### 2. Accessibility
+
+Automated in `tests/e2e/accessibility.spec.ts`, at 1280 px and 360 px, on every screen and state:
+
+- **axe-core** with the WCAG 2.0, 2.1 and 2.2 A and AA rules. Every violation fails, not only serious and critical ones; none are reported. Covered: the Overview (also filtered), the register (also empty, with a parcel selected, and filtered and sorted), both assessment cases, scenarios, By state (also empty, and filtered and sorted), the action tracker and its edit form, method, the not-found page, change password, the sign-in pages (also with errors), and, signed in as an administrator, Accounts and Land by ministry (also in parcels for one state, and empty).
+- **The map:** a state selected from the keyboard, a parcel's summary card open, and the table view.
+- **The drawer and the phone filters:** the menu drawer open at 360 px, and the panels behind the Overview's and the register's "Filters" buttons.
+- **One `<h1>`** on every page.
+- **Keyboard walk-through:** Tab, starting at the top of the page, reaches every link, button and form control in document order, and every stop has a focus ring of at least 3:1 against the background behind it. The map's states and markers are Tab stops too. With the drawer open, the page behind is inert, so the walk covers the top bar and the drawer.
+
+The map's keyboard use (Tab to a state, Enter to select it, Enter on a marker to open its card, Esc to close it) is tested in `map.spec.ts`. The drawer's (focus starts on the search, stays inside, Esc returns it to the Menu button) is tested in `navigation.spec.ts`.
+
+Colour is never the only cue. Utilisation has a marker shape as well as a colour, every pill carries its word, every bar has its figure in text, and the map's shading is also given in its panel, the tooltips and the table view.
+
+### 3. Manual demonstration check (ARCHITECTURE.md §12.5) on production
+
+Run on 6 Dec 2026 (09:33–09:40 UTC) on https://dland-sooty.vercel.app, serving `main` at commit `4c9cd6e` (ticket 31). The check used Playwright at 1280 px and 360 px, signed in through the login form as a temporary administrator and a temporary user (`@example.test`, created for the check) in two separate browser contexts. All items passed for the code then on production.
+
+- [x] Every route loads (200) for both accounts at both widths, with the banner and one `<h1>`: `/`, `/states`, `/land`, `/actions`, `/method`, `/account/password`, and `/assessment/[id]` and `/scenarios/[id]` for all 40 parcels (86 routes).
+- [x] Unknown IDs and routes (`/assessment/DL-XXX-999`, `/scenarios/DL-XXX-999`, `/no-such-page`) show the not-found page (404), with the banner.
+- [x] `/admin/users` and `/admin/ministries` load for the administrator and give the not-found page (404) to the user.
+- [x] Filters work, appear in the URL (`/?state=Selangor`, `/land?q=Kuching`, `/land?utilisation=idle,underutilised&sort=area&dir=desc`, `/states?ministry=KPM`) and survive a reload. Choosing a ministry on the Overview writes `?ministry=KKM` to the URL. At 360 px the Overview's filters were opened through the Filters button.
+- [x] An action tracker edit (as the user) shows at once, survives a reload, names its editor, and is visible from the administrator's separate browser.
+- [x] Reset (as the administrator) restores the defaults (`40 parcels · none edited`), as seen from both browsers.
+- [x] The banner is visible on every page, including the not-found pages.
+- [x] There is no sideways page scroll at 360 px or 1280 px on any of these pages, admin pages included. Wide tables scroll inside their own box.
+
+**Open: repeat after the merge.** This check ran before this ticket's two layout fixes (the sortable headers and the Overview filters) reached production, so it does not yet show §12.5 for the code this ticket ships. They are checked locally at 1280 px and 360 px (§1), and every browser test passes on them. After the merge and deployment, the no-sideways-scroll item and a quick pass of the others are to be repeated on production, and recorded here with the new commit. Until then, the acceptance criterion "every item in §12.5 passes on production" is not met.
+
+Production had no saved edits before the check, and was reset to the defaults after it. Afterwards, both temporary accounts were disabled and their sessions ended. The check script is not committed, because it edits and resets production data.
+
+---
+
+## Ticket 20: design, accessibility and demonstration check
 
 Record of the final check before the demonstration (TICKETS.md, ticket 20), carried out on 3 Dec 2026. Repeat the §12.5 check before each demonstration.
 
-## 1. Side-by-side comparison with the artboards
+### 1. Side-by-side comparison with the artboards
 
 Each screen was screenshotted at 1280 px next to its artboard in the [mockup canvas](https://claude.ai/artifact/Ew3kZyw6Dgzhw2nDiQ6vP6).
 
@@ -29,7 +101,7 @@ Each screen was screenshotted at 1280 px next to its artboard in the [mockup can
 - The action tracker notice reads "Shared with everyone using this demo." because edits are saved in the database (D11), not stored in the browser as the mockup said.
 - The register artboard's "Try a filter with no matches" link was a mockup shortcut and is not reproduced.
 
-## 2. Accessibility
+### 2. Accessibility
 
 Automated in `tests/e2e/accessibility.spec.ts`, at 1280 px and 360 px, on every screen and state (overview, filtered overview, register, register empty state, both assessment cases, scenarios, action tracker, method, not-found) plus the open action editor:
 
@@ -40,7 +112,7 @@ Automated in `tests/e2e/accessibility.spec.ts`, at 1280 px and 360 px, on every 
 
 Status colours are always paired with text: every pill carries its label (Pass, Idle, Blocked at Gate 1, …), and the map legend names each colour.
 
-## 3. Manual demonstration check (ARCHITECTURE.md §12.5) on production
+### 3. Manual demonstration check (ARCHITECTURE.md §12.5) on production
 
 Run on https://dland-sooty.vercel.app, serving `main` at commit `6eabde8` (ticket 19; this ticket changes no behaviour that the check covers), with Playwright at 1280 px and 360 px, using two separate browser contexts. All items passed.
 
@@ -54,7 +126,7 @@ Run on https://dland-sooty.vercel.app, serving `main` at commit `6eabde8` (ticke
 
 Production had no saved edits before the check, and was reset to the defaults after it. The check script is not committed, because it edits and resets production data.
 
-## 4. Traceability (ARCHITECTURE.md §15)
+### 4. Traceability (ARCHITECTURE.md §15)
 
 | Acceptance criterion | Demonstrated by |
 | --- | --- |

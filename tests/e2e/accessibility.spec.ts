@@ -1,22 +1,66 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { hydrated } from "./support/hydration";
 
-// Accessibility check (ticket 20, ARCHITECTURE.md §11): every screen and state
-// passes axe's WCAG 2.2 A and AA rules (contrast, labelled controls, names,
-// landmarks), has exactly one <h1>, and can be walked through with the
+// Accessibility check (tickets 20 and 32, ARCHITECTURE.md §11): every screen and
+// state passes axe's WCAG 2.2 A and AA rules (contrast, labelled controls,
+// names, landmarks), has exactly one <h1>, and can be walked through with the
 // keyboard alone, with a visible focus ring on every stop. Runs at 1280 px and
-// 360 px.
+// 360 px. Any axe violation fails, not only serious and critical ones.
+//
+// Ticket 32 adds the Phase 3 states: the register with a parcel selected and
+// with filters and a sort, the admin pages, the map with a state selected, a
+// marker's summary open and the table view, the menu drawer, and the filter
+// panels behind the "Filters" buttons on a phone.
 
-const SCREENS: { name: string; path: string }[] = [
+/**
+ * A screen to check. `shows`, when given, first proves the page is in the
+ * state the name says (a value the URL can't parse falls back to the default
+ * silently, so the check would otherwise pass on the wrong state).
+ */
+interface Screen {
+  name: string;
+  path: string;
+  shows?: (page: Page) => Promise<void>;
+}
+
+const sortedBy = (page: Page, column: RegExp, direction: "ascending" | "descending") =>
+  expect(page.getByRole("columnheader", { name: column })).toHaveAttribute("aria-sort", direction);
+
+const SCREENS: Screen[] = [
   { name: "Overview", path: "/" },
   { name: "Overview, filtered", path: "/?state=Selangor" },
   { name: "Land register", path: "/land" },
   { name: "Land register, no results", path: "/land?q=zzzz" },
+  {
+    name: "Land register, parcel selected",
+    path: "/land?parcel=DL-SEL-001",
+    shows: (page) => expect(page.locator("#sel-h")).toHaveText("DL-SEL-001"),
+  },
+  {
+    name: "Land register, filtered and sorted",
+    path: "/land?utilisation=idle,underutilised&sort=area&dir=desc",
+    shows: async (page) => {
+      await expect(page.getByRole("status").first()).toContainText("Showing 22 of 40 parcels");
+      // Below 640 px the register shows cards with a "Sort by" menu instead of headers.
+      if ((page.viewportSize()?.width ?? 1280) < 640) await expect(page.getByLabel("Sort by")).toHaveValue("area:desc");
+      else await sortedBy(page, /^Area \(ha\)/, "descending");
+    },
+  },
   { name: "Assessment, suggested option", path: "/assessment/DL-SEL-001" },
   { name: "Assessment, blocked at Gate 1", path: "/assessment/DL-WPK-002" },
   { name: "Scenarios", path: "/scenarios/DL-SEL-001" },
   { name: "Idle and underutilised land by state", path: "/states" },
   { name: "By state, no results", path: "/states?ministry=NONE" },
+  {
+    name: "By state, filtered and sorted",
+    path: "/states?ministry=KPM&hide=empty&sort=state&dir=asc",
+    shows: async (page) => {
+      await expect(page.getByLabel("Ministry")).toHaveValue("KPM");
+      await expect(page.getByLabel("Hide states with none")).toBeChecked();
+      await sortedBy(page, /^State or territory/, "ascending");
+    },
+  },
   { name: "Action tracker", path: "/actions" },
   { name: "Method & limits", path: "/method" },
   { name: "Not found", path: "/assessment/DL-XXX-999" },
@@ -40,12 +84,12 @@ async function expectNoAxeViolations(page: Page) {
  * and form control on the page is itself reached (so there is no keyboard
  * trap), and that focus moves in document order.
  */
-async function expectKeyboardWalkThrough(page: Page) {
+async function expectKeyboardWalkThrough(page: Page, scope = "") {
   // Elements with tabindex="-1" are left out: the option tabs on the
   // assessment page use a roving tab stop (one Tab stop, arrow keys between
   // tabs), which the assessment journey test covers.
   const selector = ["a[href]", "button", "input", "select", "textarea"]
-    .map((tag) => `${tag}:visible:not([disabled]):not([tabindex="-1"])`)
+    .map((tag) => `${scope} ${tag}:visible:not([disabled]):not([tabindex="-1"])`)
     .join(", ");
   const expected = await page.locator(selector).evaluateAll((elements) =>
     elements
@@ -64,7 +108,14 @@ async function expectKeyboardWalkThrough(page: Page) {
   // Every Tab stop, including those that are not links or controls, such as
   // the state map's SVG states and markers (ticket 28), which also take Tab
   // presses: the walk must allow for them to reach everything after the map.
-  const stops = await page.locator(`${selector}, [tabindex]:not([tabindex="-1"])`).count();
+  const stops = await page.locator(`${selector}, ${scope} [tabindex]:not([tabindex="-1"])`).count();
+  // Start from the top of the page, whatever an earlier step focused (a map
+  // state, a Filters button), so the walk follows the document from its start.
+  await page.evaluate(() => {
+    document.body.tabIndex = -1;
+    document.body.focus();
+    document.body.removeAttribute("tabindex");
+  });
   const reached = new Set<string>();
   const order: number[] = [];
   // Twice the stops plus slack, so focus can pass the end of the page and wrap.
@@ -121,11 +172,121 @@ async function expectKeyboardWalkThrough(page: Page) {
 for (const screen of SCREENS) {
   test(`${screen.name} meets WCAG 2.2 AA, has one h1, and can be walked through with the keyboard`, async ({ page }) => {
     await page.goto(screen.path);
+    await screen.shows?.(page);
     await expect(page.locator("h1")).toHaveCount(1);
     await expectNoAxeViolations(page);
     await expectKeyboardWalkThrough(page);
   });
 }
+
+/** The state map on the Overview (ticket 28), once React has hydrated it. */
+async function hydratedMap(page: Page) {
+  const map = page.locator('svg[aria-label^="Map of Malaysia"]');
+  await expect
+    .poll(() => map.evaluate((el) => Object.keys(el).some((key) => key.startsWith("__reactProps"))))
+    .toBe(true);
+  return map;
+}
+
+test.describe("the state map", () => {
+  test("with a state selected from the keyboard, meets WCAG 2.2 AA", async ({ page }) => {
+    await page.goto("/");
+    const map = await hydratedMap(page);
+    const johor = map.getByRole("button", { name: /^Johor\b/ });
+    await johor.focus();
+    await page.keyboard.press("Enter");
+    await expect(johor).toHaveAttribute("aria-pressed", "true");
+    await expectNoAxeViolations(page);
+    await expectKeyboardWalkThrough(page);
+  });
+
+  test("with a parcel's summary open, meets WCAG 2.2 AA", async ({ page }) => {
+    await page.goto("/");
+    const map = await hydratedMap(page);
+    const marker = map.locator('[data-parcel-id="DL-KDH-003"]');
+    await marker.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("dialog", { name: "Parcel DL-KDH-003" })).toBeVisible();
+    await expectNoAxeViolations(page);
+  });
+
+  test("as a table, meets WCAG 2.2 AA and can be walked through with the keyboard", async ({ page }) => {
+    await page.goto("/");
+    await hydratedMap(page);
+    await page.getByRole("button", { name: "View as table" }).click();
+    await expect(page.getByRole("table", { name: /table view of the map/ })).toBeVisible();
+    await expectNoAxeViolations(page);
+    await expectKeyboardWalkThrough(page);
+  });
+});
+
+// Below 960 px the navigation is a drawer (ticket 27), and below 640 px the
+// Overview's and the register's filters sit behind a "Filters" button.
+test.describe("on a phone", () => {
+  test.beforeEach(({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 1280) >= 640, "phone only");
+  });
+
+  test("the menu drawer meets WCAG 2.2 AA, and Tab reaches everything in it", async ({ page }) => {
+    await page.goto("/");
+    const menu = page.getByRole("button", { name: "Menu", exact: true });
+    await hydrated(menu);
+    await menu.click();
+    await expect(page.getByRole("button", { name: "Close", exact: true })).toHaveAttribute("aria-expanded", "true");
+    await expectNoAxeViolations(page);
+    // The page behind the drawer is inert, so the walk covers the top bar and
+    // the drawer only.
+    await expectKeyboardWalkThrough(page, "header");
+  });
+
+  for (const screen of [
+    { name: "Overview", path: "/" },
+    { name: "Land register", path: "/land" },
+  ]) {
+    test(`the ${screen.name} filters, opened, meet WCAG 2.2 AA`, async ({ page }) => {
+      await page.goto(screen.path);
+      const filters = page.getByRole("button", { name: /^Filters · / });
+      await hydrated(filters);
+      await filters.click();
+      await expect(filters).toHaveAttribute("aria-expanded", "true");
+      await expectNoAxeViolations(page);
+      await expectKeyboardWalkThrough(page);
+    });
+  }
+});
+
+// The administrators' pages (tickets 22, 24 and 31), signed in as the test admin.
+test.describe("signed in as an administrator", () => {
+  test.use({ storageState: "playwright/.auth/admin.json" });
+
+  const ADMIN_SCREENS: Screen[] = [
+    { name: "Accounts", path: "/admin/users" },
+    { name: "Land by ministry", path: "/admin/ministries" },
+    {
+      name: "Land by ministry, in parcels for one state",
+      path: "/admin/ministries?state=Johor&unit=parcels",
+      shows: async (page) => {
+        await expect(page.getByLabel("State or territory")).toHaveValue("Johor");
+        await expect(page.getByRole("radio", { name: "Parcels" })).toBeChecked();
+      },
+    },
+    {
+      name: "Land by ministry, no results",
+      path: "/admin/ministries?q=zzzz",
+      shows: (page) => expect(page.getByText("No ministries match these filters")).toBeVisible(),
+    },
+  ];
+
+  for (const screen of ADMIN_SCREENS) {
+    test(`${screen.name} meets WCAG 2.2 AA, has one h1, and can be walked through with the keyboard`, async ({ page }) => {
+      await page.goto(screen.path);
+      await screen.shows?.(page);
+      await expect(page.locator("h1")).toHaveCount(1);
+      await expectNoAxeViolations(page);
+      await expectKeyboardWalkThrough(page);
+    });
+  }
+});
 
 test("the action tracker's edit form meets WCAG 2.2 AA", async ({ page }) => {
   // Opening the form changes no data, so this can run beside the tracker tests.

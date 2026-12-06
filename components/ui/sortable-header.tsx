@@ -41,14 +41,17 @@ export function SortableHeader({
   const arrow = direction === "ascending" ? "↑" : direction === "descending" ? "↓" : "↕";
   const content: ReactNode = (
     <>
-      {label}
-      <span aria-hidden="true" className={direction === "none" ? "text-muted" : "text-teal"}>
+      <span className={align === "right" ? "text-right" : "text-left"}>{label}</span>
+      <span aria-hidden="true" className={`shrink-0 ${direction === "none" ? "text-muted" : "text-teal"}`}>
         {arrow}
       </span>
       <span className="sr-only">, sort {next}</span>
     </>
   );
-  const cls = `inline-flex min-h-11 items-center gap-1 whitespace-nowrap font-semibold text-body no-underline hover:text-navy ${
+  // A long label wraps rather than widening its column (ticket 32: the
+  // register's "Suggested pathway" header, as on the artboard); the arrow
+  // stays beside it.
+  const cls = `inline-flex min-h-11 items-center gap-1 font-semibold text-body no-underline hover:text-navy ${
     align === "right" ? "flex-row-reverse" : ""
   }`;
   return (
