@@ -1,4 +1,5 @@
 import { KL_IDLE_FIGURE, figureTotals } from "./config/kl-idle-figure";
+import { PTP_IDLE_FIGURE, ptpFigureRows, ptpFigureTotals } from "./config/ptp-idle-figure";
 import { SCORING_CONFIG, type ScoringConfig } from "./config/scoring";
 import { formatDate, formatHectares, formatPercent } from "./format";
 import { OUTCOME_LABELS, UTILISATION_LABELS } from "./overview";
@@ -112,6 +113,7 @@ const DATA_SOURCES: readonly string[] = [
   "Possible future official sources: JKPTG and JUPEM land records, satellite land-use layers, JPPH valuation benchmarks. Access is not assumed.",
   "The 3,483.05 ha figure from a 2025 parliamentary reply is context only and is not shown as a statistic.",
   klFigureSourceLine(),
+  ptpFigureSourceLine(),
 ];
 
 /** The Kuala Lumpur idle-land figure's line (ticket 33, D24), built from the figure so it follows it. */
@@ -122,6 +124,20 @@ function klFigureSourceLine(): string {
     `One figure for learning only: ${lots} idle federal lots (${formatHectares(ha, 2)}) in ` +
     `${KL_IDLE_FIGURE.state}, by ministry, from ${publisher}, “${title}” (${asOf === null ? "undated" : formatDate(asOf)}). ` +
     "Totals only, with no lot numbers or locations, never added to the synthetic figures, and not for official use."
+  );
+}
+
+/** The PTP idle-land figure's line (ticket 34, D24), built from the figure so it follows it. */
+function ptpFigureSourceLine(): string {
+  const { lots, ha } = ptpFigureTotals(PTP_IDLE_FIGURE);
+  const states = ptpFigureRows(PTP_IDLE_FIGURE).length;
+  const { system, title, asOf } = PTP_IDLE_FIGURE.source;
+  return (
+    `A second figure for learning only: ${lots} idle federal lots (${formatHectares(ha, 2)}) held by ` +
+    `${PTP_IDLE_FIGURE.holder} in ${states} states and federal territories, by state, from ${system}, “${title}” ` +
+    `(status as at ${formatDate(asOf)}). A lot counts as idle when the list notes no federal development plan for it; ` +
+    "rented lots are left out. Totals by state only, never added to the synthetic figures or to the Kuala Lumpur " +
+    "figure, and not for official use."
   );
 }
 

@@ -1,3 +1,4 @@
+import { deepFreeze } from "./deep-freeze";
 import { ministryInfo } from "./ministries";
 
 // The Kuala Lumpur idle-land figure, for learning only (ticket 33, D24;
@@ -39,14 +40,6 @@ export interface IdleLandFigure {
   utilisation: "idle";
   source: FigureSource;
   rows: readonly FigureMinistryRow[];
-}
-
-function deepFreeze<T>(value: T): T {
-  if (value && typeof value === "object") {
-    for (const inner of Object.values(value)) deepFreeze(inner);
-    Object.freeze(value);
-  }
-  return value;
 }
 
 export const KL_IDLE_FIGURE: IdleLandFigure = deepFreeze({

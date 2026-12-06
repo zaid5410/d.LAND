@@ -1,11 +1,11 @@
 export const BANNER_TEXT = "Synthetic demonstration data — not for official decisions.";
-/** Ticket 33 (D24): the Kuala Lumpur idle-land figure is for learning only. */
-export const BANNER_LEARNING_NOTE = "The Kuala Lumpur idle-land figure is for learning purposes only.";
+/** Tickets 33 and 34 (D24): the Kuala Lumpur and PTP idle-land figures are for learning only. */
+export const BANNER_LEARNING_NOTE = "The Kuala Lumpur and PTP idle-land figures are for learning purposes only.";
 
 /**
  * The synthetic-data banner (ARCHITECTURE.md §11). Rendered once in the root
  * layout, so it appears on every page, including error and not-found pages.
- * It cannot be dismissed. Its second sentence covers the Kuala Lumpur idle-land figure (ticket 33).
+ * It cannot be dismissed. Its second sentence covers the Kuala Lumpur and PTP idle-land figures (tickets 33, 34).
  */
 export function SyntheticBanner() {
   return (
