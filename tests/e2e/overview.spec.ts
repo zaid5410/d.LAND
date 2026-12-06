@@ -108,6 +108,9 @@ test("at 1280 px the filters sit beside the heading, in one row, as on artboard 
   // Ticket 32: at 1280 px they used to drop below the heading.
   test.skip((page.viewportSize()?.width ?? 0) < 1280, "artboard 1 is the 1280 px layout");
   await page.goto("/");
+  // The key figures and filters render on the client: wait for them before measuring (boundingBox does not wait).
+  await expect(page.getByTestId("figure-parcels")).toBeVisible();
+  await expect(page.getByLabel("Observed utilisation", { exact: true })).toBeVisible();
   const heading = await page.getByRole("heading", { level: 1, name: "Overview" }).boundingBox();
   const figures = await page.getByTestId("figure-parcels").boundingBox();
   const boxes = await Promise.all(

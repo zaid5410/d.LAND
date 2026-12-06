@@ -34,7 +34,7 @@ export function formatMyr(value: number | null | undefined): string {
 
 /**
  * Hectares to one decimal place: `12.5 ha`, `22.0 ha`, `1,234.5 ha`. The
- * official figure (ticket 33) passes 2, because its source gives square metres.
+ * Kuala Lumpur idle-land figure (ticket 33) passes 2, because its source gives square metres.
  */
 export function formatHectares(value: number | null | undefined, fractionDigits: 1 | 2 = 1): string {
   if (isMissing(value)) return NOT_RECORDED;

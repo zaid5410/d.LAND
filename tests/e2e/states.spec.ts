@@ -32,7 +32,7 @@ const view = (over: Partial<StateView> = {}): StateView => ({ ...DEFAULT_STATE_V
 const pair = (f: LandFigure) => `${f.parcels} · ${formatHectares(f.ha)}`;
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** The synthetic table by state; the official figure (ticket 33) has its own table below it. */
+/** The synthetic table by state; the Kuala Lumpur idle-land figure (ticket 33) has its own table below it. */
 function table(page: Page): Locator {
   return page.getByRole("region", { name: /^Idle and underutilised land by state/ }).getByRole("table");
 }

@@ -1,5 +1,5 @@
 // Ministry codes used in the synthetic data (ticket 23, D19) and in the
-// official aggregate figure (ticket 33, D24).
+// Kuala Lumpur idle-land figure (ticket 33, D24).
 //
 // Every `ministry` value in data/parcels.json must be one of these codes, and
 // validation (§9.4) accepts no other. The full names let summaries (ticket 24)

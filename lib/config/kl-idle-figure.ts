@@ -1,16 +1,18 @@
 import { ministryInfo } from "./ministries";
 
-// The official aggregate figure (ticket 33, D24; ARCHITECTURE.md §10.2, §16).
+// The Kuala Lumpur idle-land figure, for learning only (ticket 33, D24;
+// ARCHITECTURE.md §10.2, §16).
 //
 // The number and area of idle federal lots in W.P. Kuala Lumpur, by ministry,
 // from JKPTG WPKL's list. Totals only, by owner's decision: no lot, PT or title
 // numbers, coordinates, place names or notes from the list are held here or
 // anywhere else in d.LAND, and the source PDF is never committed. A unit test
-// (tests/official-figures.test.ts) rejects any field beyond the ones below.
+// (tests/kl-idle-figure.test.ts) rejects any field beyond the ones below.
 //
-// The figure is shown beside the synthetic data and never added to its totals.
+// The figure is shown beside the synthetic data, never added to its totals,
+// and always marked as for learning only, not for official use.
 
-export interface OfficialFigureSource {
+export interface FigureSource {
   /** Who published the list. */
   publisher: string;
   /** The unit within the publisher. */
@@ -23,7 +25,7 @@ export interface OfficialFigureSource {
   latestRegistration: string;
 }
 
-export interface OfficialMinistryRow {
+export interface FigureMinistryRow {
   /** A ministry code from lib/config/ministries.ts. */
   ministry: string;
   /** Number of idle lots this ministry holds. */
@@ -32,11 +34,11 @@ export interface OfficialMinistryRow {
   areaM2: number;
 }
 
-export interface OfficialFigure {
+export interface IdleLandFigure {
   state: string;
   utilisation: "idle";
-  source: OfficialFigureSource;
-  rows: readonly OfficialMinistryRow[];
+  source: FigureSource;
+  rows: readonly FigureMinistryRow[];
 }
 
 function deepFreeze<T>(value: T): T {
@@ -47,7 +49,7 @@ function deepFreeze<T>(value: T): T {
   return value;
 }
 
-export const OFFICIAL_KL_IDLE: OfficialFigure = deepFreeze({
+export const KL_IDLE_FIGURE: IdleLandFigure = deepFreeze({
   state: "W.P. Kuala Lumpur",
   utilisation: "idle",
   source: {
@@ -68,19 +70,19 @@ export const OFFICIAL_KL_IDLE: OfficialFigure = deepFreeze({
 
 const M2_PER_HECTARE = 10_000;
 
-export interface OfficialTotals {
+export interface FigureTotals {
   lots: number;
   ha: number;
 }
 
 /** The figure's total lots and hectares, summed from its rows. */
-export function officialFigureTotals(figure: OfficialFigure): OfficialTotals {
+export function figureTotals(figure: IdleLandFigure): FigureTotals {
   const lots = figure.rows.reduce((sum, row) => sum + row.lots, 0);
   const areaM2 = figure.rows.reduce((sum, row) => sum + row.areaM2, 0);
   return { lots, ha: areaM2 / M2_PER_HECTARE };
 }
 
-export interface OfficialFigureRow {
+export interface FigureDisplayRow {
   ministry: string;
   nameEn: string;
   nameMs: string;
@@ -95,12 +97,12 @@ export interface OfficialFigureRow {
  * the area, largest area first (ties by code). Throws if a ministry code is not
  * in ministries.ts, which the unit tests rule out.
  */
-export function officialFigureRows(figure: OfficialFigure): OfficialFigureRow[] {
+export function figureRows(figure: IdleLandFigure): FigureDisplayRow[] {
   const total = figure.rows.reduce((sum, row) => sum + row.areaM2, 0);
   return figure.rows
     .map((row) => {
       const info = ministryInfo(row.ministry);
-      if (!info) throw new Error(`Unknown ministry code in the official figure: ${row.ministry}`);
+      if (!info) throw new Error(`Unknown ministry code in the Kuala Lumpur idle-land figure: ${row.ministry}`);
       return {
         ministry: row.ministry,
         nameEn: info.nameEn,

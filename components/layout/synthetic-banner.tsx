@@ -1,11 +1,11 @@
 export const BANNER_TEXT = "Synthetic demonstration data — not for official decisions.";
-/** Ticket 33 (D24): the one official figure is marked, so the banner stays true. */
-export const BANNER_OFFICIAL_NOTE = "Figures marked Official are totals from JKPTG WPKL.";
+/** Ticket 33 (D24): the Kuala Lumpur idle-land figure is for learning only. */
+export const BANNER_LEARNING_NOTE = "The Kuala Lumpur idle-land figure is for learning purposes only.";
 
 /**
  * The synthetic-data banner (ARCHITECTURE.md §11). Rendered once in the root
  * layout, so it appears on every page, including error and not-found pages.
- * It cannot be dismissed. Its second sentence names the official figure (ticket 33).
+ * It cannot be dismissed. Its second sentence covers the Kuala Lumpur idle-land figure (ticket 33).
  */
 export function SyntheticBanner() {
   return (
@@ -20,7 +20,7 @@ export function SyntheticBanner() {
         <path d="M12 17h.01" />
       </svg>
       <strong>{BANNER_TEXT}</strong>
-      <span>{BANNER_OFFICIAL_NOTE}</span>
+      <span>{BANNER_LEARNING_NOTE}</span>
     </div>
   );
 }
