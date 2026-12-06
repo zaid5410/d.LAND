@@ -801,3 +801,48 @@ Added 4 December 2026. The product owner approved the **Phase 3 design canvas**,
 - [ ] README and ARCHITECTURE.md match what was built.
 
 **Architecture:** §11, §12.5.
+
+---
+
+# Phase 4 — official aggregate figure
+
+Added 6 December 2026. The product owner approved showing one **official aggregate figure** from a real source: the number and area of idle federal lots in W.P. Kuala Lumpur, by ministry, from JKPTG WPKL's list *Senarai Tanah Terbiar di Wilayah Persekutuan Kuala Lumpur*. Decision D24 in `ARCHITECTURE.md` §14 records it. **Totals only:** no lot, PT or title numbers, coordinates, maps, addresses, place names or notes from the list enter the repository, the database or the deployment, and the source PDF is never committed. The parcel data stays synthetic, and the official figure is never added to the synthetic totals. The same definition of done and review loop apply; the definition of done's "No real data" line is read as "no real parcel-level data" for this ticket.
+
+| # | Ticket | Depends on |
+|---|---|---|
+| 33 | Official idle-land figure for Kuala Lumpur | 32 |
+
+---
+
+## 33. Official idle-land figure for Kuala Lumpur
+
+**Design:** no artboard; uses the existing design system (`Card`, `Pill`, `TableScroll`, `Callout`). **Routes:** `/states`, `/`, `/method`.
+
+**Goal.** Users see the real count and area of idle federal lots in W.P. Kuala Lumpur, by ministry, clearly labelled as official and kept apart from the synthetic demonstration data.
+
+**Scope**
+- `lib/config/official-figures.ts`: one typed, frozen figure, `OFFICIAL_KL_IDLE`, holding the state (`W.P. Kuala Lumpur`), the utilisation (`idle`), the source (publisher, unit, document title, `asOf: null` because the list is undated, and the latest title registration date in it, 21 Jan 2025), and one row per ministry with its number of lots and its area in square metres as the list gives it:
+  - KPKT: 1 lot, 145,719.21 m²
+  - KKD: 1 lot, 90,800 m²
+  - KPM: 4 lots, 90,194 m²
+  - KPKM: 3 lots, 47,619 m²
+  - JPM: 2 lots, 42,209 m²
+  
+  Totals: **11 lots, 416,541.21 m² (41.65 ha)**. Nothing finer than a ministry's total is stored.
+- Pure helpers in the same file: `officialFigureTotals(figure)` (lots and hectares, summed from the rows, never stored) and `officialFigureRows(figure)` (rows with hectares, largest area first, with each ministry's full name from `ministries.ts`).
+- `lib/config/ministries.ts`: add `JPM` (Jabatan Perdana Menteri, Prime Minister's Department) and `KKD` (Kementerian Komunikasi dan Digital, Ministry of Communications and Digital, as the list names it), so every code in the figure resolves to a name. The list order stays alphabetical.
+- `components/official/official-figure.tsx` (server components):
+  - `OfficialFigureCard`: an "Official figure" pill; the heading "Idle federal land in W.P. Kuala Lumpur"; the totals; a table by ministry (lots, hectares, share of the area) with a caption and a total row; the source line, saying the list is undated and naming its latest title registration date; and the note that the figure is totals only, is not added to the synthetic figures and does not follow the page's filters. Its section has `id="official-kl"`.
+  - `OfficialFigureSummary`: a compact card for the Overview: the pill, "11 idle federal lots · 41.65 ha in W.P. Kuala Lumpur", the source in one line and a link to `/states#official-kl`.
+- `/states`: `OfficialFigureCard` below the synthetic table, outside the filtered client island. `/` (Overview): `OfficialFigureSummary` after the dashboard. `/method`: the "Data and provenance" list gains a line on the official figure and its source.
+- Banner: keeps its text, "Synthetic demonstration data — not for official decisions.", and adds a second sentence, "Figures marked Official are totals from JKPTG WPKL.", so the banner stays true on every page.
+- Docs: `BRIEF.md` amendments list (6 Dec 2026, D24); `ARCHITECTURE.md` D24, §1 non-goals, §6, §10.2, §11 and §16.
+
+**Acceptance criteria**
+- [ ] Unit tests: the totals are 11 lots and 41.65 ha; every ministry code resolves in `ministries.ts`; every row has a whole, positive number of lots and a positive area; the rows are sorted largest first; the figure object is frozen.
+- [ ] A unit test fails if the figure holds any field other than the allowed ones, so lot numbers, titles or coordinates cannot be added by mistake.
+- [ ] The synthetic totals on `/states` and the Overview are unchanged (existing tests still pass), and the official figure is not counted in them.
+- [ ] Playwright, at 1280 px and 360 px: `/states` shows the official card with its table, totals and source, unchanged when the ministry filter changes; the Overview shows the summary and its link goes to the card; `/method` names the source; the banner's second sentence is on every page; no banned word appears.
+- [ ] The automated accessibility check (axe) still reports no serious or critical issues on `/states`, `/` and `/method`.
+
+**Architecture:** §11, §14 (D24), §16.

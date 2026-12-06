@@ -9,6 +9,7 @@ export const NOT_RECORDED = "Not recorded";
 
 const WHOLE = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 });
 const ONE_DECIMAL = new Intl.NumberFormat("en-GB", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const TWO_DECIMALS = new Intl.NumberFormat("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 function isMissing(value: number | null | undefined): value is null | undefined {
   return value === null || value === undefined || !Number.isFinite(value);
@@ -31,11 +32,15 @@ export function formatMyr(value: number | null | undefined): string {
   return `${negative ? "-" : ""}RM ${WHOLE.format(abs)}`;
 }
 
-/** Hectares to one decimal place: `12.5 ha`, `22.0 ha`, `1,234.5 ha`. */
-export function formatHectares(value: number | null | undefined): string {
+/**
+ * Hectares to one decimal place: `12.5 ha`, `22.0 ha`, `1,234.5 ha`. The
+ * official figure (ticket 33) passes 2, because its source gives square metres.
+ */
+export function formatHectares(value: number | null | undefined, fractionDigits: 1 | 2 = 1): string {
   if (isMissing(value)) return NOT_RECORDED;
-  const { negative, abs } = signed(value, 1);
-  return `${negative ? "-" : ""}${ONE_DECIMAL.format(abs)} ha`;
+  const { negative, abs } = signed(value, fractionDigits);
+  const number = fractionDigits === 1 ? ONE_DECIMAL.format(abs) : TWO_DECIMALS.format(abs);
+  return `${negative ? "-" : ""}${number} ha`;
 }
 
 /** Hectares to one decimal place without the unit, for a column headed "(ha)": `12.5`, `1,234.5`. */

@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { Main, PageHeader } from "@/components/layout";
+import { OfficialFigureSummary } from "@/components/official/official-figure";
 import { OverviewDashboard } from "@/components/portfolio/overview-dashboard";
 import { OverviewFilters } from "@/components/portfolio/overview-filters";
 import { requireUser } from "@/lib/auth/session";
@@ -54,6 +55,8 @@ export default async function OverviewPage() {
       <Suspense>
         <OverviewDashboard parcels={overview} />
       </Suspense>
+      {/* Ticket 33 (D24): the official figure, apart from the synthetic dashboard. */}
+      <OfficialFigureSummary />
     </Main>
   );
 }

@@ -23,8 +23,9 @@
 | 4 Dec 2026 | An interactive state map built from bundled, simplified Natural Earth outlines (public domain) replaces the schematic map. It is still illustrative, not an authoritative boundary or cadastral map, and loads nothing from another site. | §4 (schematic map), §11 (no authoritative boundary maps) | D21 |
 | 4 Dec 2026 | A "Modern government" design system: the navy and teal palette is kept and extended with a data-visualisation palette, self-hosted Inter, and shared components. Every colour pair meets WCAG 2.2 AA. | §4 (interface) | D22 |
 | 4 Dec 2026 | A sidebar in four groups (Portfolio, Follow-up, Reference, Administration) replaces the top tabs, with a menu drawer on phones and a "Find a parcel" search. Filters stay in the URL. | §4 (navigation) | D23 |
+| 6 Dec 2026 | One official aggregate figure is shown: the number and area of idle federal lots in W.P. Kuala Lumpur, by ministry, from JKPTG WPKL's list. Totals only: no lot or title numbers, coordinates, place names or the source document. It is labelled *Official*, kept apart from the synthetic data and never added to its totals. | §6 (demonstration data), §11 (synthetic data only) | D24 |
 
-Unchanged by these amendments: synthetic data only; no live government APIs, real approvals, AI or LLM features, inter-agency messaging or enterprise audit logs; advisory wording only; the synthetic-data banner on every page.
+Unchanged by these amendments: synthetic parcel data only (D24 adds one official aggregate figure, never parcel-level data); no live government APIs, real approvals, AI or LLM features, inter-agency messaging or enterprise audit logs; advisory wording only; the synthetic-data banner on every page (D24 adds one sentence to it).
 
 ## 1. Purpose and problem
 

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { Main, PageHeader } from "@/components/layout";
+import { OfficialFigureCard } from "@/components/official/official-figure";
 import { IdleByState, type StateSummaryParcel } from "@/components/states/idle-by-state";
 import { requireUser } from "@/lib/auth/session";
 import { getParcels } from "@/lib/db/parcels";
@@ -46,6 +47,8 @@ export default async function StatesPage() {
       <Suspense>
         <IdleByState parcels={rows} ministries={distinctValues(parcels, "ministry")} />
       </Suspense>
+      {/* Ticket 33 (D24): outside the filtered island, so the filters never change it. */}
+      <OfficialFigureCard />
     </Main>
   );
 }

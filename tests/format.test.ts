@@ -31,6 +31,16 @@ describe("missing values", () => {
   });
 });
 
+describe("formatHectares with two decimals (ticket 33)", () => {
+  it("rounds to two places and keeps the unit", () => {
+    expect(formatHectares(41.654121, 2)).toBe("41.65 ha");
+    expect(formatHectares(9.08, 2)).toBe("9.08 ha");
+    expect(formatHectares(1234.5, 2)).toBe("1,234.50 ha");
+    expect(formatHectares(41.654121)).toBe("41.7 ha");
+    expect(formatHectares(null, 2)).toBe(NOT_RECORDED);
+  });
+});
+
 describe("formatMyr", () => {
   it("formats whole ringgit with thousands separators", () => {
     expect(formatMyr(1_234_567)).toBe("RM 1,234,567");
