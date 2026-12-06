@@ -1018,7 +1018,7 @@ Added 6 December 2026 at the product owner's request. The owner wants every lot 
   - the register's lead and caption say "40 synthetic parcels and 69 estimated lots" (counts from data, not typed);
   - the map shows the estimated lots in their state's counts and shading; they have no marker (no location);
   - Overview, By state, Land by ministry, Scenarios and the Action tracker include them like any parcel.
-- **Figure cards and banner:** the two cards and Overview summaries keep their totals; their note now says the lots are also listed in the register as estimated parcels and counted in the totals. The PTP card's existing note, that its 4 W.P. Kuala Lumpur lots are not among the Kuala Lumpur figure's 11, stays. The banner's second sentence becomes "The idle-land figures and the 69 estimated lots built from them are for learning purposes only."
+- **Figure cards and banner:** the two cards and Overview summaries keep their totals; their note now says the lots are also listed in the register as estimated parcels and counted in the totals. The PTP card's note on its 4 W.P. Kuala Lumpur lots now says they are different lots from the Kuala Lumpur figure's 11 (checked, above), so the register lists 15 in Kuala Lumpur. The banner's second sentence becomes "The idle-land figures and the 69 estimated lots built from them are for learning purposes only."
 - **Production:** the new data reaches production only by `npm run db:seed -- --allow-production` after merge, with the owner's go-ahead; it clears saved action tracker edits (§9.3).
 - **Docs:** `BRIEF.md` amendments (D25), ARCHITECTURE.md §1, §9.1, §9.2, §9.4, §10.2, §14 (D25), §16; README; `docs/demo-check.md`.
 
