@@ -804,15 +804,18 @@ Added 4 December 2026. The product owner approved the **Phase 3 design canvas**,
 
 ---
 
-# Phase 4 — Kuala Lumpur idle-land figure, for learning only
+# Phase 4 — idle-land figures, for learning only
 
 Added 6 December 2026. The product owner approved showing one **aggregate figure for learning purposes**: the number and area of idle federal lots in W.P. Kuala Lumpur, by ministry, compiled from JKPTG WPKL's list *Senarai Tanah Terbiar di Wilayah Persekutuan Kuala Lumpur*. Decision D24 in `ARCHITECTURE.md` §14 records it. *Changed 6 Dec 2026:* at the owner's request the figure is **not** presented as official. Every place says it is for learning purposes only, not for official use, and the word "official" appears on screen only in that disclaimer and the existing banner.
 
 **Totals only:** no lot, PT or title numbers, coordinates, maps, addresses, place names or notes from the list enter the repository, the database or the deployment, and the source PDF is never committed. The parcel data stays synthetic, and the figure is never added to the synthetic totals. The same definition of done and review loop apply. For this ticket, the definition of done's "No real data" line means "no real parcel-level data".
 
+*Extended 6 Dec 2026 (ticket 34):* the owner approved a second aggregate figure on the same terms: the idle federal lots held by Pesuruhjaya Tanah Persekutuan (PTP), by state, from the owner's MyLand extract. State totals only: no lot, PT or title numbers, JKPTG file numbers, mukim, district, per-lot dates or land uses enter the repository, the database or the deployment, and the extract is never committed. The same rules on the word "official" and on the definition of done apply.
+
 | # | Ticket | Depends on |
 |---|---|---|
 | 33 | Kuala Lumpur idle-land figure, for learning only | 32 |
+| 34 | PTP idle-land figure by state, for learning only | 33 |
 
 ---
 
@@ -873,3 +876,70 @@ Added 6 December 2026. The product owner approved showing one **aggregate figure
 - [ ] The automated accessibility check (axe) still reports no serious or critical issues on `/states`, `/` and `/method`.
 
 **Architecture:** §11, §14 (D24), §16.
+
+---
+
+## 34. PTP idle-land figure by state, for learning only
+
+**Design:** no artboard; follows ticket 33's card and summary with the existing design system (`Card`, `Pill`, `TableScroll`). **Routes:** `/states`, `/`, `/method`.
+
+**Goal.** Users see the count and area of idle federal lots held by Pesuruhjaya Tanah Persekutuan (PTP) across Malaysia, by state. The figure is marked as for learning only, not for official use, and kept apart from the synthetic data and from the Kuala Lumpur figure (ticket 33).
+
+**Source and counting rule (owner approved).** The owner's MyLand extract *Senarai Tanah Milik Persekutuan Mengikut Kementerian*, Kementerian/Agensi: Pesuruhjaya Tanah Persekutuan: 60 lots, status notes as at 24 Apr 2026; the latest title registration among the counted lots is 21 Apr 2021. A lot counts as idle when its note is "TIADA URUSAN" (no federal development plan for the land). The 2 lots marked "ADA URUSAN PENYEWAAN" (rented, in Perak) are left out. Result: **58 idle lots, 234.683 ha**. The extract is not in the repository and must never be committed.
+
+**Scope**
+- `lib/config/ptp-idle-figure.ts`: one typed, deep-frozen figure, `PTP_IDLE_FIGURE`. It holds:
+  - the holder (`Pesuruhjaya Tanah Persekutuan (PTP)`) and the utilisation (`idle`);
+  - the source: system, title, `asOf` (2026-04-24), the latest title registration among the counted lots (2021-04-21), and the number of lots listed (60);
+  - one row per state, named as in `lib/config/geography.ts`, with its number of lots and its area in hectares as the list gives it:
+
+    | State | Lots | Hectares |
+    |---|---|---|
+    | W.P. Labuan | 1 | 101.30000 |
+    | Selangor | 3 | 75.48609 |
+    | Terengganu | 15 | 23.90402 |
+    | Negeri Sembilan | 2 | 18.91235 |
+    | W.P. Kuala Lumpur | 4 | 5.53710 |
+    | Perak | 5 | 4.37249 |
+    | Melaka | 20 | 2.71510 |
+    | Sabah | 1 | 0.61400 |
+    | Sarawak | 1 | 0.60550 |
+    | Pahang | 1 | 0.40460 |
+    | Pulau Pinang | 1 | 0.37850 |
+    | Kelantan | 2 | 0.30250 |
+    | Johor | 2 | 0.15075 |
+
+  Totals: **58 lots, 234.68300 ha**. Nothing finer than a state's total is stored: no lot or PT numbers, title numbers, JKPTG file numbers, mukim, district, per-lot dates or land-use descriptions.
+- Pure helpers in the same file: `ptpFigureTotals(figure)` (lots and hectares, summed, never stored) and `ptpFigureRows(figure)` (rows with their share of the area, largest area first, ties by state name; throws on a state not in `geography.ts`).
+- `lib/config/deep-freeze.ts`: `deepFreeze()`, moved out of `kl-idle-figure.ts` so both figures share it.
+- `components/ptp-figure/ptp-idle-figure.tsx` (server components):
+  - `PtpIdleFigureCard` (section `id="ptp-idle"`): a "For learning only" pill; the heading "Idle federal land held by Pesuruhjaya Tanah Persekutuan (PTP)"; the totals; a table by state (idle lots, area, share of area), largest area first, with a caption and a total row in `tfoot`; the source line; the counting rule, saying how many listed lots were left out; and the note "For learning purposes only, not for official use", that it is totals by state only, is not added to the synthetic figures, does not follow the page's filters, and that its W.P. Kuala Lumpur lots come from a different list from the Kuala Lumpur figure and are not added to it.
+  - `PtpIdleFigureSummary`: a compact Overview card with the pill, "58 idle federal lots · 234.68 ha held by PTP in 13 states and federal territories", the source and the same note in one line, and a link to `/states#ptp-idle`.
+- Where it appears:
+  - `/states`: `PtpIdleFigureCard` after `KlIdleFigureCard`, outside the filtered client island;
+  - `/` (Overview): `PtpIdleFigureSummary` after the Kuala Lumpur summary;
+  - `/method`: the "Data and provenance" list gains a line on the figure, its source, the counting rule, and that it is for learning only.
+- Banner: the second sentence becomes "The Kuala Lumpur and PTP idle-land figures are for learning purposes only."
+- The Kuala Lumpur figure (11 lots, 41.65 ha) is unchanged: the 4 PTP lots in Kuala Lumpur are shown only within this figure.
+- Docs: the `BRIEF.md` amendments list (D24); `ARCHITECTURE.md` D24, §1 non-goals, §6, §10.2, §11 and §16.
+
+**Acceptance criteria**
+- [ ] Unit tests check that:
+  - the totals are 58 lots and 234.683 ha, out of 60 lots listed;
+  - every row's state is in `STATE_NAMES`, appears once, and has a whole, positive number of lots and a positive area;
+  - the figures by state match the table above exactly;
+  - the rows are sorted largest first, and the shares add up to 100%;
+  - the figure is frozen, its source and rows included;
+  - the Kuala Lumpur figure still totals 11 lots and 41.65 ha.
+- [ ] A unit test fails if the figure holds any field other than the allowed ones, so lot, title or file numbers, places or dates cannot be added by mistake.
+- [ ] The rendered card, summary and Method line contain the word "official" only in "not for official use" (unit and Playwright tests).
+- [ ] The synthetic totals on `/states` and the Overview are unchanged (existing tests still pass), and the figure is not counted in them.
+- [ ] Playwright, at 1280 px and 360 px:
+  - `/states` shows the card after the Kuala Lumpur card, with its table, totals, source, counting rule and note, unchanged when the ministry filter changes;
+  - the Overview shows the summary, and its link goes to the card;
+  - `/method` names the source;
+  - the banner names the PTP figure;
+  - no banned word appears, and the page does not scroll sideways.
+- [ ] The automated accessibility check (axe) still reports no issues on `/states`, `/` and `/method`.
+
+**Architecture:** §10.2, §11, §14 (D24), §16.

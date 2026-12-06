@@ -73,7 +73,8 @@ describe("SyntheticBanner", () => {
     const plain = text(renderToStaticMarkup(<SyntheticBanner />));
     expect(plain).toContain(BANNER_TEXT);
     expect(plain).toContain(BANNER_LEARNING_NOTE);
-    expect(BANNER_LEARNING_NOTE).toBe("The Kuala Lumpur idle-land figure is for learning purposes only.");
+    // Ticket 34 added the PTP figure to the same sentence.
+    expect(BANNER_LEARNING_NOTE).toBe("The Kuala Lumpur and PTP idle-land figures are for learning purposes only.");
   });
 });
 

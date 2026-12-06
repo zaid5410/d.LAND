@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { Main, PageHeader } from "@/components/layout";
 import { KlIdleFigureCard } from "@/components/kl-figure/kl-idle-figure";
+import { PtpIdleFigureCard } from "@/components/ptp-figure/ptp-idle-figure";
 import { IdleByState, type StateSummaryParcel } from "@/components/states/idle-by-state";
 import { requireUser } from "@/lib/auth/session";
 import { getParcels } from "@/lib/db/parcels";
@@ -49,6 +50,8 @@ export default async function StatesPage() {
       </Suspense>
       {/* Ticket 33 (D24): outside the filtered island, so the filters never change it. */}
       <KlIdleFigureCard />
+      {/* Ticket 34 (D24): the PTP figure by state, also outside the filtered island. */}
+      <PtpIdleFigureCard />
     </Main>
   );
 }

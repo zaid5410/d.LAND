@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { Main, PageHeader } from "@/components/layout";
 import { KlIdleFigureSummary } from "@/components/kl-figure/kl-idle-figure";
+import { PtpIdleFigureSummary } from "@/components/ptp-figure/ptp-idle-figure";
 import { OverviewDashboard } from "@/components/portfolio/overview-dashboard";
 import { OverviewFilters } from "@/components/portfolio/overview-filters";
 import { requireUser } from "@/lib/auth/session";
@@ -57,6 +58,8 @@ export default async function OverviewPage() {
       </Suspense>
       {/* Ticket 33 (D24): the Kuala Lumpur idle-land figure, for learning only, apart from the synthetic dashboard. */}
       <KlIdleFigureSummary />
+      {/* Ticket 34 (D24): the PTP idle-land figure by state, for learning only. */}
+      <PtpIdleFigureSummary />
     </Main>
   );
 }
