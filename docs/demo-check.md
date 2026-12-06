@@ -8,7 +8,7 @@ Record of the check that closes Phase 4 (TICKETS.md, ticket 35), on 6 Dec 2026. 
 
 ### 1. Source-file guard
 
-`npm run check:files` (README, "Source files") passes on this branch: 265 tracked files at the time of the check, none a source list or of a type off the allowed list. A trial `.CSV` file staged on purpose was rejected with the D24 reason, then removed. CI runs the check first.
+`npm run check:files` (README, "Source files") passes on this branch: no tracked file is a source list or of a type off the allowed list. A trial `.CSV` file staged on purpose was rejected with the D24 reason, then removed. CI runs the check first.
 
 ### 2. Accessibility
 
