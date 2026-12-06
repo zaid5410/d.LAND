@@ -208,7 +208,8 @@ The repository root is the Next.js application (the brief's `dland/` folder), so
 │  ├─ ui-components.test.tsx     # Design-system components rendered to HTML: roles, aria-sort, aria-pressed, labels (ticket 26)
 │  ├─ map.test.ts                # State map helpers; figures by state match summariseIdleByState (ticket 28)
 │  ├─ geo.test.ts                # The bundled outlines hold exactly the 16 states and territories (ticket 28)
-│  ├─ official-figures.test.ts   # The official figure's totals, ministries and allowed fields; its cards, banner and Method line (ticket 33)
+│  ├─ official-figures.test.ts   # The official figure's totals, ministries, allowed fields, sorting and shares (ticket 33)
+│  ├─ official-figure-components.test.tsx # Its card and summary, the banner's second sentence and the Method line, rendered to HTML (ticket 33)
 │  ├─ db/                        # Integration tests (npm run test:db), real Postgres
 │  │  ├─ parcels.test.ts         # Seed → read back → deep-equals parcels.json
 │  │  └─ actions.test.ts         # Update, reject invalid input, reset

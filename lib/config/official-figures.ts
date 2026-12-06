@@ -110,5 +110,5 @@ export function officialFigureRows(figure: OfficialFigure): OfficialFigureRow[] 
         sharePct: total > 0 ? (row.areaM2 / total) * 100 : 0,
       };
     })
-    .sort((a, b) => b.ha - a.ha || a.ministry.localeCompare(b.ministry));
+    .sort((a, b) => b.ha - a.ha || (a.ministry < b.ministry ? -1 : a.ministry > b.ministry ? 1 : 0));
 }
