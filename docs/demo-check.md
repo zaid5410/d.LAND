@@ -64,7 +64,7 @@ Run on 6 Dec 2026 (09:33–09:40 UTC) on https://dland-sooty.vercel.app, serving
 - [x] The banner is visible on every page, including the not-found pages.
 - [x] There is no sideways page scroll at 360 px or 1280 px on any of these pages, admin pages included. Wide tables scroll inside their own box.
 
-**Repeated after the merge: passed.** Run on 6 Dec 2026 (12:04–12:11 UTC) on https://dland-sooty.vercel.app, serving `main` at commit `26d5672` (this ticket, merged), in the same way, as the same two temporary accounts. All 16 checks passed:
+**Repeated after the merge: passed.** Run on 6 Dec 2026 (12:04–12:11 UTC) on https://dland-sooty.vercel.app, serving `main` at commit `26d5672` (this ticket, merged), in the same way, as the same two temporary accounts. All 16 checks passed: for each account at each width, the routes, the not-found pages and the admin pages (12); the filters at each width (2); and the action tracker edit and the reset at 1280 px (2).
 
 - [x] Every route loads (200) with the banner and one `<h1>`, and with no sideways page scroll, for both accounts at 1280 px and 360 px (86 routes each).
 - [x] Unknown IDs and routes show the not-found page (404), with the banner. The admin pages load for the administrator, with no sideways scroll, and give the not-found page to the user.
