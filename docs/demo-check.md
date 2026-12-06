@@ -53,7 +53,7 @@ Colour is never the only cue. Utilisation has a marker shape as well as a colour
 
 ### 3. Manual demonstration check (ARCHITECTURE.md §12.5) on production
 
-Run on 6 Dec 2026 (09:33–09:40 UTC) on https://dland-sooty.vercel.app, serving `main` at commit `4c9cd6e` (ticket 31). The check used Playwright at 1280 px and 360 px, signed in through the login form as a temporary administrator and a temporary user (`@example.test`, created for the check) in two separate browser contexts. All items passed for the code then on production.
+Run on 6 Dec 2026 (09:33–09:40 UTC) on https://dland-sooty.vercel.app, serving `main` at commit `4c9cd6e` (ticket 31). The check used Playwright at 1280 px and 360 px, signed in through the login form as a temporary administrator and a temporary user (`@example.test`, created for the check) in two separate browser contexts. All items passed for the code then on production; see the repeat after the merge below.
 
 - [x] Every route loads (200) for both accounts at both widths, with the banner and one `<h1>`: `/`, `/states`, `/land`, `/actions`, `/method`, `/account/password`, and `/assessment/[id]` and `/scenarios/[id]` for all 40 parcels (86 routes).
 - [x] Unknown IDs and routes (`/assessment/DL-XXX-999`, `/scenarios/DL-XXX-999`, `/no-such-page`) show the not-found page (404), with the banner.
@@ -64,9 +64,16 @@ Run on 6 Dec 2026 (09:33–09:40 UTC) on https://dland-sooty.vercel.app, serving
 - [x] The banner is visible on every page, including the not-found pages.
 - [x] There is no sideways page scroll at 360 px or 1280 px on any of these pages, admin pages included. Wide tables scroll inside their own box.
 
-**Open: repeat after the merge.** This check ran before this ticket's two layout fixes (the sortable headers and the Overview filters) reached production, so it does not yet show §12.5 for the code this ticket ships. They are checked locally at 1280 px and 360 px (§1), and every browser test passes on them. After the merge and deployment, the no-sideways-scroll item and a quick pass of the others are to be repeated on production, and recorded here with the new commit. Until then, the acceptance criterion "every item in §12.5 passes on production" is not met.
+**Repeated after the merge: passed.** Run on 6 Dec 2026 (12:04–12:11 UTC) on https://dland-sooty.vercel.app, serving `main` at commit `26d5672` (this ticket, merged), in the same way, as the same two temporary accounts. All 16 checks passed: for each account at each width, the routes, the not-found pages and the admin pages (12); the filters at each width (2); and the action tracker edit and the reset at 1280 px (2).
 
-Production had no saved edits before the check, and was reset to the defaults after it. Afterwards, both temporary accounts were disabled and their sessions ended. The check script is not committed, because it edits and resets production data.
+- [x] Every route loads (200) with the banner and one `<h1>`, and with no sideways page scroll, for both accounts at 1280 px and 360 px (86 routes each).
+- [x] Unknown IDs and routes show the not-found page (404), with the banner. The admin pages load for the administrator, with no sideways scroll, and give the not-found page to the user.
+- [x] Filters work, appear in the URL and survive a reload, at both widths (at 360 px, through the Filters button).
+- [x] An action tracker edit shows at once, survives a reload, names its editor, and is visible from the administrator's browser. Reset restores the defaults, as seen from both browsers.
+
+So every item in §12.5 passes on production for the code this ticket ships.
+
+Production had no saved edits before either run, and was reset to the defaults after each (0 saved action rows, 40 parcels). After each run, both temporary accounts were disabled and their sessions ended (they were re-enabled with new passwords for the repeat). The check script is not committed, because it edits and resets production data.
 
 ---
 
