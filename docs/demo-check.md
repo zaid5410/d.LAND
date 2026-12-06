@@ -23,15 +23,26 @@ The scans first check that the figures are on the page, so a scan cannot pass wi
 
 ### 3. Manual demonstration check (ARCHITECTURE.md §12.5) on production
 
-**Not run yet.** Production serves `main` at commit `a698e02` (ticket 34). This section will be completed when the check has run. It covers §12.5 and the Phase 4 items in ticket 35:
+Run on 6 Dec 2026 (21:24–21:52 UTC) on https://dland-sooty.vercel.app, serving `main` at commit `a698e02` (ticket 34; this ticket changes no app behaviour that the check covers). The check used Playwright at 1280 px and 360 px, signed in through the login form as the temporary administrator and user from ticket 32 (`@example.test`), re-enabled with new passwords for the check, in separate browser contexts. **All 34 checks passed**: for each account at each width, the 8 items below (32), plus the action tracker edit and the reset at 1280 px (2).
 
-- [ ] Every route loads (200), with the banner, one `<h1>` and no sideways page scroll, for an administrator and a user at 1280 px and 360 px.
-- [ ] Unknown IDs and routes show the not-found page (404). The admin pages load for the administrator and give the not-found page to the user.
-- [ ] Filters work, appear in the URL and survive a reload.
-- [ ] An action tracker edit shows at once, survives a reload, names its editor and is visible from a second browser. Reset restores the defaults.
-- [ ] `/states` shows both figure cards (11 lots · 41.65 ha; 58 lots · 234.68 ha), the Kuala Lumpur card first, both unchanged under a ministry filter.
-- [ ] The Overview's two summaries link to their cards. `/method` names both sources.
-- [ ] On `/`, `/states` and `/method`, the banner names both figures, and the figures' own text uses "official" only in "not for official use".
+- [x] Every route loads (200), with the banner, one `<h1>` and no sideways page scroll, for an administrator and a user at 1280 px and 360 px: `/`, `/states`, `/land`, `/actions`, `/method`, `/account/password`, and `/assessment/[id]` and `/scenarios/[id]` for all 40 parcels (86 routes each).
+- [x] Unknown IDs and routes (`/assessment/DL-XXX-999`, `/scenarios/DL-XXX-999`, `/no-such-page`) show the not-found page (404), with the banner. `/admin/users` and `/admin/ministries` load for the administrator and give the not-found page to the user.
+- [x] Filters change the view, appear in the URL (`/?state=Selangor`, `/land?q=Kuching`, `/land?utilisation=idle,underutilised&sort=area&dir=desc`, `/states?ministry=KPM`) and survive a reload.
+- [x] An action tracker edit (as the user) shows at once, survives a reload, names its editor and is visible from the administrator's browser. Reset (as the administrator) restores the defaults (`40 parcels · none edited`), as seen from both browsers.
+- [x] `/states` shows both figure cards, the Kuala Lumpur card first (11 lots · 41.65 ha; 58 lots · 234.68 ha in 13 rows), each saying "For learning purposes only, not for official use.". Both cards are unchanged under the ministry filter (`?ministry=KPM`).
+- [x] The Overview's two summaries link to their cards (`/states#kl-idle`, `/states#ptp-idle`), which scroll into view. `/method` names both sources.
+- [x] On `/`, `/states` and `/method`, the banner names both figures, the figures' own text uses "official" only in "not for official use", and no banned word appears.
+
+**The word "official" elsewhere.** `/` and `/states` have no other use of the word. `/method` has four older lines, from before Phase 4: "not an official taxonomy", "not official thresholds", "Possible future official sources: JKPTG and JUPEM land records…" and "the change log is not an official record". At the owner's decision (6 Dec 2026, recorded in ticket 35), the Phase 4 rule covers the figures' own text, as tickets 33 and 34 tested it, so these lines stay.
+
+**Earlier runs.** The first run stopped early because of a fault in the check script itself, not the app. The second ran in full and showed three things, none of them an app fault:
+- the "official" check above applied to the whole page;
+- at 360 px, the filter step waited for a status line that the phone layout keeps behind the Filters button, so it now compares the page's main content;
+- a dropped network connection broke one browser's run, so the script now retries a page once after a network error.
+
+The run above, after these fixes, needed no retry.
+
+Production had no saved edits before the check, and was reset to the defaults after it (0 saved action rows, 40 parcels). Both temporary accounts were then disabled and their sessions ended, and the passwords were deleted. The check script is not committed, because it edits and resets production data.
 
 ---
 
