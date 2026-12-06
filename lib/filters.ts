@@ -109,8 +109,8 @@ function readParam(params: SearchParamsInput, key: string): string | null {
   return typeof value === "string" ? value : null;
 }
 
-/** Trimmed value, or null when absent or blank. */
-function readText(params: SearchParamsInput, key: string): string | null {
+/** Trimmed value, or null when absent or blank. Shared with the summary pages' own URL parameters (ticket 31). */
+export function readText(params: SearchParamsInput, key: string): string | null {
   const value = readParam(params, key)?.trim() ?? "";
   return value === "" ? null : value;
 }
@@ -134,8 +134,13 @@ export function parseFilters(params: SearchParamsInput): ParcelFilters {
     utilisation: normaliseUtilisations(utilisation),
     pathway: pathway !== null && isPathwayFilter(pathway) ? pathway : null,
     review: review !== null && isReviewFilter(review) ? review : null,
-    q: Array.from(readText(params, "q") ?? "").slice(0, SEARCH_MAX).join(""),
+    q: searchInUrl(readText(params, "q") ?? ""),
   };
+}
+
+/** A search box's text as the URL will hold it: trimmed and cut to `SEARCH_MAX` characters, as `parseFilters` reads it. */
+export function searchInUrl(text: string): string {
+  return Array.from(text.trim()).slice(0, SEARCH_MAX).join("");
 }
 
 /** One filter's value as written in the URL, or "" when it is not set. */
