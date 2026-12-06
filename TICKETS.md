@@ -986,6 +986,8 @@ Added 6 December 2026. The product owner approved showing one **aggregate figure
 
 Added 6 December 2026 at the product owner's request. The owner wants every lot behind the two learning figures (tickets 33 and 34), 11 in W.P. Kuala Lumpur and 58 held by PTP, listed in the Land register, and approved estimated data for them. Decision D25 in `ARCHITECTURE.md` §14 records it and changes D24: the lots are now added to the totals. The same definition of done and review loop apply.
 
+**No lot is listed twice.** *Checked 6 Dec 2026 at the owner's request:* the 4 W.P. Kuala Lumpur lots in the PTP list were compared one by one with the 11 lots in the Kuala Lumpur list, using the per-lot extractions made for tickets 33 and 34 (outside the repository). None matches: no lot's area is the same as any of the 11 (the closest differ by 528 m² or more), no 4 of the 11 add up to the PTP lots' 5.5371 ha, and their recorded land uses differ. The PTP list holds land registered to PTP for its own use, while the Kuala Lumpur list places each lot with a ministry. So all 15 Kuala Lumpur lots are distinct, and all 69 lots are listed.
+
 **Still never stored:** lot, PT or title numbers, file numbers, mukim, addresses, place names, coordinates, per-lot dates, per-lot areas or anything else from the source lists. Every field of an estimated lot is either a figure total shared out, or "not recorded".
 
 | # | Ticket | Depends on |
@@ -1016,7 +1018,7 @@ Added 6 December 2026 at the product owner's request. The owner wants every lot 
   - the register's lead and caption say "40 synthetic parcels and 69 estimated lots" (counts from data, not typed);
   - the map shows the estimated lots in their state's counts and shading; they have no marker (no location);
   - Overview, By state, Land by ministry, Scenarios and the Action tracker include them like any parcel.
-- **Figure cards and banner:** the two cards and Overview summaries keep their totals; their note now says the lots are also listed in the register as estimated parcels and counted in the totals. The PTP card adds that its 4 W.P. Kuala Lumpur lots may overlap the Kuala Lumpur figure's 11, which the stored totals cannot check. The banner's second sentence becomes "The idle-land figures and the 69 estimated lots built from them are for learning purposes only."
+- **Figure cards and banner:** the two cards and Overview summaries keep their totals; their note now says the lots are also listed in the register as estimated parcels and counted in the totals. The PTP card's existing note, that its 4 W.P. Kuala Lumpur lots are not among the Kuala Lumpur figure's 11, stays. The banner's second sentence becomes "The idle-land figures and the 69 estimated lots built from them are for learning purposes only."
 - **Production:** the new data reaches production only by `npm run db:seed -- --allow-production` after merge, with the owner's go-ahead; it clears saved action tracker edits (§9.3).
 - **Docs:** `BRIEF.md` amendments (D25), ARCHITECTURE.md §1, §9.1, §9.2, §9.4, §10.2, §14 (D25), §16; README; `docs/demo-check.md`.
 
