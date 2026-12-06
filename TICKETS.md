@@ -984,7 +984,7 @@ Added 6 December 2026. The product owner approved showing one **aggregate figure
 
 # Phase 5 — the idle lots in the land register
 
-Added 6 December 2026 at the product owner's request. The owner wants every lot behind the two learning figures (tickets 33 and 34), 11 in W.P. Kuala Lumpur and 58 held by PTP, listed in the Land register, and approved estimated data for them. Decision D25 in `ARCHITECTURE.md` §14 records it and changes D24: the lots are now added to the totals. The same definition of done and review loop apply.
+Added 6 December 2026 at the product owner's request. The owner wants every lot behind the two learning figures (tickets 33 and 34), 11 in W.P. Kuala Lumpur and 58 held by PTP, listed in the Land register, and agreed to estimated data for them. Decision D25 in `ARCHITECTURE.md` §14 records it and changes D24: the lots are now added to the totals. The same definition of done and review loop apply.
 
 **No lot is listed twice.** *Checked 6 Dec 2026 at the owner's request:* the 4 W.P. Kuala Lumpur lots in the PTP list were compared one by one with the 11 lots in the Kuala Lumpur list, using the per-lot extractions made for tickets 33 and 34 (outside the repository). None matches: no lot's area is the same as any of the 11 (the closest differ by 528 m² or more), no 4 of the 11 add up to the PTP lots' 5.5371 ha, and their recorded land uses differ. The PTP list holds land registered to PTP for its own use, while the Kuala Lumpur list places each lot with a ministry. So all 15 Kuala Lumpur lots are distinct, and all 69 lots are listed.
 
