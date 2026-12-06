@@ -7,6 +7,7 @@ import { MINISTRY_CODES } from "@/lib/config/ministries";
 import type { Dimension, Parcel, Utilisation } from "@/lib/types";
 import { DIMENSIONS, PATHWAYS } from "@/lib/types";
 import { evaluateGate1, recommendParcel } from "@/lib/decision-engine";
+import { MALAYSIA_GEO } from "@/lib/map";
 import { MALAYSIA_BOUNDS, validateParcels } from "@/lib/validation";
 
 // Ticket 3: the synthetic seed data (ARCHITECTURE.md §9.1), expanded in
@@ -119,27 +120,23 @@ describe("data/parcels.json: shape and labelling", () => {
   });
 });
 
-// Rough boxes around each state and federal territory, in degrees, used only
-// to check that an illustrative location is in the stated state. They are
-// deliberately loose (neighbouring boxes overlap) and are not boundaries.
-const STATE_BOXES: Record<string, { lat: [number, number]; lng: [number, number] }> = {
-  Johor: { lat: [1.2, 2.9], lng: [102.4, 104.6] },
-  Kedah: { lat: [5.1, 6.5], lng: [99.6, 101.1] },
-  Kelantan: { lat: [4.5, 6.3], lng: [101.3, 102.7] },
-  Melaka: { lat: [2.0, 2.6], lng: [101.9, 102.6] },
-  "Negeri Sembilan": { lat: [2.4, 3.3], lng: [101.7, 102.7] },
-  Pahang: { lat: [2.4, 4.8], lng: [101.3, 103.5] },
-  Perak: { lat: [3.6, 5.9], lng: [100.3, 101.9] },
-  Perlis: { lat: [6.3, 6.8], lng: [100.1, 100.4] },
-  "Pulau Pinang": { lat: [5.1, 5.6], lng: [100.1, 100.6] },
-  Sabah: { lat: [4.0, 7.4], lng: [115.3, 119.3] },
-  Sarawak: { lat: [0.8, 5.1], lng: [109.6, 115.7] },
-  Selangor: { lat: [2.6, 3.9], lng: [100.7, 101.9] },
-  Terengganu: { lat: [3.9, 5.9], lng: [102.3, 103.6] },
-  "W.P. Kuala Lumpur": { lat: [3.0, 3.3], lng: [101.6, 101.8] },
-  "W.P. Putrajaya": { lat: [2.9, 3.0], lng: [101.6, 101.8] },
-  "W.P. Labuan": { lat: [5.2, 5.4], lng: [115.1, 115.3] },
-};
+// Whether a point lies inside a state's outline on the map (lib/geo,
+// ticket 28): even-odd ray casting over every ring, so Selangor's holes for
+// Kuala Lumpur and Putrajaya count as outside Selangor.
+function insideOutline(state: string, lng: number, lat: number): boolean {
+  const shape = MALAYSIA_GEO.states.find((s) => s.name === state)!;
+  let inside = false;
+  for (const polygon of shape.polygons) {
+    for (const ring of polygon) {
+      const n = ring.length / 2;
+      for (let i = 0, j = n - 1; i < n; j = i++) {
+        const [xi, yi, xj, yj] = [ring[2 * i]!, ring[2 * i + 1]!, ring[2 * j]!, ring[2 * j + 1]!];
+        if (yi > lat !== yj > lat && lng < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+      }
+    }
+  }
+  return inside;
+}
 
 const UTILISATIONS: readonly Utilisation[] = ["idle", "underutilised", "utilised", "unknown"];
 
@@ -161,15 +158,10 @@ describe("data/parcels.json: coverage of Malaysia (ticket 23, D19)", () => {
     }
   });
 
-  it("places each illustrative location roughly inside the stated state", () => {
-    expect(Object.keys(STATE_BOXES).sort()).toEqual([...STATE_NAMES].sort());
+  it("places each illustrative location inside its own state's outline on the map", () => {
     for (const p of parcels) {
       if (p.location === null) continue;
-      const box = STATE_BOXES[p.state]!;
-      expect(p.location.lat, p.id).toBeGreaterThanOrEqual(box.lat[0]);
-      expect(p.location.lat, p.id).toBeLessThanOrEqual(box.lat[1]);
-      expect(p.location.lng, p.id).toBeGreaterThanOrEqual(box.lng[0]);
-      expect(p.location.lng, p.id).toBeLessThanOrEqual(box.lng[1]);
+      expect(insideOutline(p.state, p.location.lng, p.location.lat), `${p.id} in ${p.state}`).toBe(true);
     }
   });
 
