@@ -3,7 +3,7 @@ import { MAP_CLASS_LIMITS, type MapShadeMode } from "./config/map";
 import geoData from "./geo/malaysia-states.json";
 import { serialiseFilters, type ParcelFilters } from "./filters";
 import { OUTCOME_LABELS } from "./overview";
-import { summariseIdleByState, type IdleFigures, type LandFigure } from "./states";
+import { summariseStateTable, type IdleFigures, type LandFigure } from "./states";
 import type { Outcome, Parcel } from "./types";
 
 // The interactive state map's pure helpers (ticket 28; ARCHITECTURE.md §10.5, D21).
@@ -297,19 +297,15 @@ export interface StateMapRow extends IdleFigures {
 
 /**
  * One row per state or federal territory, in `geography.ts` order, with the
- * figures of `summariseIdleByState` unchanged and every parcel's total added.
+ * figures of `summariseIdleByState` unchanged and every parcel's total added
+ * (`summariseStateTable`, shared with the summary by state).
  * The parcels are the page's filtered list.
  */
 export function buildStateMapRows(parcels: readonly MapParcel[]): StateMapRow[] {
-  const { rows } = summariseIdleByState(parcels);
-  return rows.map((row) => {
-    const inState = parcels.filter((p) => p.state === row.state);
-    return {
-      ...row,
-      kind: STATES.find((s) => s.name === row.state)!.kind,
-      all: { parcels: inState.length, ha: inState.reduce((sum, p) => sum + p.areaHa, 0) },
-    };
-  });
+  return summariseStateTable(parcels).rows.map((row) => ({
+    ...row,
+    kind: STATES.find((s) => s.name === row.state)!.kind,
+  }));
 }
 
 /** The value a state is shaded by. */

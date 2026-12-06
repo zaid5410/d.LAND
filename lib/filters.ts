@@ -109,8 +109,8 @@ function readParam(params: SearchParamsInput, key: string): string | null {
   return typeof value === "string" ? value : null;
 }
 
-/** Trimmed value, or null when absent or blank. */
-function readText(params: SearchParamsInput, key: string): string | null {
+/** Trimmed value, or null when absent or blank. Shared with the summary pages' own URL parameters (ticket 31). */
+export function readText(params: SearchParamsInput, key: string): string | null {
   const value = readParam(params, key)?.trim() ?? "";
   return value === "" ? null : value;
 }

@@ -1,18 +1,18 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { Main, PageHeader, Stepper } from "@/components/layout";
+import { Main, PageHeader } from "@/components/layout";
 import { IdleByState, type StateSummaryParcel } from "@/components/states/idle-by-state";
-import { ButtonLink } from "@/components/ui";
 import { requireUser } from "@/lib/auth/session";
 import { getParcels } from "@/lib/db/parcels";
 import { distinctValues } from "@/lib/overview";
 
 export const metadata: Metadata = { title: "Idle and underutilised land by state" };
 
-// Idle and underutilised land by state (ticket 25; ARCHITECTURE.md §10.2, D20).
-// For every signed-in user. The server loads the parcels; the client filters
-// them by ministry and summarises them with summariseIdleByState as the URL
+// Idle and underutilised land by state (tickets 25 and 31; artboard 5;
+// ARCHITECTURE.md §10.2, D20). For every signed-in user. The server loads the
+// parcels; the client filters them by ministry, summarises them with
+// summariseStateTable, and searches, hides and sorts the states as the URL
 // changes.
 
 export default async function StatesPage() {
@@ -32,28 +32,20 @@ export default async function StatesPage() {
   }));
 
   return (
-    <>
-      <Stepper states={["current", "todo", "todo", "todo", "todo", "todo"]} />
-      <Main>
-        <PageHeader
-          breadcrumb={[{ label: "Portfolio" }, { label: "By state" }]}
-          title="Idle and underutilised land by state"
-          intro={
-            <>
-              Synthetic federal parcels recorded as idle or underutilised, for each of the 16 states and federal
-              territories. Calculated from the {parcels.length} synthetic parcels; figures are indicative.
-            </>
-          }
-          action={
-            <ButtonLink href="/land" variant="secondary">
-              Open land register
-            </ButtonLink>
-          }
-        />
-        <Suspense>
-          <IdleByState parcels={rows} ministries={distinctValues(parcels, "ministry")} />
-        </Suspense>
-      </Main>
-    </>
+    <Main>
+      <PageHeader
+        breadcrumb={[{ label: "Portfolio" }, { label: "By state" }]}
+        title="Idle and underutilised land by state"
+        intro={
+          <>
+            Compare the 13 states and 3 federal territories. Select a number to see those parcels in the register.
+            Calculated from the {parcels.length} synthetic parcels; figures are indicative.
+          </>
+        }
+      />
+      <Suspense>
+        <IdleByState parcels={rows} ministries={distinctValues(parcels, "ministry")} />
+      </Suspense>
+    </Main>
   );
 }

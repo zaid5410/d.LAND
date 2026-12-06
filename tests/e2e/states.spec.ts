@@ -1,113 +1,176 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { STATE_NAMES } from "@/lib/config/geography";
 import { applyFilters, EMPTY_FILTERS } from "@/lib/filters";
-import { formatHectares, formatHectaresNumber } from "@/lib/format";
-import { summariseIdleByState, unknownNote, type IdleByStateSummary } from "@/lib/states";
+import { formatHectares } from "@/lib/format";
+import {
+  DEFAULT_STATE_VIEW,
+  stateBarScale,
+  stateRowsShown,
+  summariseStateTable,
+  type LandFigure,
+  type StateTable,
+  type StateView,
+} from "@/lib/states";
 import { countMatching, PARCEL_COUNT, PARCELS, registerStatus } from "./fixture";
 import { isNarrow, mainNav } from "./support/nav";
 
-// Idle and underutilised land by state (ticket 25; ARCHITECTURE.md §10.2,
-// D20). Runs at 1280 px and 360 px, signed in as the test user (not an admin).
-// Expected figures come from data/parcels.json through the same pure function
-// the page uses; tests/states.test.ts pins the function itself.
+// Idle and underutilised land by state (tickets 25 and 31; artboard 5;
+// ARCHITECTURE.md §10.2, D20). Runs at 1280 px and 360 px, signed in as the
+// test user (not an admin). Expected figures come from data/parcels.json
+// through the same pure functions the page uses; tests/states.test.ts and
+// tests/states-table.test.ts pin the functions themselves.
 
 const BANNED = /\b(approved|recommended action|savings|live)\b/i;
 
-function expected(ministry: string | null = null): IdleByStateSummary & { shown: number } {
+function expected(ministry: string | null = null): StateTable & { shown: number } {
   const shown = applyFilters(PARCELS, { ...EMPTY_FILTERS, ministry });
-  return { ...summariseIdleByState(shown), shown: shown.length };
+  return { ...summariseStateTable(shown), shown: shown.length };
 }
 
 const ALL = expected();
+const view = (over: Partial<StateView> = {}): StateView => ({ ...DEFAULT_STATE_VIEW, ...over });
+const pair = (f: LandFigure) => `${f.parcels} · ${formatHectares(f.ha)}`;
+const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 function table(page: Page): Locator {
   return page.getByRole("table");
 }
 
-/** The text of each cell in a table row, header cell first. */
+/** Each cell's visible text, header cell first. Links hide their visible text from screen readers and add their own, so only the first line is read. */
 async function rowCells(row: Locator): Promise<string[]> {
-  return (await row.locator("th, td").allInnerTexts()).map((t) => t.trim());
+  return row.locator("th, td").evaluateAll((cells) =>
+    cells.map((cell) =>
+      Array.from(cell.querySelectorAll<HTMLElement>(".sr-only")).reduce(
+        (text, hidden) => text.replace(hidden.innerText, ""),
+        (cell as HTMLElement).innerText,
+      ).replace(/\s+/g, " ").trim(),
+    ),
+  );
 }
 
-/** What the table row for a state or the total should read. */
-function expectedCells(name: string, f: IdleByStateSummary["total"]): string[] {
-  return [
-    name,
-    String(f.idle.parcels),
-    formatHectaresNumber(f.idle.ha),
-    String(f.underutilised.parcels),
-    formatHectaresNumber(f.underutilised.ha),
-    String(f.combined.parcels),
-    formatHectaresNumber(f.combined.ha),
-    String(f.unknownParcels),
-  ];
+/** What a state's row or the Malaysia row should read. */
+function expectedCells(name: string, f: StateTable["total"], combined: string): string[] {
+  const all = `${pair(f.all)}${f.unknownParcels > 0 ? ` ${f.unknownParcels} not recorded` : ""}`;
+  return [name, pair(f.idle), pair(f.underutilised), combined, all];
 }
 
-async function expectSummary(page: Page, want: IdleByStateSummary) {
-  // Tiles: the Malaysia totals, in hectares and parcels.
-  for (const key of ["idle", "underutilised", "combined"] as const) {
-    const tile = page.getByTestId(`tile-${key}`);
-    await expect(tile).toContainText(formatHectares(want.total[key].ha));
-    const n = want.total[key].parcels;
-    await expect(tile).toContainText(`${n} ${n === 1 ? "parcel" : "parcels"}`);
-  }
-  await expect(page.getByTestId("unknown-note")).toHaveText(unknownNote(want.total.unknownParcels));
+/** Checks the tiles, the listed rows in order and the total row, for the ministry's figures and this view. */
+async function expectTable(page: Page, want: StateTable & { shown: number }, v: StateView = DEFAULT_STATE_VIEW) {
+  await expect(page.getByTestId("tile-idle")).toContainText(formatHectares(want.total.idle.ha));
+  await expect(page.getByTestId("tile-underutilised")).toContainText(formatHectares(want.total.underutilised.ha));
+  const unknown = want.total.unknownParcels;
+  await expect(page.getByTestId("tile-unknown")).toContainText(`${unknown} ${unknown === 1 ? "parcel" : "parcels"}`);
 
-  // Table: exactly 16 rows in the fixed order, then the total row.
+  const listed = stateRowsShown(want.rows, v);
+  await expect(page.getByRole("status")).toHaveText(
+    `Showing ${listed.length} of 16 states and territories · summarising ${want.shown} of ${PARCEL_COUNT} parcels`,
+  );
   const bodyRows = table(page).locator("tbody tr");
-  await expect(bodyRows).toHaveCount(16);
-  for (const [i, row] of want.rows.entries()) {
-    // innerText of the link includes its screen-reader text, so compare the start of each cell.
-    const cells = await rowCells(bodyRows.nth(i));
-    const wantCells = expectedCells(row.state, row);
-    expect(cells.map((c, j) => (j === 1 || j === 3 ? c.split(/\s/)[0] : c)), row.state).toEqual(wantCells);
+  if (listed.length === 0) {
+    await expect(bodyRows).toHaveCount(1);
+    await expect(page.getByTestId("empty-states")).toContainText("No states match these filters");
+  } else {
+    await expect(bodyRows).toHaveCount(listed.length);
+    for (const [i, row] of listed.entries()) {
+      expect(await rowCells(bodyRows.nth(i)), row.state).toEqual(
+        expectedCells(row.state, row, formatHectares(row.combined.ha)),
+      );
+    }
   }
-  expect(await rowCells(table(page).locator("tfoot tr"))).toEqual(expectedCells("Malaysia", want.total));
-
-  // Chart: the same combined figures as the table, labelled in text.
-  const bars = page.getByRole("list", { name: "Combined idle and underutilised hectares by state" }).getByRole("listitem");
-  await expect(bars).toHaveCount(16);
-  for (const [i, row] of want.rows.entries()) {
-    const n = row.combined.parcels;
-    await expect(bars.nth(i)).toHaveText(
-      `${row.state}${formatHectares(row.combined.ha)} · ${n} ${n === 1 ? "parcel" : "parcels"}`,
-    );
-  }
+  // The Malaysia total is last, whatever the sort, search or switch, and always covers every state.
+  expect(await rowCells(table(page).locator("tfoot tr"))).toEqual(
+    expectedCells("Malaysia", want.total, formatHectares(want.total.combined.ha)),
+  );
 }
 
-test("shows every state's idle and underutilised land, with Malaysia totals", async ({ page }) => {
+test("lists every state, largest idle and underutilised area first, with the Malaysia total last", async ({ page }) => {
   await page.goto("/states");
   await expect(page.getByRole("heading", { level: 1, name: "Idle and underutilised land by state" })).toBeVisible();
   await expect((await mainNav(page)).getByRole("link", { name: "By state", exact: true })).toHaveAttribute("aria-current", "page");
   if (isNarrow(page)) await page.keyboard.press("Escape");
-  await expect(page.getByRole("status")).toHaveText(`Summarising ${PARCEL_COUNT} of ${PARCEL_COUNT} parcels`);
 
   // The data has unknown parcels, and states with none idle or underutilised.
   expect(ALL.total.unknownParcels).toBeGreaterThan(0);
   expect(ALL.rows.some((r) => r.combined.parcels === 0)).toBe(true);
-  expect(ALL.rows.map((r) => r.state)).toEqual(STATE_NAMES);
-  await expectSummary(page, ALL);
+  expect(ALL.total.all.parcels).toBe(PARCEL_COUNT);
+  await expectTable(page, ALL);
 
-  // A state with none shows 0 parcels and 0 ha, with no link.
+  const header = page.getByRole("columnheader", { name: /Idle \+ underutilised/ });
+  await expect(header).toHaveAttribute("aria-sort", "descending");
+  await expect(table(page).locator("caption")).toContainText("16 states and territories, sorted by idle + underutilised, largest first");
+
+  // Every listed state has a bar on the shared scale, named in text below the table.
+  await expect(table(page).locator("tbody").getByTestId("bar")).toHaveCount(16);
+  const scale = stateBarScale(ALL.rows);
+  await expect(page.getByTestId("scale-note")).toContainText(
+    `Bars share one scale (largest: ${scale.state}, ${formatHectares(scale.ha)}).`,
+  );
+  const largest = table(page).locator("tbody tr").first().getByTestId("bar");
+  const width = (await largest.locator("span").evaluateAll((spans) => spans.reduce((w, s) => w + s.getBoundingClientRect().width, 0)));
+  const track = (await largest.boundingBox())!.width;
+  expect(width / track).toBeGreaterThan(0.97);
+
+  // A state with none shows zero figures, with no link.
   const labuan = table(page).locator("tbody tr", { has: page.getByRole("rowheader", { name: "W.P. Labuan" }) });
-  expect(await rowCells(labuan)).toEqual(["W.P. Labuan", "0", "0.0", "0", "0.0", "0", "0.0", expect.any(String)]);
   await expect(labuan.getByRole("link")).toHaveCount(0);
+  expect((await rowCells(labuan)).slice(1, 4)).toEqual(["0 · 0.0 ha", "0 · 0.0 ha", "0.0 ha"]);
+});
 
-  // The chart has a text alternative: its description names the table.
-  await expect(page.getByText("the table below holds the same figures")).toBeVisible();
+test("each column sorts both ways, in the URL, and the total row stays last", async ({ page }) => {
+  await page.goto("/states");
+  await page.getByRole("link", { name: /^State or territory/ }).click();
+  await expect(page).toHaveURL(/\/states\?sort=state&dir=asc$/);
+  await expect(page.getByRole("columnheader", { name: /State or territory/ })).toHaveAttribute("aria-sort", "ascending");
+  await expectTable(page, ALL, view({ sort: { key: "state", dir: "asc" } }));
+
+  await page.getByRole("link", { name: /^State or territory/ }).click();
+  await expect(page).toHaveURL(/\/states\?sort=state&dir=desc$/);
+  await expectTable(page, ALL, view({ sort: { key: "state", dir: "desc" } }));
+
+  await page.getByRole("link", { name: /^All parcels/ }).click();
+  await expect(page).toHaveURL(/\/states\?sort=all&dir=desc$/);
+  await expectTable(page, ALL, view({ sort: { key: "all", dir: "desc" } }));
+
+  await page.reload();
+  await expect(page.getByRole("columnheader", { name: /All parcels/ })).toHaveAttribute("aria-sort", "descending");
+  await expectTable(page, ALL, view({ sort: { key: "all", dir: "desc" } }));
+});
+
+test("the state search and 'Hide states with none' narrow the list but never the totals", async ({ page }) => {
+  await page.goto("/states?sort=state&dir=asc");
+  await page.getByLabel("Find a state").fill("sa");
+  await expect(page).toHaveURL(/\/states\?q=sa&sort=state&dir=asc$/);
+  await expectTable(page, ALL, view({ q: "sa", sort: { key: "state", dir: "asc" } }));
+
+  await page.getByLabel("Find a state").fill("");
+  await page.getByLabel("Hide states with none").check();
+  await expect(page).toHaveURL(/\/states\?hide=empty&sort=state&dir=asc$/);
+  const hidden = view({ hideEmpty: true, sort: { key: "state", dir: "asc" } });
+  expect(stateRowsShown(ALL.rows, hidden).length).toBeLessThan(16);
+  await expectTable(page, ALL, hidden);
+
+  await page.reload();
+  await expect(page.getByLabel("Hide states with none")).toBeChecked();
+  await expectTable(page, ALL, hidden);
+
+  // A search that finds nothing says so; clearing keeps the sort.
+  await page.getByLabel("Find a state").fill("nowhere");
+  await expectTable(page, ALL, view({ q: "nowhere", hideEmpty: true, sort: { key: "state", dir: "asc" } }));
+  await page.getByTestId("empty-states").getByRole("link", { name: "clear filters" }).click();
+  await expect(page).toHaveURL(/\/states\?sort=state&dir=asc$/);
+  await expect(page.getByLabel("Find a state")).toHaveValue("");
+  await expect(page.getByLabel("Hide states with none")).not.toBeChecked();
 });
 
 test("idle and underutilised figures link to the land register for that state", async ({ page }) => {
   const row = ALL.rows.find((r) => r.idle.parcels > 0 && r.underutilised.parcels > 0)!;
   await page.goto("/states");
-  await page.getByRole("link", { name: new RegExp(`idle parcels? in ${row.state.replace(/\./g, "\\.")},`) }).click();
+  await page.getByRole("link", { name: new RegExp(`idle parcels? in ${escape(row.state)},`) }).click();
   await expect(page).toHaveURL(`/land?${new URLSearchParams({ state: row.state, utilisation: "idle" })}`);
-  const count = countMatching({ state: row.state, utilisation: ["idle"] });
-  expect(count).toBe(row.idle.parcels);
+  expect(countMatching({ state: row.state, utilisation: ["idle"] })).toBe(row.idle.parcels);
   await expect(page.getByRole("status")).toHaveText(registerStatus({ state: row.state, utilisation: ["idle"] }));
 
   await page.goto("/states");
-  await page.getByRole("link", { name: new RegExp(`underutilised parcels? in ${row.state.replace(/\./g, "\\.")},`) }).click();
+  await page.getByRole("link", { name: new RegExp(`underutilised parcels? in ${escape(row.state)},`) }).click();
   await expect(page).toHaveURL(`/land?${new URLSearchParams({ state: row.state, utilisation: "underutilised" })}`);
   expect(countMatching({ state: row.state, utilisation: ["underutilised"] })).toBe(row.underutilised.parcels);
   await expect(page.getByRole("status")).toHaveText(registerStatus({ state: row.state, utilisation: ["underutilised"] }));
@@ -119,46 +182,45 @@ test("the ministry filter narrows every figure, keeps the links in step, and sur
   expect(kpm.shown).toBeLessThan(PARCEL_COUNT);
 
   await page.goto("/states");
-  // Only the ministry filter is offered here.
-  await expect(page.getByRole("combobox", { name: "State", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("combobox", { name: "Observed utilisation", exact: true })).toHaveCount(0);
+  // Only the ministry drop-down is offered here.
   await expect(page.getByRole("combobox")).toHaveCount(1);
   await page.getByLabel("Ministry").selectOption("KPM");
   await expect(page).toHaveURL(/\/states\?ministry=KPM$/);
-  await expect(page.getByRole("status")).toHaveText(`Summarising ${kpm.shown} of ${PARCEL_COUNT} parcels`);
-  await expectSummary(page, kpm);
+  await expectTable(page, kpm);
 
   await page.reload();
   await expect(page.getByLabel("Ministry")).toHaveValue("KPM");
-  await expectSummary(page, kpm);
+  await expectTable(page, kpm);
 
   // A register link keeps the ministry, so the register lists the parcels counted.
   const row = kpm.rows.find((r) => r.idle.parcels > 0);
   if (row) {
-    const link = page.getByRole("link", { name: new RegExp(`idle parcels? in ${row.state.replace(/\./g, "\\.")},`) });
-    await expect(link).toHaveAttribute(
-      "href",
-      `/land?${new URLSearchParams({ state: row.state, ministry: "KPM", utilisation: "idle" })}`,
-    );
+    const link = page.getByRole("link", { name: new RegExp(`idle parcels? in ${escape(row.state)},`) });
+    await expect(link).toHaveAttribute("href", `/land?${new URLSearchParams({ state: row.state, ministry: "KPM", utilisation: "idle" })}`);
   }
-
-  await page.getByRole("link", { name: "Clear filters", exact: true }).click();
-  await expect(page).toHaveURL(/\/states$/);
-  await expectSummary(page, ALL);
+  // So does the map link.
+  await expect(page.getByRole("link", { name: "See them on the map" })).toHaveAttribute("href", "/?ministry=KPM");
 });
 
 test("a ministry with no parcels shows the empty state and zero figures", async ({ page }) => {
   await page.goto("/states?ministry=NONE");
-  await expect(page.getByText("No parcels match these filters")).toBeVisible();
-  await expectSummary(page, expected("NONE"));
-  await page.getByRole("link", { name: "clear filters", exact: true }).click();
+  await expect(page.getByTestId("empty-parcels")).toContainText("No parcels match these filters");
+  await expectTable(page, expected("NONE"));
+  await expect(page.getByTestId("scale-note")).toContainText("No state has idle or underutilised land for these filters.");
+  await page.getByTestId("empty-parcels").getByRole("link", { name: "clear filters", exact: true }).click();
   await expect(page).toHaveURL(/\/states$/);
 });
 
 test("other filter parameters in the URL are ignored", async ({ page }) => {
-  await page.goto("/states?state=Selangor&utilisation=utilised");
-  await expect(page.getByRole("status")).toHaveText(`Summarising ${PARCEL_COUNT} of ${PARCEL_COUNT} parcels`);
-  await expectSummary(page, ALL);
+  await page.goto("/states?state=Selangor&utilisation=utilised&unit=parcels");
+  await expectTable(page, ALL);
+});
+
+test("the key names both bar colours in words", async ({ page }) => {
+  await page.goto("/states");
+  const key = page.getByTestId("scale-note").locator("..");
+  await expect(key.getByText("Idle", { exact: true })).toBeVisible();
+  await expect(key.getByText("Underutilised", { exact: true })).toBeVisible();
 });
 
 test("the Overview's next step for the largest states opens the summary by state", async ({ page }) => {

@@ -1,20 +1,30 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo } from "react";
-import { FilterBar } from "@/components/register/filter-bar";
-import { Card, EmptyNote, MetricTile, TableScroll } from "@/components/ui";
-import { applyFilters, EMPTY_FILTERS, parseFilters, type FilterableParcel, type ParcelFilters } from "@/lib/filters";
-import { formatHectares, formatHectaresNumber } from "@/lib/format";
+import { Card, EmptyNote, MetricTile, SearchField, Select, SortableHeader, TableScroll, UtilisationIcon } from "@/components/ui";
+import { useUrlCopy } from "@/components/ui/use-url-copy";
+import { applyFilters, EMPTY_FILTERS, serialiseFilters, type FilterableParcel } from "@/lib/filters";
+import { formatHectares } from "@/lib/format";
 import {
+  DEFAULT_STATE_VIEW,
+  nextStateSort,
+  parseStateView,
   registerLinkFor,
-  summariseIdleByState,
-  unknownNote,
+  STATE_SORT_KEYS,
+  STATE_SORT_LABELS,
+  stateBarScale,
+  stateRowsShown,
+  stateSortText,
+  stateViewHref,
+  summariseStateTable,
   type IdleParcel,
   type IdleUtilisation,
   type LandFigure,
-  type StateIdleRow,
+  type StateSortKey,
+  type StateTableRow,
+  type StateView,
 } from "@/lib/states";
 
 /** What the page needs about one parcel: enough to filter it and count it. */
@@ -27,192 +37,323 @@ interface Props {
 
 const plural = (n: number) => `${n} ${n === 1 ? "parcel" : "parcels"}`;
 
-const TILES: { key: "idle" | "underutilised" | "combined"; label: string }[] = [
-  { key: "idle", label: "Idle land" },
-  { key: "underutilised", label: "Underutilised land" },
-  { key: "combined", label: "Idle and underutilised" },
-];
+/** "2 · 5.8 ha": a figure's parcels and hectares, as the artboard shows them. */
+const pairText = (f: LandFigure) => `${f.parcels} · ${formatHectares(f.ha)}`;
 
 const UTILISATION_WORD: Readonly<Record<IdleUtilisation, string>> = { idle: "idle", underutilised: "underutilised" };
 
-/** A parcel count that links to the register filtered to that state and utilisation. None for zero. */
-function CountLink({
-  row,
-  utilisation,
-  ministry,
-}: {
-  row: StateIdleRow;
-  utilisation: IdleUtilisation;
-  ministry: string | null;
-}) {
-  const count = row[utilisation].parcels;
-  if (count === 0) return <>0</>;
+/** Right-aligned figure columns; the rest are left-aligned. */
+const ALIGN: Readonly<Record<StateSortKey, "left" | "right">> = {
+  state: "left",
+  idle: "right",
+  underutilised: "right",
+  combined: "left",
+  all: "right",
+};
+
+/**
+ * A state's idle or underutilised parcels and hectares, linking to the land
+ * register filtered to that state, that utilisation and the page's ministry,
+ * so the register lists exactly the parcels counted. No link for none.
+ */
+function FigureLink({ row, utilisation, ministry }: { row: StateTableRow; utilisation: IdleUtilisation; ministry: string | null }) {
+  const figure = row[utilisation];
+  if (figure.parcels === 0) return <>{pairText(figure)}</>;
   return (
     <Link href={registerLinkFor(row.state, utilisation, ministry)} className="font-semibold">
-      {count}
+      <span aria-hidden="true">{pairText(figure)}</span>
       <span className="sr-only">
-        {" "}
-        {UTILISATION_WORD[utilisation]} {count === 1 ? "parcel" : "parcels"} in {row.state}, open in the land register
+        {figure.parcels} {UTILISATION_WORD[utilisation]} {figure.parcels === 1 ? "parcel" : "parcels"} in {row.state},{" "}
+        {formatHectares(figure.ha)}, open in the land register
       </span>
     </Link>
   );
 }
 
-function HaCell({ figure }: { figure: LandFigure }) {
-  return <td className="px-3 py-3 text-right tabular-nums">{formatHectaresNumber(figure.ha)}</td>;
+/** Every parcel in a row, and how many of them have no recorded utilisation. */
+function AllCell({ figure, unknown }: { figure: LandFigure; unknown: number }) {
+  return (
+    <td className="px-3 py-2.5 text-right tabular-nums text-body">
+      {pairText(figure)}
+      {unknown > 0 && <span className="block text-xs text-muted">{unknown} not recorded</span>}
+    </td>
+  );
+}
+
+/** Idle and underutilised hectares as one stacked bar on the page's shared scale, with the value in text. */
+function StackedBar({ row, scaleHa }: { row: StateTableRow; scaleHa: number }) {
+  const width = (ha: number) => `${scaleHa === 0 ? 0 : (ha / scaleHa) * 100}%`;
+  return (
+    <div className="flex items-center gap-2.5">
+      <div aria-hidden="true" data-testid="bar" className="flex h-3.5 min-w-20 flex-1 gap-px overflow-hidden rounded-[4px] bg-line-soft">
+        {row.idle.ha > 0 && <span className="bg-idle" style={{ width: width(row.idle.ha) }} />}
+        {row.underutilised.ha > 0 && <span className="bg-under" style={{ width: width(row.underutilised.ha) }} />}
+      </div>
+      <strong className="w-[72px] shrink-0 text-right tabular-nums">{formatHectares(row.combined.ha)}</strong>
+    </div>
+  );
 }
 
 /**
- * The state summary's filtered content (ticket 25). Reads the ministry filter
- * from the URL, so it must sit inside a `<Suspense>` boundary. The tiles, the
- * chart and the table all come from the same summary.
+ * The summary by state (tickets 25 and 31; artboard 5). Reads its view from
+ * the URL (D3): the ministry, the state search, "Hide states with none" and
+ * the sort, so it must sit inside a `<Suspense>` boundary. The tiles, bars,
+ * table and total row all come from `summariseStateTable` over the parcels of
+ * the ministry chosen; the search and the switch only choose which states are
+ * listed. The Malaysia total row stays last, whatever the sort.
  */
 export function IdleByState({ parcels, ministries }: Props) {
+  const router = useRouter();
   const searchParams = useSearchParams();
-  // Only the ministry filter applies here; other filter parameters are ignored.
-  const filters: ParcelFilters = useMemo(
-    () => ({ ...EMPTY_FILTERS, ministry: parseFilters(searchParams).ministry }),
-    [searchParams],
+  const view = useMemo(() => parseStateView(searchParams), [searchParams]);
+  const shown = useMemo(
+    () => applyFilters(parcels, { ...EMPTY_FILTERS, ministry: view.ministry }),
+    [parcels, view.ministry],
   );
-  const shown = useMemo(() => applyFilters(parcels, filters), [parcels, filters]);
-  const { rows, total } = useMemo(() => summariseIdleByState(shown), [shown]);
-  const maxHa = Math.max(0, ...rows.map((r) => r.combined.ha));
-  const scope = filters.ministry === null ? "All ministries" : `Ministry: ${filters.ministry}`;
+  const { rows, total } = useMemo(() => summariseStateTable(shown), [shown]);
+  const listed = useMemo(() => stateRowsShown(rows, view), [rows, view]);
+  const scale = stateBarScale(rows);
+  const scope = view.ministry === null ? "All ministries" : `Ministry: ${view.ministry}`;
+
+  // Each control keeps its own copy of its value, so it changes at once and
+  // follows the URL when that changes from elsewhere (back button, "clear filters").
+  const [q, setQ] = useUrlCopy(view.q);
+  const [ministry, setMinistry] = useUrlCopy(view.ministry ?? "");
+  const [hideEmpty, setHideEmpty] = useUrlCopy(view.hideEmpty);
+
+  // The view as the controls show it. New URLs are built from this, not from
+  // the URL, so a change made before the last one has reached the URL never
+  // undoes it.
+  const current: StateView = { ...view, q, ministry: ministry || null, hideEmpty };
+  const go = (next: Partial<StateView>) => router.replace(stateViewHref({ ...current, ...next }), { scroll: false });
+  const clearHref = stateViewHref({ ...DEFAULT_STATE_VIEW, sort: view.sort });
+  const ministryOptions =
+    view.ministry !== null && !ministries.includes(view.ministry) ? [...ministries, view.ministry] : ministries;
+  const mapHref = view.ministry === null ? "/" : `/?${serialiseFilters({ ...EMPTY_FILTERS, ministry: view.ministry })}`;
+
+  const tiles = [
+    {
+      key: "idle",
+      label: (
+        <span className="inline-flex items-center gap-1.5 text-idle-ink">
+          <UtilisationIcon utilisation="idle" />
+          Idle
+        </span>
+      ),
+      value: formatHectares(total.idle.ha),
+      note: plural(total.idle.parcels),
+    },
+    {
+      key: "underutilised",
+      label: (
+        <span className="inline-flex items-center gap-1.5 text-under-ink">
+          <UtilisationIcon utilisation="underutilised" />
+          Underutilised
+        </span>
+      ),
+      value: formatHectares(total.underutilised.ha),
+      note: plural(total.underutilised.parcels),
+    },
+    {
+      key: "unknown",
+      label: (
+        <span className="inline-flex items-center gap-1.5">
+          <UtilisationIcon utilisation="unknown" />
+          Utilisation not recorded
+        </span>
+      ),
+      value: plural(total.unknownParcels),
+      note: "Not counted as idle or underutilised",
+    },
+  ];
 
   return (
     <>
-      <FilterBar
-        idPrefix="s"
-        filters={filters}
-        states={[]}
-        ministries={ministries}
-        fields={["ministry"]}
-        countText={`Summarising ${shown.length} of ${parcels.length} parcels`}
-      />
+      <section aria-labelledby="totals-h" className="flex flex-col gap-3">
+        <h2 id="totals-h" className="sr-only">
+          Malaysia totals
+        </h2>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3.5">
+          {tiles.map((t) => (
+            <MetricTile key={t.key} data-testid={`tile-${t.key}`} label={t.label} value={t.value} note={t.note}>
+              <span className="text-xs text-muted">Malaysia · {scope}</span>
+            </MetricTile>
+          ))}
+        </div>
+      </section>
 
-      {shown.length === 0 && filters.ministry !== null && (
-        <EmptyNote>
+      <section
+        aria-label="Filters"
+        className="flex flex-col gap-3 rounded-panel border border-line bg-white p-4 shadow-card sm:px-5"
+      >
+        <form
+          role="search"
+          aria-label="Filter states"
+          onSubmit={(event) => event.preventDefault()}
+          className="flex flex-wrap items-end gap-3"
+        >
+          <SearchField
+            id="s-q"
+            label="Find a state"
+            className="flex-[2_1_220px]"
+            active={view.q !== ""}
+            value={q}
+            onChange={(event) => {
+              setQ(event.target.value);
+              go({ q: event.target.value });
+            }}
+            placeholder="e.g. Sabah"
+          />
+          <Select
+            id="s-ministry"
+            label="Ministry"
+            className="flex-[1_1_180px]"
+            active={view.ministry !== null}
+            value={ministry}
+            onChange={(event) => {
+              setMinistry(event.target.value);
+              go({ ministry: event.target.value || null });
+            }}
+          >
+            <option value="">All ministries</option>
+            {ministryOptions.map((m) => (
+              <option key={m} value={m}>
+                {m}
+              </option>
+            ))}
+          </Select>
+          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-ink">
+            <input
+              type="checkbox"
+              checked={hideEmpty}
+              onChange={(event) => {
+                setHideEmpty(event.target.checked);
+                go({ hideEmpty: event.target.checked });
+              }}
+              className="size-[18px] accent-teal"
+            />
+            Hide states with none
+          </label>
+        </form>
+        <p role="status" className="text-[13px] text-body">
+          Showing {listed.length} of {rows.length} states and territories · summarising {shown.length} of{" "}
+          {parcels.length} parcels
+        </p>
+      </section>
+
+      {shown.length === 0 && (
+        <EmptyNote data-testid="empty-parcels">
           No parcels match these filters —{" "}
-          <Link href="/states" scroll={false} className="font-semibold">
+          <Link href={clearHref} scroll={false} className="font-semibold">
             clear filters
           </Link>
           .
         </EmptyNote>
       )}
 
-      <section aria-labelledby="totals-h" className="flex flex-col gap-3">
-        <h2 id="totals-h" className="sr-only">
-          Malaysia totals
-        </h2>
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-4">
-          {TILES.map((t) => (
-            <MetricTile
-              key={t.key}
-              data-testid={`tile-${t.key}`}
-              label={t.label}
-              value={formatHectares(total[t.key].ha)}
-              note={plural(total[t.key].parcels)}
-            >
-              <span className="text-xs text-muted">Malaysia · {scope}</span>
-            </MetricTile>
-          ))}
-        </div>
-        <p data-testid="unknown-note" className="text-sm text-body">
-          {unknownNote(total.unknownParcels)}
-        </p>
-      </section>
-
-      <Card aria-labelledby="chart-h" className="flex min-w-0 flex-col gap-4 p-5">
-        <div className="flex flex-col gap-1">
-          <h2 id="chart-h" className="text-lg font-bold text-navy">
-            Idle and underutilised area by state
-          </h2>
-          <p id="chart-desc" className="text-[13px] text-muted">
-            Combined hectares for each state and federal territory. Each bar is labelled with its value; the table below
-            holds the same figures.
-          </p>
-        </div>
-        <ul aria-label="Combined idle and underutilised hectares by state" aria-describedby="chart-desc" className="flex flex-col gap-2.5">
-          {rows.map((row) => (
-            <li
-              key={row.state}
-              data-testid="chart-row"
-              className="grid grid-cols-1 gap-1 text-sm sm:grid-cols-[170px_1fr_150px] sm:items-center sm:gap-3"
-            >
-              <span className="font-semibold">{row.state}</span>
-              <div aria-hidden="true" className="h-3 overflow-hidden rounded-control bg-line-soft">
-                <div
-                  className="h-3 rounded-control bg-idle"
-                  style={{ width: `${maxHa === 0 ? 0 : (row.combined.ha / maxHa) * 100}%` }}
-                />
-              </div>
-              <span data-testid="chart-value" className="tabular-nums sm:text-right">
-                {formatHectares(row.combined.ha)} · {plural(row.combined.parcels)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </Card>
-
       <Card aria-labelledby="table-h" className="flex min-w-0 flex-col">
-        <h2 id="table-h" className="px-5 pt-5 text-lg font-bold text-navy">
+        <h2 id="table-h" className="sr-only">
           Figures by state
         </h2>
+        {/* The caption, shown above the scrolling area so it is never cut off on a phone. */}
+        <p aria-hidden="true" data-testid="table-summary" className="px-4 py-3.5 text-[13px] text-body">
+          <strong className="tabular-nums text-navy">{listed.length}</strong> states and territories, sorted by{" "}
+          {stateSortText(view.sort).toLowerCase()} · {scope} · the Malaysia total stays last
+        </p>
         <TableScroll label="Idle and underutilised land by state, scrolls sideways on small screens">
-          <table className="w-full min-w-[760px] border-collapse text-sm">
-            <caption className="px-5 py-3.5 text-left text-[13px] text-muted">
-              Idle and underutilised synthetic parcels by state · {scope} · area in hectares · parcels with unknown
-              utilisation are counted separately
+          <table className="w-full min-w-[720px] border-collapse text-sm">
+            <caption className="sr-only">
+              <strong className="tabular-nums text-navy">{listed.length}</strong> states and territories, sorted by{" "}
+              {stateSortText(view.sort).toLowerCase()} · {scope} · the Malaysia total stays last
             </caption>
             <thead>
-              <tr className="bg-canvas text-left text-body">
-                <th scope="col" className="px-5 py-2.5 font-semibold">State</th>
-                <th scope="col" className="px-3 py-2.5 text-right font-semibold">Idle parcels</th>
-                <th scope="col" className="px-3 py-2.5 text-right font-semibold">Idle (ha)</th>
-                <th scope="col" className="px-3 py-2.5 text-right font-semibold">Underutilised parcels</th>
-                <th scope="col" className="px-3 py-2.5 text-right font-semibold">Underutilised (ha)</th>
-                <th scope="col" className="px-3 py-2.5 text-right font-semibold">Combined parcels</th>
-                <th scope="col" className="px-3 py-2.5 text-right font-semibold">Combined (ha)</th>
-                <th scope="col" className="px-3 py-2.5 text-right font-semibold">Unknown utilisation</th>
+              <tr className="bg-canvas">
+                {STATE_SORT_KEYS.map((key) => {
+                  const on = view.sort.key === key;
+                  const direction = on ? (view.sort.dir === "asc" ? "ascending" : "descending") : "none";
+                  const next = nextStateSort(current.sort, key);
+                  return (
+                    <SortableHeader
+                      key={key}
+                      label={STATE_SORT_LABELS[key]}
+                      direction={direction}
+                      nextDirection={next.dir === "asc" ? "ascending" : "descending"}
+                      href={stateViewHref({ ...current, sort: next })}
+                      replace
+                      align={ALIGN[key]}
+                      className={
+                        key === "state"
+                          ? "sticky left-0 z-10 w-[22%] bg-canvas"
+                          : key === "combined"
+                            ? "w-[30%]"
+                            : "w-[16%]"
+                      }
+                    />
+                  );
+                })}
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => (
+              {listed.map((row) => (
                 <tr key={row.state} className="border-t border-line-soft">
-                  <th scope="row" className="whitespace-nowrap px-5 py-3 text-left font-semibold">
+                  <th scope="row" className="sticky left-0 z-10 bg-white px-3 py-2.5 text-left font-semibold">
                     {row.state}
                   </th>
-                  <td className="px-3 py-3 text-right tabular-nums">
-                    <CountLink row={row} utilisation="idle" ministry={filters.ministry} />
+                  <td className="px-3 py-2.5 text-right tabular-nums">
+                    <FigureLink row={row} utilisation="idle" ministry={view.ministry} />
                   </td>
-                  <HaCell figure={row.idle} />
-                  <td className="px-3 py-3 text-right tabular-nums">
-                    <CountLink row={row} utilisation="underutilised" ministry={filters.ministry} />
+                  <td className="px-3 py-2.5 text-right tabular-nums">
+                    <FigureLink row={row} utilisation="underutilised" ministry={view.ministry} />
                   </td>
-                  <HaCell figure={row.underutilised} />
-                  <td className="px-3 py-3 text-right tabular-nums">{row.combined.parcels}</td>
-                  <HaCell figure={row.combined} />
-                  <td className="px-3 py-3 text-right tabular-nums">{row.unknownParcels}</td>
+                  <td className="px-3 py-2.5">
+                    <StackedBar row={row} scaleHa={scale.ha} />
+                  </td>
+                  <AllCell figure={row.all} unknown={row.unknownParcels} />
                 </tr>
               ))}
+              {listed.length === 0 && (
+                <tr className="border-t border-line-soft">
+                  <td colSpan={STATE_SORT_KEYS.length} data-testid="empty-states" className="px-4 py-8 text-center text-[15px]">
+                    No states match these filters —{" "}
+                    <Link href={clearHref} replace scroll={false} className="font-semibold">
+                      clear filters
+                    </Link>
+                    .
+                  </td>
+                </tr>
+              )}
             </tbody>
             <tfoot>
               <tr className="border-t-2 border-line bg-canvas font-semibold">
-                <th scope="row" className="px-5 py-3 text-left">
+                <th scope="row" className="sticky left-0 z-10 bg-canvas px-3 py-2.5 text-left">
                   Malaysia
                 </th>
-                <td className="px-3 py-3 text-right tabular-nums">{total.idle.parcels}</td>
-                <HaCell figure={total.idle} />
-                <td className="px-3 py-3 text-right tabular-nums">{total.underutilised.parcels}</td>
-                <HaCell figure={total.underutilised} />
-                <td className="px-3 py-3 text-right tabular-nums">{total.combined.parcels}</td>
-                <HaCell figure={total.combined} />
-                <td className="px-3 py-3 text-right tabular-nums">{total.unknownParcels}</td>
+                <td className="px-3 py-2.5 text-right tabular-nums">{pairText(total.idle)}</td>
+                <td className="px-3 py-2.5 text-right tabular-nums">{pairText(total.underutilised)}</td>
+                <td className="px-3 py-2.5 text-right tabular-nums">{formatHectares(total.combined.ha)}</td>
+                <AllCell figure={total.all} unknown={total.unknownParcels} />
               </tr>
             </tfoot>
           </table>
         </TableScroll>
       </Card>
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-body">
+        <span className="inline-flex items-center gap-1.5">
+          <span aria-hidden="true" className="h-2.5 w-3.5 rounded-[2px] bg-idle" />
+          Idle
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span aria-hidden="true" className="h-2.5 w-3.5 rounded-[2px] bg-under" />
+          Underutilised
+        </span>
+        <span data-testid="scale-note">
+          {scale.state === null
+            ? "No state has idle or underutilised land for these filters."
+            : `Bars share one scale (largest: ${scale.state}, ${formatHectares(scale.ha)}).`}{" "}
+          <Link href={mapHref}>See them on the map</Link>
+        </span>
+      </div>
     </>
   );
 }

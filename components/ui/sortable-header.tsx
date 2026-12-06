@@ -48,7 +48,7 @@ export function SortableHeader({
       <span className="sr-only">, sort {next}</span>
     </>
   );
-  const cls = `inline-flex min-h-11 items-center gap-1 font-semibold text-body no-underline hover:text-navy ${
+  const cls = `inline-flex min-h-11 items-center gap-1 whitespace-nowrap font-semibold text-body no-underline hover:text-navy ${
     align === "right" ? "flex-row-reverse" : ""
   }`;
   return (
