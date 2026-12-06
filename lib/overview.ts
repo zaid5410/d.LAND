@@ -79,6 +79,8 @@ export interface OverviewParcel extends FilterableParcel, PortfolioRow {
   /** 1-based position in the full parcel list; the marker number on the map. */
   number: number;
   location: Parcel["location"];
+  /** An estimated lot (ticket 36, D25), built from a learning figure's totals; it has no location. */
+  estimated: boolean;
   /** The engine's review flags (required here, so the review filter always works). */
   flags: PortfolioRow["flags"];
   /** The parcel's outcome (required here, so the pathway filter always works). */
@@ -224,6 +226,7 @@ export function buildOverviewParcels(
       ministry: parcel.ministry,
       utilisation: parcel.utilisation,
       location: parcel.location ? { lat: parcel.location.lat, lng: parcel.location.lng } : null,
+      estimated: parcel.estimateOf !== undefined,
       areaHa: row.areaHa,
       annualHoldingCostMyr: row.annualHoldingCostMyr,
       outcome: row.outcome,

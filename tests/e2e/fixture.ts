@@ -47,7 +47,9 @@ export function overviewExpected(filters: Partial<ParcelFilters> = {}) {
     steps: nextSteps(shown, all),
     utilisation: utilisationByArea(shown),
     placed: shown.filter((p) => p.location !== null).length,
-    unplaced: shown.filter((p) => p.location === null).map((p) => p.id),
+    // Synthetic parcels without a location are named; estimated lots are counted (ticket 36).
+    unplaced: shown.filter((p) => p.location === null && !p.estimated).map((p) => p.id),
+    unplacedEstimated: shown.filter((p) => p.location === null && p.estimated).length,
   };
 }
 

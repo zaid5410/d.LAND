@@ -97,6 +97,7 @@ test("shows the key figures, next steps, map, pathways and utilisation for every
   // State map (ticket 28; tests/e2e/map.spec.ts covers it in full).
   await expect(page.getByText(MAP_CAPTION, { exact: true })).toBeVisible();
   for (const id of all.unplaced) await expect(unplacedNote(page)).toContainText(id);
+  if (all.unplacedEstimated > 0) await expect(unplacedNote(page)).toContainText(`${all.unplacedEstimated} estimated lots, which have no location`);
 
   // Parts the redesign removed (ticket 29) stay removed.
   await expect(page.getByRole("list", { name: "Decision process" })).toHaveCount(0);

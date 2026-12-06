@@ -106,6 +106,21 @@ export interface ProjectedParcels<T> {
   unplaced: T[];
 }
 
+/**
+ * The note under the map naming the parcels it cannot draw. Synthetic parcels
+ * without a location are named one by one; estimated lots (ticket 36), which
+ * never have one, are counted, so the note stays short. Null when every parcel
+ * is drawn.
+ */
+export function unplacedNote(unplaced: readonly { id: string; state: string; estimated: boolean }[]): string | null {
+  if (unplaced.length === 0) return null;
+  const named = unplaced.filter((p) => !p.estimated).map((p) => `${p.id} (${p.state})`);
+  const estimated = unplaced.length - named.length;
+  const counted = estimated === 1 ? "1 estimated lot, which has no location" : `${estimated} estimated lots, which have no location`;
+  const list = estimated === 0 ? named.join(", ") : named.length === 0 ? counted : `${named.join(", ")}, and ${counted}`;
+  return `Not on the map (location not recorded): ${list}.`;
+}
+
 /** Splits parcels into those drawn on the map and those without a location. */
 export function projectParcels<T extends Pick<Parcel, "location">>(parcels: readonly T[]): ProjectedParcels<T> {
   const placed: ProjectedParcels<T>["placed"] = [];

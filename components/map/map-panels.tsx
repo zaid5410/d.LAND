@@ -16,7 +16,7 @@ import type { Utilisation } from "@/lib/types";
 /** The parcel fields the map shows. */
 export type StateMapParcel = Pick<
   OverviewParcel,
-  "id" | "state" | "district" | "ministry" | "areaHa" | "utilisation" | "location" | "outcome"
+  "id" | "state" | "district" | "ministry" | "areaHa" | "utilisation" | "location" | "outcome" | "estimated"
 >;
 
 export const UTILISATION_TONE: Readonly<Record<Utilisation, Tone>> = {

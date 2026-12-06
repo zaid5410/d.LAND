@@ -29,6 +29,7 @@ import {
   shadeValue,
   spreadPoints,
   stateAccessibleName,
+  unplacedNote,
   ZOOM_STEP,
   zoomView,
   type MapBox,
@@ -465,9 +466,7 @@ export function StateMap({ parcels, filters }: { parcels: readonly StateMapParce
           )}
 
           {showMarkers && !showTable && projected.unplaced.length > 0 && (
-            <p className="text-[13px] text-body">
-              Not on the map (location not recorded): {projected.unplaced.map((p) => `${p.id} (${p.state})`).join(", ")}.
-            </p>
+            <p className="text-[13px] text-body">{unplacedNote(projected.unplaced)}</p>
           )}
 
           <figcaption className="text-xs leading-[18px] text-muted">{MAP_CAPTION}</figcaption>
