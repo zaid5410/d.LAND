@@ -16,6 +16,7 @@
     "db:reset": "tsx scripts/reset.ts",
     "db:check": "tsx --conditions=react-server scripts/check-app-db.ts",
     "check:bundle": "tsx scripts/check-bundle.ts",
+    "check:files": "tsx scripts/check-files.ts",
     "user:create-admin": "tsx scripts/create-admin.ts",
     "user:activate": "tsx scripts/activate-user.ts",
     "geo:build": "tsx scripts/build-geo.ts"

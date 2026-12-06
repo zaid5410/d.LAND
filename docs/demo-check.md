@@ -2,6 +2,39 @@
 
 Repeat the ARCHITECTURE.md §12.5 check on production before each demonstration. The latest check comes first.
 
+## Ticket 35: Phase 4 check
+
+Record of the check that closes Phase 4 (TICKETS.md, ticket 35), on 6 Dec 2026. Phase 4 added the two learning figures (tickets 33 and 34, D24) and changed no screen layout, so there is no artboard comparison.
+
+### 1. Source-file guard
+
+`npm run check:files` (README, "Source files") passes on this branch: 265 tracked files at the time of the check, none a source list or of a type off the allowed list. A trial `.CSV` file staged on purpose was rejected with the D24 reason, then removed. CI runs the check first.
+
+### 2. Accessibility
+
+Automated in `tests/e2e/accessibility.spec.ts`, run locally against a freshly seeded Postgres, at 1280 px and 360 px. No axe violations (WCAG 2.0, 2.1 and 2.2 A and AA), one `<h1>`, and a keyboard walk-through with a visible focus ring on every stop. These pages were checked with both learning figures present:
+
+- `/states`: both cards, and each card's table, caption and total row;
+- `/states#kl-idle` and `/states#ptp-idle`: each card scrolled into view, as the Overview's links leave it;
+- `/`: both summaries and their links;
+- `/method`: both figure lines.
+
+The scans first check that the figures are on the page, so a scan cannot pass with a figure missing. The full browser suite passed: 330 tests, with 46 skipped as usual.
+
+### 3. Manual demonstration check (ARCHITECTURE.md §12.5) on production
+
+**Not run yet.** Production serves `main` at commit `a698e02` (ticket 34). This section will be completed when the check has run. It covers §12.5 and the Phase 4 items in ticket 35:
+
+- [ ] Every route loads (200), with the banner, one `<h1>` and no sideways page scroll, for an administrator and a user at 1280 px and 360 px.
+- [ ] Unknown IDs and routes show the not-found page (404). The admin pages load for the administrator and give the not-found page to the user.
+- [ ] Filters work, appear in the URL and survive a reload.
+- [ ] An action tracker edit shows at once, survives a reload, names its editor and is visible from a second browser. Reset restores the defaults.
+- [ ] `/states` shows both figure cards (11 lots · 41.65 ha; 58 lots · 234.68 ha), the Kuala Lumpur card first, both unchanged under a ministry filter.
+- [ ] The Overview's two summaries link to their cards. `/method` names both sources.
+- [ ] On `/`, `/states` and `/method`, the banner names both figures, and "official" appears only in "not for official use" and the banner.
+
+---
+
 ## Ticket 32: Phase 3 design, accessibility and demonstration check
 
 Record of the final check of Phase 3 (TICKETS.md, ticket 32), carried out on 6 Dec 2026.

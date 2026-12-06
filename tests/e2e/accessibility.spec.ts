@@ -12,6 +12,11 @@ import { hydrated } from "./support/hydration";
 // with filters and a sort, the admin pages, the map with a state selected, a
 // marker's summary open and the table view, the menu drawer, and the filter
 // panels behind the "Filters" buttons on a phone.
+//
+// Ticket 35 checks that the learning figures (tickets 33 and 34, D24) are on
+// /states, / and /method while those pages are scanned, so a scan cannot pass
+// with a figure missing, and scans the cards' anchors (the Overview links'
+// targets).
 
 /**
  * A screen to check. `shows`, when given, first proves the page is in the
@@ -27,8 +32,27 @@ interface Screen {
 const sortedBy = (page: Page, column: RegExp, direction: "ascending" | "descending") =>
   expect(page.getByRole("columnheader", { name: column })).toHaveAttribute("aria-sort", direction);
 
+/** Both learning figures' cards on /states (tickets 33 and 34). */
+async function showsFigureCards(page: Page) {
+  await expect(page.getByTestId("kl-figure-totals")).toBeVisible();
+  await expect(page.getByTestId("ptp-figure-totals")).toBeVisible();
+}
+
+/** A figure card scrolled into view from its anchor, as the Overview's link leaves it. */
+const showsAnchoredCard = (testId: string) => async (page: Page) => {
+  await showsFigureCards(page);
+  await expect(page.getByTestId(testId)).toBeInViewport();
+};
+
 const SCREENS: Screen[] = [
-  { name: "Overview", path: "/" },
+  {
+    name: "Overview",
+    path: "/",
+    shows: async (page) => {
+      await expect(page.getByTestId("kl-figure-summary")).toBeVisible();
+      await expect(page.getByTestId("ptp-figure-summary")).toBeVisible();
+    },
+  },
   { name: "Overview, filtered", path: "/?state=Selangor" },
   { name: "Land register", path: "/land" },
   { name: "Land register, no results", path: "/land?q=zzzz" },
@@ -50,7 +74,9 @@ const SCREENS: Screen[] = [
   { name: "Assessment, suggested option", path: "/assessment/DL-SEL-001" },
   { name: "Assessment, blocked at Gate 1", path: "/assessment/DL-WPK-002" },
   { name: "Scenarios", path: "/scenarios/DL-SEL-001" },
-  { name: "Idle and underutilised land by state", path: "/states" },
+  { name: "Idle and underutilised land by state", path: "/states", shows: showsFigureCards },
+  { name: "By state, at the Kuala Lumpur figure", path: "/states#kl-idle", shows: showsAnchoredCard("kl-figure") },
+  { name: "By state, at the PTP figure", path: "/states#ptp-idle", shows: showsAnchoredCard("ptp-figure") },
   { name: "By state, no results", path: "/states?ministry=NONE" },
   {
     name: "By state, filtered and sorted",
@@ -62,7 +88,14 @@ const SCREENS: Screen[] = [
     },
   },
   { name: "Action tracker", path: "/actions" },
-  { name: "Method & limits", path: "/method" },
+  {
+    name: "Method & limits",
+    path: "/method",
+    shows: async (page) => {
+      await expect(page.getByText(/^One figure for learning only/)).toBeVisible();
+      await expect(page.getByText(/^A second figure for learning only/)).toBeVisible();
+    },
+  },
   { name: "Not found", path: "/assessment/DL-XXX-999" },
   { name: "Change password", path: "/account/password" },
 ];
