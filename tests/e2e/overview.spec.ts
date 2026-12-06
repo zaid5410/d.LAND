@@ -19,8 +19,21 @@ const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1280) < 640;
 const mapMarkers = (page: Page) => page.locator('svg[aria-label^="Map of Malaysia"] [data-parcel-id]');
 const unplacedNote = (page: Page) => page.getByText("Not on the map (location not recorded):");
 
-/** Shows the filters: they sit behind the "Filters" button below 640 px. */
+/**
+ * Waits until React has hydrated the dashboard (its own Suspense boundary).
+ * A filter changed before then makes React drop the server HTML and render the
+ * boundary afresh, so for a moment the old and the new figures are both in the
+ * page; a test that reads a figure in that moment finds two.
+ */
+async function dashboardHydrated(page: Page) {
+  await expect
+    .poll(() => page.getByTestId("figure-parcels").evaluate((el) => Object.keys(el).some((key) => key.startsWith("__reactProps"))))
+    .toBe(true);
+}
+
+/** Shows the filters: they sit behind the "Filters" button below 640 px. Waits for the dashboard first. */
 async function openFilters(page: Page) {
+  await dashboardHydrated(page);
   if (!isPhone(page)) return;
   const button = page.getByRole("button", { name: /^Filters · / });
   await expect(async () => {
@@ -166,6 +179,7 @@ test("the other prompts open the missing-evidence list, the summary by state and
 
 test("filters can be operated with the keyboard", async ({ page }) => {
   await page.goto("/");
+  await dashboardHydrated(page);
   if (isPhone(page)) {
     // The "Filters" button opens them from the keyboard too.
     const button = page.getByRole("button", { name: /^Filters · / });
