@@ -801,3 +801,75 @@ Added 4 December 2026. The product owner approved the **Phase 3 design canvas**,
 - [ ] README and ARCHITECTURE.md match what was built.
 
 **Architecture:** §11, §12.5.
+
+---
+
+# Phase 4 — Kuala Lumpur idle-land figure, for learning only
+
+Added 6 December 2026. The product owner approved showing one **aggregate figure for learning purposes**: the number and area of idle federal lots in W.P. Kuala Lumpur, by ministry, compiled from JKPTG WPKL's list *Senarai Tanah Terbiar di Wilayah Persekutuan Kuala Lumpur*. Decision D24 in `ARCHITECTURE.md` §14 records it. *Changed 6 Dec 2026:* at the owner's request the figure is **not** presented as official. Every place says it is for learning purposes only, not for official use, and the word "official" appears on screen only in that disclaimer and the existing banner.
+
+**Totals only:** no lot, PT or title numbers, coordinates, maps, addresses, place names or notes from the list enter the repository, the database or the deployment, and the source PDF is never committed. The parcel data stays synthetic, and the figure is never added to the synthetic totals. The same definition of done and review loop apply. For this ticket, the definition of done's "No real data" line means "no real parcel-level data".
+
+| # | Ticket | Depends on |
+|---|---|---|
+| 33 | Kuala Lumpur idle-land figure, for learning only | 32 |
+
+---
+
+## 33. Kuala Lumpur idle-land figure, for learning only
+
+**Design:** no artboard; uses the existing design system (`Card`, `Pill`, `TableScroll`). **Routes:** `/states`, `/`, `/method`.
+
+**Goal.** Users see the count and area of idle federal lots in W.P. Kuala Lumpur, by ministry. The figure is clearly marked as for learning only, not for official use, and kept apart from the synthetic demonstration data.
+
+**Scope**
+- `lib/config/kl-idle-figure.ts`: one typed, frozen figure, `KL_IDLE_FIGURE`. It holds:
+  - the state (`W.P. Kuala Lumpur`) and the utilisation (`idle`);
+  - the source: publisher, unit and document title; `asOf: null`, because the list is undated; and the latest title registration date in it, 21 Jan 2025;
+  - one row per ministry, with its number of lots and its area in square metres as the list gives it:
+    - KPKT: 1 lot, 145,719.21 m²
+    - KKD: 1 lot, 90,800 m²
+    - KPM: 4 lots, 90,194 m²
+    - KPKM: 3 lots, 47,619 m²
+    - JPM: 2 lots, 42,209 m²
+  
+  Totals: **11 lots, 416,541.21 m² (41.65 ha)**. Nothing finer than a ministry's total is stored.
+- Pure helpers in the same file:
+  - `figureTotals(figure)`: lots and hectares, summed from the rows, never stored;
+  - `figureRows(figure)`: the rows with hectares, largest area first, each with its ministry's full name from `ministries.ts`.
+- `lib/config/ministries.ts`: add `JPM` (Jabatan Perdana Menteri, Prime Minister's Department) and `KKD` (Kementerian Komunikasi dan Digital, Ministry of Communications and Digital, as the list names it), so every code in the figure resolves to a name. The list stays in alphabetical order.
+- `components/kl-figure/kl-idle-figure.tsx` (server components):
+  - `KlIdleFigureCard`:
+    - a "For learning only" pill and the heading "Idle federal land in W.P. Kuala Lumpur";
+    - the totals, and a table by ministry (lots, hectares, share of the area) with a caption and a total row;
+    - the source line, saying the list is undated and naming its latest title registration date;
+    - the note "For learning purposes only, not for official use", that it is totals only, is not added to the synthetic figures and does not follow the page's filters.
+    
+    Its section has `id="kl-idle"`.
+  - `KlIdleFigureSummary`: a compact card for the Overview with the pill, "11 idle federal lots · 41.65 ha in W.P. Kuala Lumpur", the source and the same note in one line, and a link to `/states#kl-idle`.
+- Where it appears:
+  - `/states`: `KlIdleFigureCard` below the synthetic table, outside the filtered client island;
+  - `/` (Overview): `KlIdleFigureSummary` after the dashboard;
+  - `/method`: the "Data and provenance" list gains a line on the figure, its source, and that it is for learning only.
+- Banner: keeps its text, "Synthetic demonstration data — not for official decisions.", and adds a second sentence, "The Kuala Lumpur idle-land figure is for learning purposes only."
+- Docs: the `BRIEF.md` amendments list (6 Dec 2026, D24); `ARCHITECTURE.md` D24, §1 non-goals, §6, §10.2, §11 and §16.
+
+**Acceptance criteria**
+- [ ] Unit tests check that:
+  - the totals are 11 lots and 41.65 ha;
+  - every ministry code resolves in `ministries.ts`;
+  - every row has a whole, positive number of lots and a positive area;
+  - the rows are sorted largest first;
+  - the figure object is frozen.
+- [ ] A unit test fails if the figure holds any field other than the allowed ones, so lot numbers, titles or coordinates cannot be added by mistake.
+- [ ] The rendered card and summary contain the word "official" only in "not for official use" (unit and Playwright tests).
+- [ ] The synthetic totals on `/states` and the Overview are unchanged (existing tests still pass), and the figure is not counted in them.
+- [ ] Playwright, at 1280 px and 360 px:
+  - `/states` shows the card with its table, totals, source and note, unchanged when the ministry filter changes;
+  - the Overview shows the summary, and its link goes to the card;
+  - `/method` names the source;
+  - the banner's second sentence is on every page;
+  - no banned word appears.
+- [ ] The automated accessibility check (axe) still reports no serious or critical issues on `/states`, `/` and `/method`.
+
+**Architecture:** §11, §14 (D24), §16.

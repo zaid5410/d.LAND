@@ -45,7 +45,7 @@ export default defineConfig({
       // The Overview (ticket 29), the land register, the method page, the
       // accessibility check, the sign-in journey, the summary by state and the
       // navigation (ticket 27) also run at 360 px (§12.3), and so does the
-      // state map (ticket 28).
+      // state map (ticket 28) and the Kuala Lumpur idle-land figure (ticket 33).
       name: "mobile-360",
       use: { ...devices["Desktop Chrome"], viewport: { width: 360, height: 800 }, ...SIGNED_IN },
       testMatch: [
@@ -57,6 +57,7 @@ export default defineConfig({
         "states.spec.ts",
         "navigation.spec.ts",
         "map.spec.ts",
+        "kl-idle-figure.spec.ts",
       ],
       dependencies: ["setup"],
     },

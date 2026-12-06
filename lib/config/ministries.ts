@@ -1,4 +1,5 @@
-// Ministry codes used in the synthetic data (ticket 23, D19).
+// Ministry codes used in the synthetic data (ticket 23, D19) and in the
+// Kuala Lumpur idle-land figure (ticket 33, D24).
 //
 // Every `ministry` value in data/parcels.json must be one of these codes, and
 // validation (§9.4) accepts no other. The full names let summaries (ticket 24)
@@ -15,8 +16,12 @@ export interface MinistryInfo {
 }
 
 export const MINISTRIES = [
+  // JPM is a department, not a ministry; it holds federal land like one (ticket 33).
+  { code: "JPM", nameMs: "Jabatan Perdana Menteri", nameEn: "Prime Minister's Department" },
   { code: "KBS", nameMs: "Kementerian Belia dan Sukan", nameEn: "Ministry of Youth and Sports" },
   { code: "KDN", nameMs: "Kementerian Dalam Negeri", nameEn: "Ministry of Home Affairs" },
+  // Named as JKPTG WPKL's idle-land list names it (ticket 33).
+  { code: "KKD", nameMs: "Kementerian Komunikasi dan Digital", nameEn: "Ministry of Communications and Digital" },
   { code: "KKM", nameMs: "Kementerian Kesihatan", nameEn: "Ministry of Health" },
   { code: "KKR", nameMs: "Kementerian Kerja Raya", nameEn: "Ministry of Works" },
   {

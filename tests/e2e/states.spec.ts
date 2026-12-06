@@ -32,8 +32,9 @@ const view = (over: Partial<StateView> = {}): StateView => ({ ...DEFAULT_STATE_V
 const pair = (f: LandFigure) => `${f.parcels} · ${formatHectares(f.ha)}`;
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+/** The synthetic table by state; the Kuala Lumpur idle-land figure (ticket 33) has its own table below it. */
 function table(page: Page): Locator {
-  return page.getByRole("table");
+  return page.getByRole("region", { name: /^Idle and underutilised land by state/ }).getByRole("table");
 }
 
 /** Each cell's visible text, header cell first. Links hide their visible text from screen readers and add their own, so only the first line is read. */
@@ -277,7 +278,7 @@ test("the main navigation links to the summary by state", async ({ page }) => {
 
 test("the page uses no approval wording", async ({ page }) => {
   await page.goto("/states");
-  await expect(page.getByRole("table")).toBeVisible();
+  await expect(table(page)).toBeVisible();
   expect(await page.locator("body").innerText()).not.toMatch(BANNED);
 });
 

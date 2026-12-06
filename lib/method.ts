@@ -1,5 +1,6 @@
+import { KL_IDLE_FIGURE, figureTotals } from "./config/kl-idle-figure";
 import { SCORING_CONFIG, type ScoringConfig } from "./config/scoring";
-import { formatPercent } from "./format";
+import { formatDate, formatHectares, formatPercent } from "./format";
 import { OUTCOME_LABELS, UTILISATION_LABELS } from "./overview";
 import { DIMENSIONS, type Dimension, type Outcome, type Utilisation } from "./types";
 
@@ -110,7 +111,19 @@ const DATA_SOURCES: readonly string[] = [
   "Missing facts show as “not recorded”, never as zero.",
   "Possible future official sources: JKPTG and JUPEM land records, satellite land-use layers, JPPH valuation benchmarks. Access is not assumed.",
   "The 3,483.05 ha figure from a 2025 parliamentary reply is context only and is not shown as a statistic.",
+  klFigureSourceLine(),
 ];
+
+/** The Kuala Lumpur idle-land figure's line (ticket 33, D24), built from the figure so it follows it. */
+function klFigureSourceLine(): string {
+  const { lots, ha } = figureTotals(KL_IDLE_FIGURE);
+  const { publisher, title, asOf } = KL_IDLE_FIGURE.source;
+  return (
+    `One figure for learning only: ${lots} idle federal lots (${formatHectares(ha, 2)}) in ` +
+    `${KL_IDLE_FIGURE.state}, by ministry, from ${publisher}, “${title}” (${asOf === null ? "undated" : formatDate(asOf)}). ` +
+    "Totals only, with no lot numbers or locations, never added to the synthetic figures, and not for official use."
+  );
+}
 
 const LIMITATIONS: readonly string[] = [
   "Coded rules represent a proposed process; they are not legal authority.",

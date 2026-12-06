@@ -12,9 +12,16 @@ describe("MINISTRIES", () => {
 
   it("gives every code a full name in Malay and in English", () => {
     for (const m of MINISTRIES) {
+      // The Prime Minister's Department is the one department listed (ticket 33).
+      if (m.code === "JPM") continue;
       expect(m.nameMs, m.code).toMatch(/^Kementerian \S/);
       expect(m.nameEn, m.code).toMatch(/^Ministry of \S/);
     }
+    expect(ministryInfo("JPM")).toEqual({
+      code: "JPM",
+      nameMs: "Jabatan Perdana Menteri",
+      nameEn: "Prime Minister's Department",
+    });
   });
 
   it("lists at least the 10 ministries the data must use", () => {
