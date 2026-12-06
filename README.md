@@ -105,6 +105,7 @@ You need Node.js 22 (see `.nvmrc`; `nvm use` picks it up) and access to the Neon
 | `npm run db:reset` | Drops the d.LAND tables, migrates and seeds |
 | `npm run db:check` | Connects as the app does; fails unless its role has the `dland_app` rights only |
 | `npm run check:bundle` | After a build, fails if a connection string, database password or password hash reached any file sent to browsers |
+| `npm run check:files` | Fails if a tracked file is a source list (PDF, spreadsheet, CSV, Word file, archive, or a name containing `senarai`, `terbiar` or `myland`) or of a type off the allowed list in `scripts/lib/tracked-files.ts` (below) |
 | `npm run user:create-admin -- <email>` | Makes `<email>` an active administrator: promotes and activates an existing account, or creates one after asking for a name and a password (hidden prompt, never on the command line) |
 | `npm run user:activate -- <email>` | Activates a pending account from the command line. Usually done at `/admin/users` instead |
 | `npm run geo:build -- <file> [--check]` | Rebuilds the state map's outlines (`lib/geo/malaysia-states.json`) from the Natural Earth file named in `lib/geo/SOURCE.md`; `--check` fails if the bundled file differs |
@@ -117,9 +118,19 @@ A seed also deletes the saved action tracker edits and their `update` entries in
 
 `db:seed` and `db:reset` refuse to run against production unless `--allow-production` is passed (`npm run db:seed -- --allow-production`). Production is the Neon `main` branch, recognised by its endpoint `ep-raspy-thunder-biixn2ri` (recorded in `scripts/lib/guard.ts`). Other Neon branches (`dev`, previews) and a local or CI Postgres are not production.
 
+## Source files
+
+The Kuala Lumpur and PTP idle-land figures are totals compiled from lists the owner holds: a JKPTG WPKL PDF and a MyLand extract. Those lists name lots, titles and places, so they are **never committed** (ARCHITECTURE.md §16, D24). Keep them outside the repository folder.
+
+- `.gitignore` ignores PDFs, spreadsheets, CSV and TSV files, Word files and archives, so `git add .` skips them.
+- `npm run check:files` checks every tracked file, including staged ones; run it before committing. CI runs it first, so a pull request that adds a source list cannot pass.
+- It also rejects any file type the repository does not use yet. If a new type is really needed, add it to `ALLOWED_EXTENSIONS` in `scripts/lib/tracked-files.ts` in its own reviewed pull request.
+
+**If a source list is ever pushed**, deleting it in a later commit is not enough: it stays in the branch's history on GitHub. Do not merge. Tell the owner at once, so the branch can be deleted and its history removed from GitHub.
+
 ## Testing
 
-Every pull request runs the full chain in CI (`.github/workflows/ci.yml`): lint, typecheck, unit tests, migrations, integration tests, seed, `db:check`, build, `check:bundle` and the browser tests, against a fresh Postgres container. Run the same locally:
+Every pull request runs the full chain in CI (`.github/workflows/ci.yml`): the source-file check, lint, typecheck, unit tests, migrations, integration tests, seed, `db:check`, build, `check:bundle` and the browser tests, against a fresh Postgres container. Run the same locally:
 
 ```bash
 npm run lint

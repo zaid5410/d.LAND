@@ -816,6 +816,7 @@ Added 6 December 2026. The product owner approved showing one **aggregate figure
 |---|---|---|
 | 33 | Kuala Lumpur idle-land figure, for learning only | 32 |
 | 34 | PTP idle-land figure by state, for learning only | 33 |
+| 35 | Phase 4 check: source-file guard, accessibility and demo check | 33, 34 |
 
 ---
 
@@ -943,3 +944,38 @@ Added 6 December 2026. The product owner approved showing one **aggregate figure
 - [ ] The automated accessibility check (axe) still reports no issues on `/states`, `/` and `/method`.
 
 **Architecture:** §10.2, §11, §14 (D24), §16.
+
+---
+
+## 35. Phase 4 check: source-file guard, accessibility and demo check
+
+*Added 6 Dec 2026 at the owner's request.* Closes Phase 4, as tickets 20 and 32 closed Phases 1 and 3.
+
+**Goal.** The rule that the source lists behind the two learning figures (tickets 33 and 34) are never committed is checked by a machine, not only by review; and Phase 4 is checked on the live site.
+
+**Scope**
+- **Source-file guard.**
+  - `.gitignore` ignores the formats a source list arrives in: PDF, spreadsheets (`.xls`, `.xlsx`, `.xlsm`, `.ods`), `.csv`, `.tsv`, Word files (`.doc`, `.docx`) and archives (`.zip`, `.7z`, `.rar`), so `git add .` skips them.
+  - `scripts/lib/tracked-files.ts`: a pure `checkTrackedFiles(paths)` that returns each path breaking the rules, with a reason:
+    - its extension is not on an **allowed list** (the types the repository uses today: `.ts`, `.tsx`, `.mts`, `.mjs`, `.json`, `.md`, `.css`, `.sql`, `.yml`), unless the path itself is on a short list of allowed files (`.gitignore`, `.nvmrc`, `.env.example`, `app/favicon.ico`). A source-list format gets its own reason, naming D24;
+    - its name contains the name of a source list (`senarai`, `terbiar`, `myland`), whatever its extension.
+  - `npm run check:files` (`scripts/check-files.ts`) runs it on `git ls-files` and fails, listing each path and reason. CI runs it straight after `npm ci`.
+  - A new file type is allowed only by adding it to the list in a reviewed pull request.
+- **Accessibility.** The axe scan and keyboard walk-through on `/states`, `/` and `/method` check that the two figure cards (or their summaries, or the Method line) are on the page while they run, so the scan cannot pass with a figure missing. Also scan `/states#ptp-idle` and `/states#kl-idle` (the Overview links' targets) at 1280 px and 360 px.
+- **Manual demonstration check** (§12.5) on production, signed in as an administrator and as a user, at 1280 px and 360 px, plus the Phase 4 items: on `/states` both figure cards show their totals (11 lots · 41.65 ha; 58 lots · 234.68 ha), unchanged under a ministry filter; the Overview's two summaries link to their cards; `/method` names both sources; the banner names both figures; and the figures' own text (the two cards, the two Overview summaries and the two Method lines) uses "official" only in "not for official use". *Clarified 6 Dec 2026 (owner):* the Phase 4 rule on the word "official" covers the figures' own text, as tickets 33 and 34 tested it. The Method page's older lines that say the app is not official ("not an official taxonomy", "not an official record", "not official thresholds") and its line on possible future official sources stay as they are.
+- **Docs:** `docs/demo-check.md` (a Ticket 35 section, first), README (the new script and what to do if a source file is ever pushed), ARCHITECTURE.md §6, §12.4 and §16.
+
+**Acceptance criteria**
+- [ ] Unit tests check that `checkTrackedFiles`:
+  - passes every file tracked in the repository today;
+  - rejects a PDF, a spreadsheet, a CSV, a Word file and an archive, in any folder and in upper case (`Data/LIST.PDF`), with the D24 reason;
+  - rejects an unknown type (`notes.txt`, a file with no extension) with the allowed-list reason;
+  - rejects a name containing a source list's name, even as `.json` or `.md`;
+  - allows the four listed files only at their own paths (`app/favicon.ico` yes, `public/other.ico` no).
+- [ ] A unit test checks, with `git check-ignore`, that `.gitignore` ignores each source-list format.
+- [ ] `npm run check:files` passes on the branch, and CI runs it.
+- [ ] The accessibility check reports no issues on `/states` (also at `#ptp-idle` and `#kl-idle`), `/` and `/method`, at 1280 px and 360 px, with the figures present.
+- [ ] Every item in §12.5 and the Phase 4 items above pass on production, recorded in `docs/demo-check.md`.
+- [ ] README and ARCHITECTURE.md match what was built.
+
+**Architecture:** §6, §12.4, §12.5, §14 (D24), §16.

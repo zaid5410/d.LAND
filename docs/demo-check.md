@@ -2,6 +2,50 @@
 
 Repeat the ARCHITECTURE.md §12.5 check on production before each demonstration. The latest check comes first.
 
+## Ticket 35: Phase 4 check
+
+Record of the check that closes Phase 4 (TICKETS.md, ticket 35), on 6 Dec 2026. Phase 4 added the two learning figures (tickets 33 and 34, D24) and changed no screen layout, so there is no artboard comparison.
+
+### 1. Source-file guard
+
+`npm run check:files` (README, "Source files") passes on this branch: no tracked file is a source list or of a type off the allowed list. A trial `.CSV` file staged on purpose was rejected with the D24 reason, then removed. CI runs the check first.
+
+### 2. Accessibility
+
+Automated in `tests/e2e/accessibility.spec.ts`, run locally against a freshly seeded Postgres, at 1280 px and 360 px. No axe violations (WCAG 2.0, 2.1 and 2.2 A and AA), one `<h1>`, and a keyboard walk-through with a visible focus ring on every stop. These pages were checked with both learning figures present:
+
+- `/states`: both cards, and each card's table, caption and total row;
+- `/states#kl-idle` and `/states#ptp-idle`: each card scrolled into view, as the Overview's links leave it;
+- `/`: both summaries and their links;
+- `/method`: both figure lines.
+
+The scans first check that the figures are on the page, so a scan cannot pass with a figure missing. The full browser suite passed: 330 tests, with 46 skipped as usual.
+
+### 3. Manual demonstration check (ARCHITECTURE.md §12.5) on production
+
+Run on 6 Dec 2026 (21:24–21:52 UTC) on https://dland-sooty.vercel.app, serving `main` at commit `a698e02` (ticket 34; this ticket changes no app behaviour that the check covers). The check used Playwright at 1280 px and 360 px, signed in through the login form as the temporary administrator and user from ticket 32 (`@example.test`), re-enabled with new passwords for the check, in separate browser contexts. **All 34 checks passed**: for each account at each width, the 8 items below (32), plus the action tracker edit and the reset at 1280 px (2).
+
+- [x] Every route loads (200), with the banner, one `<h1>` and no sideways page scroll, for an administrator and a user at 1280 px and 360 px: `/`, `/states`, `/land`, `/actions`, `/method`, `/account/password`, and `/assessment/[id]` and `/scenarios/[id]` for all 40 parcels (86 routes each).
+- [x] Unknown IDs and routes (`/assessment/DL-XXX-999`, `/scenarios/DL-XXX-999`, `/no-such-page`) show the not-found page (404), with the banner. `/admin/users` and `/admin/ministries` load for the administrator and give the not-found page to the user.
+- [x] Filters change the view, appear in the URL (`/?state=Selangor`, `/land?q=Kuching`, `/land?utilisation=idle,underutilised&sort=area&dir=desc`, `/states?ministry=KPM`) and survive a reload.
+- [x] An action tracker edit (as the user) shows at once, survives a reload, names its editor and is visible from the administrator's browser. Reset (as the administrator) restores the defaults (`40 parcels · none edited`), as seen from both browsers.
+- [x] `/states` shows both figure cards, the Kuala Lumpur card first (11 lots · 41.65 ha; 58 lots · 234.68 ha in 13 rows), each saying "For learning purposes only, not for official use.". Both cards are unchanged under the ministry filter (`?ministry=KPM`).
+- [x] The Overview's two summaries link to their cards (`/states#kl-idle`, `/states#ptp-idle`), which scroll into view. `/method` names both sources.
+- [x] On `/`, `/states` and `/method`, the banner names both figures, the figures' own text uses "official" only in "not for official use", and no banned word appears.
+
+**The word "official" elsewhere.** `/` and `/states` have no other use of the word. `/method` has four older lines, from before Phase 4: "not an official taxonomy", "not official thresholds", "Possible future official sources: JKPTG and JUPEM land records…" and "the change log is not an official record". At the owner's decision (6 Dec 2026, recorded in ticket 35), the Phase 4 rule covers the figures' own text, as tickets 33 and 34 tested it, so these lines stay.
+
+**Earlier runs.** The first run stopped early because of a fault in the check script itself, not the app. The second ran in full and showed three things, none of them an app fault:
+- the "official" check above applied to the whole page;
+- at 360 px, the filter step waited for a status line that the phone layout keeps behind the Filters button, so it now compares the page's main content;
+- a dropped network connection broke one browser's run, so the script now retries a page once after a network error.
+
+The run above, after these fixes, needed no retry.
+
+Production had no saved edits before the check, and was reset to the defaults after it (0 saved action rows, 40 parcels). Both temporary accounts were then disabled and their sessions ended, and the passwords were deleted. The check script is not committed, because it edits and resets production data.
+
+---
+
 ## Ticket 32: Phase 3 design, accessibility and demonstration check
 
 Record of the final check of Phase 3 (TICKETS.md, ticket 32), carried out on 6 Dec 2026.
