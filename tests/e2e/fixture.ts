@@ -1,7 +1,6 @@
 import parcelsJson from "@/data/parcels.json";
 import { applyFilters, EMPTY_FILTERS, type ParcelFilters } from "@/lib/filters";
-import { buildOverviewParcels, distinctValues, metricTiles, sortRisks } from "@/lib/overview";
-import { summariseRows } from "@/lib/portfolio";
+import { buildOverviewParcels, distinctValues, keyFigures, nextSteps, overviewFigures, utilisationByArea } from "@/lib/overview";
 import type { Parcel } from "@/lib/types";
 import { validateParcels } from "@/lib/validation";
 
@@ -28,16 +27,22 @@ export function countMatching(filters: Partial<ParcelFilters>): number {
 /** States in the order the filter lists them. */
 export const FILTER_STATES: readonly string[] = distinctValues(PARCELS, "state");
 
-/** What the Overview should show for `filters`. */
+/**
+ * What the Overview should show for `filters` (tickets 14 and 29). The action
+ * tracker's saved rows are not read here: every tracker row has a next action
+ * (validation requires one), so saved edits never change the counts.
+ */
 export function overviewExpected(filters: Partial<ParcelFilters> = {}) {
-  const shown = applyFilters(buildOverviewParcels(PARCELS), { ...EMPTY_FILTERS, ...filters });
-  const risks = sortRisks(shown);
-  const riskParcels = new Set(risks.map((r) => r.parcelId)).size;
+  const all = { ...EMPTY_FILTERS, ...filters };
+  const shown = applyFilters(buildOverviewParcels(PARCELS), all);
+  const figures = overviewFigures(shown);
   return {
     shown: shown.length,
-    tiles: metricTiles(summariseRows(shown), PARCEL_COUNT),
+    figures: keyFigures(figures),
+    summary: figures.summary,
+    steps: nextSteps(shown, all),
+    utilisation: utilisationByArea(shown),
     placed: shown.filter((p) => p.location !== null).length,
     unplaced: shown.filter((p) => p.location === null).map((p) => p.id),
-    riskText: `${risks.length} ${risks.length === 1 ? "flag" : "flags"} across ${riskParcels} ${riskParcels === 1 ? "parcel" : "parcels"}`,
   };
 }

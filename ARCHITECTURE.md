@@ -152,7 +152,7 @@ The repository root is the Next.js application (the brief's `dland/` folder), so
 │  └─ not-found.tsx              # Unknown parcel IDs
 ├─ components/
 │  ├─ layout/                    # SyntheticBanner, SiteHeader* (top bar, menu drawer), SideNav*, FindParcelForm, PageHeader, Breadcrumb
-│  ├─ portfolio/                 # MetricTiles, PathwayBreakdown, RiskFlags
+│  ├─ portfolio/                 # OverviewDashboard*, OverviewFilters*, KeyFigures, NextSteps, PathwayBreakdown, UtilisationByArea (ticket 29)
 │  ├─ map/                       # StateMap* (interactive state map; ticket 28, D21), its panel, parcel card and table view
 │  ├─ register/                  # FilterBar*, ParcelTable, ParcelDetail, EvidenceList
 │  ├─ assessment/                # OptionPicker*, Gate1Table, Gate2Scorecard, Gate3Panel, DecisionSummary
@@ -187,7 +187,7 @@ The repository root is the Next.js application (the brief's `dland/` folder), so
 │  ├─ config/map.ts              # The state map's shading class limits, by hectares and by parcels (ticket 28)
 │  ├─ decision-engine.ts         # evaluateGate1/2/3, assessOption, recommendParcel
 │  ├─ portfolio.ts               # summarisePortfolio(parcels, filters), summariseRows(rows)
-│  ├─ overview.ts                # Overview data: per-parcel rows, risk-flag text, tile text
+│  ├─ overview.ts                # Overview data: per-parcel rows, key figures, "Next steps to review", utilisation by area (ticket 29), risk-flag text
 │  ├─ states.ts                  # summariseIdleByState(parcels): idle and underutilised land by state (ticket 25)
 │  ├─ ministries.ts              # summariseByMinistry(parcels): parcels and hectares by ministry and utilisation (ticket 24)
 │  ├─ filters.ts                 # Filter types, parse/serialise URL params, applyFilters
@@ -539,13 +539,13 @@ Action tracker edits are validated by a second pure function, `validateActionEdi
 - `assessment/[id]` and `scenarios/[id]` call `getParcel(id)`. If it returns `null`, the page calls `notFound()` and shows `not-found.tsx`.
 - Engine calls run in server components on each request. Results are passed to client components as plain serialisable props.
 - Builds no longer need the database: `npm run build` succeeds without `DATABASE_URL`, because no page reads data at build time.
-- Filters on `/` and `/land` are held in **URL search parameters** (`?state=Selangor&ministry=…&utilisation=idle&q=…`), read on the client with `useSearchParams` inside a `<Suspense>` boundary. Filtered views can be linked to and survive a reload. The full (small) dataset is passed to the client and filtered there with `lib/filters.ts`, the same pure function used in tests.
+- Filters on `/` and `/land` are held in **URL search parameters** (`?state=Selangor&ministry=…&utilisation=idle&review=…&q=…`), read on the client with `useSearchParams` inside a `<Suspense>` boundary. Filtered views can be linked to and survive a reload. The full (small) dataset is passed to the client and filtered there with `lib/filters.ts`, the same pure function used in tests.
 
 ### 10.2 Screens
 
 | Route | Server responsibilities | Client islands | Engine / view-model calls |
 |---|---|---|---|
-| `/` Overview | `getParcels()`, compute all recommendations | `FilterBar`, `StateMap` (§10.5), metric tiles that respond to filters | `summarisePortfolio(parcels, filters)` |
+| `/` Overview | `getParcels()` + `getActionRows()`, compute all recommendations and each parcel's tracker row | `OverviewFilters`, `OverviewDashboard`: key figures, next steps, `StateMap` (§10.5), pathway bars and utilisation by area, all following the filters | `buildOverviewParcels`, `overviewFigures` (reconciles with `summarisePortfolio(parcels, filters)`), `nextSteps`, `utilisationByArea` |
 | `/land` Register | `getParcels()` | `FilterBar`, search, row selection → detail panel | `applyFilters`, evidence lookup |
 | `/assessment/[id]` | `getParcel(id)`, assess all options | `OptionPicker` (choose which options to show) | `recommendParcel` |
 | `/scenarios/[id]` | `getParcel(id)`, baseline comparisons | Column toggle (optional) | `assessOption` → `vsBaseline` |
@@ -579,7 +579,14 @@ Every route in this table except the three public ones calls `requireUser()` or 
 - `pathwayBreakdown: Record<Pathway | 'further_review', number>`, which always sums to `parcelCount` (tested)
 - `riskFlags`: counts by `ReviewFlag`, plus parcels with `restricted` or `verification_required` options, and `gate1IssueParcels`, the parcels with either (a parcel with both counts once)
 
-The Overview runs the engine on the server and passes one small serialisable row per parcel (`buildOverviewParcels` in `lib/overview.ts`) to the client, which filters the rows and summarises them with `summariseRows`, the same function `summarisePortfolio` uses. Risk-flag sentences are built from each parcel's engine result and the data's own reason strings.
+The Overview runs the engine on the server and passes one small serialisable row per parcel (`buildOverviewParcels` in `lib/overview.ts`) to the client, which filters the rows and summarises them with `summariseRows`, the same function `summarisePortfolio` uses. Risk-flag sentences (`riskItems`, shown in the land register) are built from each parcel's engine result and the data's own reason strings.
+
+**Overview redesign (ticket 29; artboards 1 and 2).** The page has, in order: the page header with the State, Ministry and Utilisation filters beside it (behind a **Filters** button below 640 px; a `?q=` search from a link still applies); four key figures; **Next steps to review**; the state map (§10.5); and the suggested-pathway bars beside **Utilisation by area** and its table. Every part reads the same filtered rows, so they change together, and every figure is computed (`tests/overview.test.ts` checks each against `summarisePortfolio` and `summariseIdleByState` for every filter). The process stepper, the risk-flags list and the "by state" tile were removed to match the artboards.
+
+- **Key figures** (`overviewFigures`, `keyFigures`): parcels and hectares (and how many states); idle plus underutilised hectares, split into idle and underutilised in a bar and in text (`summariseIdleByState`); parcels with an option suggested for review (`readinessCount`) out of those shown, and how many need further review (the two always add up to the parcels shown); and the annual holding cost with its denominator ("Indicative · across 37 of 40 parcels; 3 not recorded"). Below 640 px each tile uses a shorter label and note.
+- **Next steps to review** (`nextSteps`), the four prompts approved on the canvas, each counted by its own pure function: parcels with no option eligible at Gate 1 (`countNoEligibleOption`, the engine's `no_eligible_options` flag); parcels missing evidence (`countMissingEvidence`, `missing_evidence`); the two states holding the most idle plus underutilised hectares (`topIdleStates`, from `summariseIdleByState`; fewer when fewer states have any); and parcels whose action tracker row has a next step (`countOpenNextSteps`). The first two link to the land register with the page's filters plus a **review filter** (`?review=no_eligible_options` or `?review=missing_evidence`, in `lib/filters.ts`), so the register lists exactly the parcels counted; the register shows it as a chip with a link that removes it. The register takes one review filter, so while the page is filtered by one, the other prompt has no link. The states prompt links to `/states` (keeping the ministry) and the last to `/actions`. A prompt with nothing to show has no link.
+- **Open next steps.** The tracker has no closed status, so "open" means every tracker row for the parcels shown that records a next action: the server merges each parcel's default row with the saved rows (`mergeActions`, as the tracker does) and passes `hasNextStep` per parcel. Validation requires a next action, so today this is every parcel shown.
+- **Utilisation by area** (`utilisationByArea`): parcels, hectares and share of the area for each observed utilisation, as one split bar and a table (shown at every width).
 
 All figures come from the filtered parcel data loaded from the database. None are copied from slides or national statistics.
 
@@ -682,7 +689,7 @@ One journey test per screen, run against a production build (`npm run build && n
 
 | Screen | The test proves |
 |---|---|
-| Overview | Applying a filter changes the URL and the metric tiles; map markers match the filtered parcels |
+| Overview (`overview.spec.ts`, ticket 29) | The four key figures, the four next steps (counts and links), the pathway bars and the utilisation table match the data; a filter changes the URL, figures, next steps, map and bars together and survives a reload; the Gate 1 and evidence prompts open the register filtered to exactly the parcels counted, and the review chip removes its filter; the other prompts open By state and the action tracker; the filters work from the keyboard (behind the Filters button at 360 px). At 1280 px and 360 px |
 | State map (`map.spec.ts`, ticket 28) | All 16 states and territories are drawn and each is reached and selected with the keyboard; a click and a callout select, and the panel's figures match `buildStateMapRows`; zoom, pan, region and drag move the view (Peninsular first at 360 px, All at 1280 px); a tap selects and a touch drag pans; a marker opens its card and links to the assessment; the table view shows the same figures; the map follows the URL filters and a state filter selects that state without the URL changing; no request leaves the app's own domain and there are no CSP violations. At 1280 px and 360 px |
 | Land register | Search and filters narrow the table; the empty state appears and "clear filters" restores the list; selecting a row opens its evidence |
 | Assessment | `DL-SEL-001` shows a suggested option; `DL-WPK-002` shows the blocked state with its failed Gate 1 check; an unknown ID shows the not-found page |
@@ -693,7 +700,7 @@ One journey test per screen, run against a production build (`npm run build && n
 | Navigation (`navigation.spec.ts`, ticket 27) | The sidebar at 1280 px (three groups for a user, the current page marked, every page reached, the Administration group never in a user's HTML), the icon-only sidebar at 1024 px (names; tooltips on focus and hover, hoverable, dismissed with Esc), the menu drawer at 360 px (search first, focus kept inside, Esc and Close return focus, a link closes it), the same page header on every page, "Find a parcel" for one match, several, a state and none, and the skip link. The admin projects check the Administration group. At 1280 px and 360 px |
 | Land by ministry (`admin-ministries.spec.ts`, ticket 24) | Every ministry's row and the total row match `summariseByMinistry`, largest area first; the state filter narrows every figure and survives a reload; each ministry links to the register filtered to it (keeping the state); the empty state appears for a state with no parcels; a non-admin gets the not-found page. At 1280 px and 360 px |
 
-Every test also checks that the synthetic-data banner is visible. Tests run in Chromium at 1280 px, and the register and action tracker tests also at 360 px.
+Every test also checks that the synthetic-data banner is visible. Tests run in Chromium at 1280 px, and the Overview, register and action tracker tests also at 360 px.
 
 ### 12.4 Pipeline
 `.github/workflows/ci.yml` runs on pull requests and pushes to `main`, using the Node version from `.nvmrc`. It starts a Postgres 18 **service container**, so integration and browser tests need no Neon account or secret in CI:

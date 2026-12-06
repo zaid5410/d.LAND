@@ -23,8 +23,14 @@ const ids = (filters: ParcelFilters) => applyFilters(parcels, filters).map((p) =
 
 describe("parseFilters", () => {
   it("reads every filter from URLSearchParams", () => {
-    const params = new URLSearchParams("state=Selangor&ministry=KPM&utilisation=idle&q=Petaling");
-    expect(parseFilters(params)).toEqual({ state: "Selangor", ministry: "KPM", utilisation: "idle", q: "Petaling" });
+    const params = new URLSearchParams("state=Selangor&ministry=KPM&utilisation=idle&review=missing_evidence&q=Petaling");
+    expect(parseFilters(params)).toEqual({
+      state: "Selangor",
+      ministry: "KPM",
+      utilisation: "idle",
+      review: "missing_evidence",
+      q: "Petaling",
+    });
   });
 
   it("reads a Next.js searchParams object, taking the first of repeated values", () => {
@@ -61,17 +67,19 @@ describe("parseFilters", () => {
 
 describe("serialiseFilters", () => {
   it("writes parameters in a fixed order and leaves out empty filters", () => {
-    expect(serialiseFilters({ q: "Kepong", utilisation: "idle", ministry: null, state: "W.P. Kuala Lumpur" })).toBe(
-      "state=W.P.+Kuala+Lumpur&utilisation=idle&q=Kepong",
+    expect(
+      serialiseFilters({ q: "Kepong", review: "missing_evidence", utilisation: "idle", ministry: null, state: "W.P. Kuala Lumpur" }),
+    ).toBe(
+      "state=W.P.+Kuala+Lumpur&utilisation=idle&review=missing_evidence&q=Kepong",
     );
     expect(serialiseFilters(EMPTY_FILTERS)).toBe("");
   });
 
   it.each<ParcelFilters>([
     EMPTY_FILTERS,
-    { state: "Selangor", ministry: "KPM", utilisation: "underutilised", q: "DL-SEL" },
-    { state: "W.P. Kuala Lumpur", ministry: null, utilisation: null, q: "a&b=c ?#%" },
-    { state: null, ministry: "KPKT", utilisation: "unknown", q: "Seberang Perai Tengah" },
+    { state: "Selangor", ministry: "KPM", utilisation: "underutilised", review: "no_eligible_options", q: "DL-SEL" },
+    { state: "W.P. Kuala Lumpur", ministry: null, utilisation: null, review: null, q: "a&b=c ?#%" },
+    { state: null, ministry: "KPKT", utilisation: "unknown", review: "missing_evidence", q: "Seberang Perai Tengah" },
   ])("round-trips parse → serialise: %j", (filters) => {
     const query = serialiseFilters(filters);
     expect(parseFilters(new URLSearchParams(query))).toEqual(filters);
@@ -124,5 +132,38 @@ describe("applyFilters", () => {
     const before = structuredClone(parcels);
     applyFilters(parcels, { ...EMPTY_FILTERS, ministry: "KPM" });
     expect(parcels).toEqual(before);
+  });
+});
+
+// Ticket 29: the review filter, used by the Overview's "Next steps to review".
+describe("review filter", () => {
+  const flagged = [
+    { ...parcels[0]!, flags: ["no_eligible_options" as const] },
+    { ...parcels[1]!, flags: ["missing_evidence" as const, "low_score" as const] },
+    { ...parcels[2]!, flags: [] },
+  ];
+
+  it("reads only the two known review flags, ignoring case", () => {
+    expect(parseFilters(new URLSearchParams("review=no_eligible_options")).review).toBe("no_eligible_options");
+    expect(parseFilters(new URLSearchParams("review=Missing_Evidence")).review).toBe("missing_evidence");
+    expect(parseFilters(new URLSearchParams("review=tie")).review).toBeNull();
+    expect(parseFilters(new URLSearchParams("review=")).review).toBeNull();
+  });
+
+  it("keeps the parcels whose flags include it, combined with the other filters", () => {
+    const pick = (filters: Partial<ParcelFilters>) =>
+      applyFilters(flagged, { ...EMPTY_FILTERS, ...filters }).map((p) => p.id);
+    expect(pick({ review: "no_eligible_options" })).toEqual(["DL-SEL-001"]);
+    expect(pick({ review: "missing_evidence" })).toEqual(["DL-WPK-002"]);
+    expect(pick({ review: "missing_evidence", ministry: "KPM" })).toEqual([]);
+    expect(pick({})).toEqual(["DL-SEL-001", "DL-WPK-002", "DL-KDH-003"]);
+  });
+
+  it("matches no parcel that carries no flags", () => {
+    expect(ids({ ...EMPTY_FILTERS, review: "missing_evidence" })).toEqual([]);
+  });
+
+  it("counts as an active filter", () => {
+    expect(hasActiveFilters({ ...EMPTY_FILTERS, review: "missing_evidence" })).toBe(true);
   });
 });

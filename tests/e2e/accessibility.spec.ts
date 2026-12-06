@@ -61,10 +61,14 @@ async function expectKeyboardWalkThrough(page: Page) {
         return `${el.tagName.toLowerCase()} "${(el.textContent || el.getAttribute("aria-label") || "").trim().slice(0, 40)}"`;
       }),
   );
+  // Every Tab stop, including those that are not links or controls, such as
+  // the state map's SVG states and markers (ticket 28), which also take Tab
+  // presses: the walk must allow for them to reach everything after the map.
+  const stops = await page.locator(`${selector}, [tabindex]:not([tabindex="-1"])`).count();
   const reached = new Set<string>();
   const order: number[] = [];
   // Twice the stops plus slack, so focus can pass the end of the page and wrap.
-  for (let i = 0; i < expected.length * 2 + 10 && reached.size < expected.length; i++) {
+  for (let i = 0; i < Math.max(stops, expected.length) * 2 + 10 && reached.size < expected.length; i++) {
     await page.keyboard.press("Tab");
     const focus = await page.evaluate(() => {
       const el = document.activeElement as HTMLElement | null;
