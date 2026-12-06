@@ -231,7 +231,10 @@ test("sorting is held in the URL, combines with the filters, and survives a relo
     await hydrated(sortBy);
     await sortBy.selectOption("area:desc");
   } else {
-    await table(page).getByRole("columnheader", { name: /^Area \(ha\)/ }).getByRole("link").click();
+    const areaLink = table(page).getByRole("columnheader", { name: /^Area \(ha\)/ }).getByRole("link");
+    // Area starts largest first, and the link says so.
+    await expect(areaLink).toHaveAccessibleName(/, sort descending$/);
+    await areaLink.click();
   }
   await expect(page).toHaveURL(/\/land\?ministry=KPM&sort=area&dir=desc$/);
   expect(await shownIds(page)).toEqual(expectedIds({ ministry: "KPM" }, byArea));
@@ -240,6 +243,7 @@ test("sorting is held in the URL, combines with the filters, and survives a relo
   if (!isPhone(page)) {
     const area = table(page).getByRole("columnheader", { name: /^Area \(ha\)/ });
     await expect(area).toHaveAttribute("aria-sort", "descending");
+    await expect(area.getByRole("link")).toHaveAccessibleName(/, sort ascending$/);
     await expect(table(page).getByRole("columnheader", { name: /^Parcel/ })).not.toHaveAttribute("aria-sort", /.*/);
     await expect(table(page).locator("caption")).toContainText("sorted by area (ha), largest first");
     // The same header again turns the sort round.

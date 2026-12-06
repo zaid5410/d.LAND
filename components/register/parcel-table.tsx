@@ -101,15 +101,20 @@ export function ParcelTable({ rows, totalParcels, filters, sort, selectedId, req
         </caption>
         <thead>
           <tr className="border-b border-line bg-canvas">
-            {SORT_KEYS.map((key) => (
-              <SortableHeader
-                key={key}
-                label={SORT_LABELS[key]}
-                align={RIGHT.has(key) ? "right" : "left"}
-                direction={sort.key === key ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}
-                href={registerHref(filters, requestedId, nextSort(sort, key))}
-              />
-            ))}
+            {SORT_KEYS.map((key) => {
+              const next = nextSort(sort, key);
+              return (
+                <SortableHeader
+                  key={key}
+                  label={SORT_LABELS[key]}
+                  align={RIGHT.has(key) ? "right" : "left"}
+                  direction={sort.key === key ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}
+                  nextDirection={next.dir === "asc" ? "ascending" : "descending"}
+                  href={registerHref(filters, requestedId, next)}
+                  replace
+                />
+              );
+            })}
           </tr>
         </thead>
         <tbody>
