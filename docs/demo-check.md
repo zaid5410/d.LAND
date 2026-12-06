@@ -52,7 +52,20 @@ Colour is never the only cue. Utilisation has a marker shape as well as a colour
 
 ### 3. Manual demonstration check (ARCHITECTURE.md §12.5) on production
 
-*Pending: run on https://dland-sooty.vercel.app once this ticket is merged and deployed, signed in as an administrator and as a user.*
+Run on 6 Dec 2026 (09:33–09:40 UTC) on https://dland-sooty.vercel.app, serving `main` at commit `4c9cd6e` (ticket 31). The check used Playwright at 1280 px and 360 px, signed in through the login form as a temporary administrator and a temporary user (`@example.test`, created for the check) in two separate browser contexts. All items passed.
+
+- [x] Every route loads (200) for both accounts at both widths, with the banner and one `<h1>`: `/`, `/states`, `/land`, `/actions`, `/method`, `/account/password`, and `/assessment/[id]` and `/scenarios/[id]` for all 40 parcels (86 routes).
+- [x] Unknown IDs and routes (`/assessment/DL-XXX-999`, `/scenarios/DL-XXX-999`, `/no-such-page`) show the not-found page (404), with the banner.
+- [x] `/admin/users` and `/admin/ministries` load for the administrator and give the not-found page (404) to the user.
+- [x] Filters work, appear in the URL (`/?state=Selangor`, `/land?q=Kuching`, `/land?utilisation=idle,underutilised&sort=area&dir=desc`, `/states?ministry=KPM`) and survive a reload. Choosing a ministry on the Overview writes `?ministry=KKM` to the URL. At 360 px the Overview's filters were opened through the Filters button.
+- [x] An action tracker edit (as the user) shows at once, survives a reload, names its editor, and is visible from the administrator's separate browser.
+- [x] Reset (as the administrator) restores the defaults (`40 parcels · none edited`), as seen from both browsers.
+- [x] The banner is visible on every page, including the not-found pages.
+- [x] There is no sideways page scroll at 360 px or 1280 px on any of these pages, admin pages included. Wide tables scroll inside their own box.
+
+The two layout fixes in this ticket were not yet on production at the time of this check. They are checked locally at 1280 px and 360 px (§1), and every browser test passes on them. After the merge, the no-sideways-scroll item is to be repeated on production.
+
+Production had no saved edits before the check, and was reset to the defaults after it. Afterwards, both temporary accounts were disabled and their sessions ended. The check script is not committed, because it edits and resets production data.
 
 ---
 
