@@ -12139,7 +12139,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the Kuala Lumpur idle-land figure: an equal share of the KPKT total area there",
+        "description": "Estimated from the Kuala Lumpur idle-land figure, for learning only: an equal share of the KPKT total area there",
         "source": "Kuala Lumpur idle-land figure (ticket 33), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -12345,7 +12345,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the Kuala Lumpur idle-land figure: an equal share of the KKD total area there",
+        "description": "Estimated from the Kuala Lumpur idle-land figure, for learning only: an equal share of the KKD total area there",
         "source": "Kuala Lumpur idle-land figure (ticket 33), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -12551,7 +12551,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the Kuala Lumpur idle-land figure: an equal share of the KPM total area there",
+        "description": "Estimated from the Kuala Lumpur idle-land figure, for learning only: an equal share of the KPM total area there",
         "source": "Kuala Lumpur idle-land figure (ticket 33), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -12757,7 +12757,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the Kuala Lumpur idle-land figure: an equal share of the KPM total area there",
+        "description": "Estimated from the Kuala Lumpur idle-land figure, for learning only: an equal share of the KPM total area there",
         "source": "Kuala Lumpur idle-land figure (ticket 33), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -12963,7 +12963,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the Kuala Lumpur idle-land figure: an equal share of the KPM total area there",
+        "description": "Estimated from the Kuala Lumpur idle-land figure, for learning only: an equal share of the KPM total area there",
         "source": "Kuala Lumpur idle-land figure (ticket 33), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -13169,7 +13169,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the Kuala Lumpur idle-land figure: an equal share of the KPM total area there",
+        "description": "Estimated from the Kuala Lumpur idle-land figure, for learning only: an equal share of the KPM total area there",
         "source": "Kuala Lumpur idle-land figure (ticket 33), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -13375,7 +13375,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the Kuala Lumpur idle-land figure: an equal share of the KPKM total area there",
+        "description": "Estimated from the Kuala Lumpur idle-land figure, for learning only: an equal share of the KPKM total area there",
         "source": "Kuala Lumpur idle-land figure (ticket 33), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -13581,7 +13581,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the Kuala Lumpur idle-land figure: an equal share of the KPKM total area there",
+        "description": "Estimated from the Kuala Lumpur idle-land figure, for learning only: an equal share of the KPKM total area there",
         "source": "Kuala Lumpur idle-land figure (ticket 33), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -13787,7 +13787,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the Kuala Lumpur idle-land figure: an equal share of the KPKM total area there",
+        "description": "Estimated from the Kuala Lumpur idle-land figure, for learning only: an equal share of the KPKM total area there",
         "source": "Kuala Lumpur idle-land figure (ticket 33), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -13993,7 +13993,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the Kuala Lumpur idle-land figure: an equal share of the JPM total area there",
+        "description": "Estimated from the Kuala Lumpur idle-land figure, for learning only: an equal share of the JPM total area there",
         "source": "Kuala Lumpur idle-land figure (ticket 33), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -14199,7 +14199,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the Kuala Lumpur idle-land figure: an equal share of the JPM total area there",
+        "description": "Estimated from the Kuala Lumpur idle-land figure, for learning only: an equal share of the JPM total area there",
         "source": "Kuala Lumpur idle-land figure (ticket 33), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -14405,7 +14405,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the W.P. Labuan total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the W.P. Labuan total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -14611,7 +14611,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Selangor total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Selangor total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -14817,7 +14817,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Selangor total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Selangor total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -15023,7 +15023,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Selangor total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Selangor total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -15229,7 +15229,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Terengganu total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Terengganu total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -15435,7 +15435,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Terengganu total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Terengganu total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -15641,7 +15641,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Terengganu total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Terengganu total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -15847,7 +15847,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Terengganu total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Terengganu total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -16053,7 +16053,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Terengganu total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Terengganu total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -16259,7 +16259,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Terengganu total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Terengganu total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -16465,7 +16465,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Terengganu total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Terengganu total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -16671,7 +16671,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Terengganu total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Terengganu total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -16877,7 +16877,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Terengganu total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Terengganu total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -17083,7 +17083,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Terengganu total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Terengganu total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -17289,7 +17289,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Terengganu total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Terengganu total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -17495,7 +17495,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Terengganu total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Terengganu total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -17701,7 +17701,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Terengganu total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Terengganu total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -17907,7 +17907,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Terengganu total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Terengganu total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -18113,7 +18113,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Terengganu total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Terengganu total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -18319,7 +18319,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Negeri Sembilan total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Negeri Sembilan total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -18525,7 +18525,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Negeri Sembilan total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Negeri Sembilan total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -18731,7 +18731,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the W.P. Kuala Lumpur total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the W.P. Kuala Lumpur total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -18937,7 +18937,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the W.P. Kuala Lumpur total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the W.P. Kuala Lumpur total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -19143,7 +19143,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the W.P. Kuala Lumpur total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the W.P. Kuala Lumpur total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -19349,7 +19349,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the W.P. Kuala Lumpur total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the W.P. Kuala Lumpur total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -19555,7 +19555,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Perak total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Perak total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -19761,7 +19761,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Perak total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Perak total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -19967,7 +19967,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Perak total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Perak total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -20173,7 +20173,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Perak total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Perak total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -20379,7 +20379,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Perak total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Perak total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -20585,7 +20585,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Melaka total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Melaka total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -20791,7 +20791,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Melaka total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Melaka total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -20997,7 +20997,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Melaka total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Melaka total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -21203,7 +21203,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Melaka total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Melaka total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -21409,7 +21409,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Melaka total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Melaka total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -21615,7 +21615,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Melaka total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Melaka total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -21821,7 +21821,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Melaka total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Melaka total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -22027,7 +22027,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Melaka total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Melaka total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -22233,7 +22233,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Melaka total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Melaka total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -22439,7 +22439,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Melaka total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Melaka total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -22645,7 +22645,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Melaka total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Melaka total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -22851,7 +22851,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Melaka total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Melaka total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -23057,7 +23057,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Melaka total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Melaka total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -23263,7 +23263,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Melaka total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Melaka total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -23469,7 +23469,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Melaka total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Melaka total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -23675,7 +23675,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Melaka total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Melaka total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -23881,7 +23881,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Melaka total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Melaka total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -24087,7 +24087,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Melaka total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Melaka total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -24293,7 +24293,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Melaka total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Melaka total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -24499,7 +24499,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Melaka total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Melaka total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -24705,7 +24705,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Sabah total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Sabah total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -24911,7 +24911,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Sarawak total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Sarawak total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -25117,7 +25117,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Pahang total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Pahang total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -25323,7 +25323,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Pulau Pinang total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Pulau Pinang total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -25529,7 +25529,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Kelantan total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Kelantan total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -25735,7 +25735,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Kelantan total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Kelantan total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -25941,7 +25941,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Johor total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Johor total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true
@@ -26147,7 +26147,7 @@
     "evidence": [
       {
         "id": "E1",
-        "description": "Estimated lot from the PTP idle-land figure: an equal share of the Johor total area",
+        "description": "Estimated from the PTP idle-land figure, for learning only: an equal share of the Johor total area",
         "source": "PTP idle-land figure (ticket 34), estimate for learning only",
         "asOf": null,
         "synthetic": true

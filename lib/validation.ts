@@ -452,14 +452,6 @@ function validateParcel(issues: Issues, value: unknown, path: string): string | 
 }
 
 /**
- * Checks parcel data against every rule in ARCHITECTURE.md §9.4.
- *
- * Returns the data, typed, only when there are no errors. Warnings (a parcel
- * with no retain option) do not stop the data being used, but are returned so
- * the seed script can print them. On failure, every error and warning found is
- * listed, so a broken file can be fixed in one pass.
- */
-/**
  * An estimated lot (ticket 36, D25) is built from a learning figure's totals
  * only, so it is idle, has no location and no district: anything more would
  * have to come from the source lists, which never enter d.LAND.
@@ -479,6 +471,14 @@ function validateEstimate(issues: Issues, parcel: Json, path: string): void {
   }
 }
 
+/**
+ * Checks parcel data against every rule in ARCHITECTURE.md §9.4.
+ *
+ * Returns the data, typed, only when there are no errors. Warnings (a parcel
+ * with no retain option) do not stop the data being used, but are returned so
+ * the seed script can print them. On failure, every error and warning found is
+ * listed, so a broken file can be fixed in one pass.
+ */
 export function validateParcels(input: unknown): ParcelValidationResult {
   const issues = new Issues();
   if (!Array.isArray(input)) {

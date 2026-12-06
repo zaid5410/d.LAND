@@ -96,7 +96,7 @@ describe("the parcel data (ticket 36)", () => {
       });
       expect(p.evidence).toHaveLength(1);
       expect(p.evidence[0]).toMatchObject({ id: "E1", asOf: null, synthetic: true });
-      expect(p.evidence[0]!.description).toMatch(/^Estimated lot from the (Kuala Lumpur|PTP) idle-land figure: an equal share of /);
+      expect(p.evidence[0]!.description).toMatch(/^Estimated from the (Kuala Lumpur|PTP) idle-land figure, for learning only: an equal share of /);
       expect(p.options.map((o) => o.pathway)).toEqual(["retain", "repurpose"]);
       for (const o of p.options) {
         expect(o.checks.every((c) => c.status === "unknown")).toBe(true);
