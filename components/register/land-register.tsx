@@ -85,7 +85,7 @@ export function LandRegister({ parcels, states, ministries }: Props) {
         parcels.length === 0 ? (
           // The register itself is empty (for example, before a seed): no filter to clear.
           <EmptyState id="empty-h" title="No parcels in the register">
-            The database holds no synthetic parcels. Load the demonstration data to see the register.
+            The database holds no parcels. Load the demonstration data to see the register.
           </EmptyState>
         ) : (
           <EmptyState
