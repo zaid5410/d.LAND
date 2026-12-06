@@ -453,7 +453,7 @@ Gate 3 maps the option's responsibility fields into `Gate3Result` and always att
 ## 9. Data, database and validation
 
 ### 9.1 Seed fixtures
-`data/parcels.json` is the **seed source** for the database. It is the only way parcel data enters the database: there are no screens for adding or editing parcels. It contains 40 synthetic parcels covering all 16 states and federal territories (D19): the 12 MVP parcels, unchanged and first in the file, then 28 added in ticket 23. Every record carries `synthetic: true` evidence. `tests/data/original-parcels.json` keeps a copy of the 12 MVP parcels, and `tests/fixtures.test.ts` checks the file still starts with them byte for byte. The fixture set must include these cases (checked by `tests/fixtures.test.ts`):
+`data/parcels.json` is the **seed source** for the database. It is the only way parcel data enters the database: there are no screens for adding or editing parcels. It contains 40 synthetic parcels covering all 16 states and federal territories (D19): the 12 MVP parcels, first in the file and unchanged apart from one coordinate (below), then 28 added in ticket 23. Every record carries `synthetic: true` evidence. `tests/data/original-parcels.json` keeps a copy of the 12 MVP parcels, and `tests/fixtures.test.ts` checks the file still starts with them byte for byte. The fixture set must include these cases (checked by `tests/fixtures.test.ts`):
 
 | Required case | How it is represented |
 |---|---|
@@ -468,7 +468,7 @@ Gate 3 maps the option's responsibility fields into `Gate3Result` and always att
 | Tie | A parcel with two top options on equal scores |
 | Favourable score blocked by law | A parcel whose highest-rated option is restricted (demo parcel 2) |
 
-Identifiers are synthetic (for example `DL-SEL-001`). Coordinates are illustrative, roughly placed within the stated state, and labelled as such. No real lot numbers, titles or valuations are used.
+Identifiers are synthetic (for example `DL-SEL-001`). Coordinates are illustrative, rounded to one decimal place (about 11 km), and labelled as such. Each falls inside its own state's outline on the state map (§10.5); `tests/fixtures.test.ts` checks this against `lib/geo/malaysia-states.json`. On 6 Dec 2026 the owner had four parcels moved 0.1° east or west to meet this, because the real outlines put them in the sea or in a neighbouring state: DL-WPK-002 (one of the 12 MVP parcels, so its stored copy changed too), DL-SBH-021, DL-NSN-026 and DL-LBN-031. No real lot numbers, titles or valuations are used.
 
 ### 9.2 Database schema
 The schema mirrors the domain model in brief §6. Tables are normalised, so the database itself enforces most of the validation rules in §9.4. Column names are `snake_case`; `lib/db/` maps them to the `camelCase` domain types.
@@ -655,7 +655,7 @@ All figures come from the filtered parcel data loaded from the database. None ar
 | Weights | Sum to 100; every dimension weighted |
 | Determinism | Same input → deep-equal output; input not mutated |
 
-Other test files: `validation.test.ts` (each rule rejects a crafted bad input: duplicate IDs, an invalid date, negative area, rating 6, a dangling evidence ID, a non-synthetic record), `portfolio.test.ts` (totals reconcile with filters, pathway breakdown sums to the count, missing denominators), and `fixtures.test.ts` (the real `parcels.json` is valid, covers every case in §9.1 and all 16 states and federal territories, and keeps the 12 MVP parcels unchanged). Tests that need exact figures run on the stored copy of the 12 MVP parcels; tests on the whole file count from the data rather than hard-coding a number. `validation.test.ts` also covers `validateActionEdit` (an `approved` status, an invalid date and over-long text are all rejected).
+Other test files: `validation.test.ts` (each rule rejects a crafted bad input: duplicate IDs, an invalid date, negative area, rating 6, a dangling evidence ID, a non-synthetic record), `portfolio.test.ts` (totals reconcile with filters, pathway breakdown sums to the count, missing denominators), and `fixtures.test.ts` (the real `parcels.json` is valid, covers every case in §9.1 and all 16 states and federal territories, places every location inside its own state's outline, and keeps the 12 MVP parcels unchanged apart from DL-WPK-002's longitude). Tests that need exact figures run on the stored copy of the 12 MVP parcels; tests on the whole file count from the data rather than hard-coding a number. `validation.test.ts` also covers `validateActionEdit` (an `approved` status, an invalid date and over-long text are all rejected).
 
 These unit tests need no database: the engine and view-model take plain objects.
 
