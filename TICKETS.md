@@ -1129,3 +1129,76 @@ Added 7 December 2026 at the product owner's request. Administrators keep the da
 - [ ] README and ARCHITECTURE.md match what was built.
 
 **Architecture:** §9.2, §9.3, §9.4, §10.7, §14 (D27), §16.
+
+---
+
+## 38. Admins edit options, checks, ratings and evidence, with an outcome preview
+
+*Added 7 Dec 2026 at the owner's request.* **Design:** no artboard; uses the existing design system (`PageHeader`, `Card`, `Field`, `Select`, `Button`, `Callout`) and the edit page from ticket 37. **Routes:** `/admin/parcels/[id]/edit` (a second tab).
+
+**Goal.** An administrator corrects a parcel's options, Gate 1 checks, ratings and evidence in the app. Before saving, they see how the draft changes the outcome. Every change goes through the same write path, history, undo and revert as ticket 37's facts.
+
+**Decisions taken with the owner (7 Dec 2026)**
+- Options and evidence items can be **added and removed**, not only edited. A save is refused if it removes evidence that a check or rating still cites, or removes a parcel's last option.
+- Saved action tracker rows belong to the parcel, not to an option (`action_rows.parcel_id`), so an option edit never orphans one. A saved row is kept as it is. A parcel with no saved row shows its default row, which is worked out again from the new outcome.
+- **Estimated lots (D25)** get this tab: their options, checks, ratings and evidence can be edited (§9.4), and their facts stay fixed.
+- **One write path.** `saveParcelEdit` saves the whole parcel and replaces `saveParcelFacts`'s own writer. Undo, revert and history work as in ticket 37, over the whole parcel.
+- The outcome preview is part of this ticket, not a separate one.
+
+**Scope**
+- **Database** (`0008_parcel_option_edits.sql`): grants to `dland_app` of `INSERT, UPDATE, DELETE` on `evidence`, `options`, `option_checks`, `option_ratings`, `check_evidence` and `rating_evidence`. No new rights on `parcels` (it still cannot insert or delete one, or change `id`, `state`, `estimate_of` or `synthetic`), `parcel_originals` or `change_log`. No new table or column.
+- **What can be edited** (the **Options and evidence** tab):
+  - **Evidence list:** add, edit and remove items: description, source and "as of" date (blank means not recorded). The ID is generated (the next free `E<n>`), never typed. Every item stays `synthetic: true`, and the form has no way to change that.
+  - **Each option:** pathway; capital cost; annual net cost (it may be negative, a net income); funding status; lead agency (blank means not recorded); next action; review date; and the lists of risks, non-monetised impacts, consulted agencies and required approvals (one per line, blank lines dropped).
+  - **Gate 1 checks:** each option keeps the six criteria in their fixed order (Ownership, Title conditions, Statutory powers, Planning restrictions, Environmental constraints, Rights and encroachment). The criterion names cannot be edited, added or removed. For each: status, reason, and the evidence items it cites (chosen from the parcel's list).
+  - **Ratings:** for each of the five dimensions, a value of 0–5 or **Unknown** (`null`, never 0), a reason, and the cited evidence.
+  - **Add option:** a new option has the chosen pathway, the six checks set to `unknown`, all five ratings unknown, funding `unconfirmed`, and the next action "Assess this option". Its ID is generated as `<parcel id>-<pathway>`, with `-2`, `-3` and so on added if that ID is taken. It is never typed and never changes afterwards, even if the pathway does. **Remove option** asks for confirmation first.
+  - Limits: text at most 500 characters (option and evidence text, reasons and list items), at most 20 items in each list, no control characters. Amounts: at most two decimal places, within ticket 37's `AMOUNT_MAX_MYR`, and only the annual net cost may be below 0. Dates are real `YYYY-MM-DD` calendar dates. A `fail` or `not_applicable` check needs a reason (§9.4). At most 6 options and 30 evidence items per parcel.
+- **Pure functions** (`lib/parcel-edit.ts`, browser-safe):
+  - `validateOptionsEdit(input, current)` turns untrusted form input into a typed `evidence` and `options` pair, or field-level errors with a path, such as `options.1.checks.4.reason`. It generates the new IDs and keeps the check criteria fixed.
+  - `validateParcelEdit(current, draft)`: the rule "options and evidence unchanged" is removed. It now refuses evidence that a check or rating still cites when that evidence is removed (naming the option and the check or dimension), a parcel with no options, a changed option ID on an option it kept, and changed check criteria. The rules from ticket 37 stay, including "an estimated lot's facts are unchanged".
+  - `describeParcelChanges(before, after)` replaces `describeFactChanges` for the history line. It names what changed in words, for example "Option DL-SEL-001-repurpose: Planning restrictions: Unknown → Pass; Readiness rating: 3 → 4; Evidence E7 added". A long summary is cut after the first eight changes with "and N more". A save that changes nothing is refused ("Nothing to save: nothing was changed.").
+  - `compareOutcomes(before, after)` takes two `recommendParcel` results. It lists, per option and for the parcel, what changed: each option's Gate 1 status, its Gate 2 score and band, and the parcel's suggested pathway or further review (with its flags), including options added or removed.
+- **One write path** (`lib/db/parcel-edits.ts`, §10.7):
+  - `saveParcelEdit(id, draft, version, userId)`: in one transaction it locks the parcel row, checks `version`, runs `validateParcelEdit`, replaces that parcel's rows in the six child tables, writes the facts with `version = version + 1 … WHERE version = $n`, and appends one `update` entry with the whole parcel before and after. It uses the same per-table row building as the seed, moved to a shared module so both use one copy.
+  - `saveParcelFacts` and `saveParcelOptions` (the two tabs) validate their own form and then call it. Neither writes on its own.
+  - `undoLatestChange` and `revertToOriginal` write through it too, so they restore options and evidence as well as facts. Undo's check that the parcel still matches the entry, and "already matches its original", compare the whole parcel, not only the facts.
+  - Outcomes as in ticket 37: `ok`, `invalid`, `conflict`, `refused`, `not_found`. Nothing is ever written partly.
+- **Screens**
+  - `/admin/parcels/[id]/edit` gains two tabs, **Facts** (ticket 37) and **Options and evidence**, plus **History** below them. The URL shows which tab is open (`?tab=options`), and the tabs work by keyboard. An estimated lot opens on Options and evidence, and its Facts tab still says its facts cannot be changed.
+  - The Options and evidence form shows each option as its own section. Errors appear beside their field and in a summary at the top that links to each one. Typed values are kept after a refused save.
+  - **Outcome preview:** beside the form at 1280 px, or above the Save button at 360 px. It runs `recommendParcel` in the browser on the draft as it is edited, and shows the current outcome next to the draft's: each option's Gate 1 status and Gate 2 score and band, and the parcel's suggested pathway or further review. What changed is said in words ("Changed: Restricted → Eligible"), not shown by colour alone. A draft that is not valid yet says "Fix the highlighted fields to see the outcome" instead of a guess. The preview is never stored (D13), and the server runs the engine again when the page loads after saving. The region is a polite live region, with its updates debounced so a screen reader is not flooded.
+  - Server Actions as in ticket 37: `requireAdmin()` first, outside the `try`; refresh after a change; a database failure shows a short message and saves nothing. After a save, a status message is announced and focus moves to it.
+- **Docs:** ARCHITECTURE.md §9.4 and §10.7 (what ticket 38 built, the one write path, the fixed criteria, generated IDs, the preview), §16 (the new grants); README (the Options and evidence tab); `docs/demo-check.md` (the options edit and preview check).
+
+**Acceptance criteria**
+- [ ] Unit tests check that:
+  - `validateOptionsEdit` accepts the current options and evidence unchanged, a blank rating as `null` and a blank date or lead agency as `null`. It generates the next evidence ID and a new option's ID, with a suffix when the ID is taken.
+  - It rejects, each with its field's message: a rating outside 0–5 or not a whole number; a `fail` or `not_applicable` check with no reason; a cited evidence ID that is not on the parcel; a bad date; a negative capital cost; more than two decimal places; text over 500 characters or with a control character; too many list items, options or evidence items; an unknown pathway, status or funding status; and an edited criterion name.
+  - `validateParcelEdit` refuses removed evidence that is still cited, no options, a changed option ID and `synthetic` not true. It now accepts option and evidence changes, including on an estimated lot, and still refuses fact changes on one.
+  - `describeParcelChanges` names added, removed and changed options, checks, ratings and evidence, shows "Unknown" for a `null` rating, and cuts a long list with "and N more".
+  - `compareOutcomes` reports a Gate 1 change, a score and band change, a new suggested pathway, and an added or removed option, and reports nothing when the outcome is the same.
+- [ ] Database tests (`npm run test:db`) check that:
+  - an options save replaces the child rows, adds 1 to `version` and appends one `update` entry with the whole parcel before and after. The parcel read back deep-equals the draft.
+  - two saves from the same version: exactly one succeeds. That includes one facts save and one options save made from the same version.
+  - an invalid save, removing cited evidence, removing the last option and a save to an unknown parcel write nothing, in any table.
+  - undo of an options change restores the options and evidence exactly. Revert restores the seeded options, evidence and facts, and is refused when the whole parcel already matches.
+  - an estimated lot's options can be saved, and its facts still cannot.
+  - a saved action tracker row for the parcel is unchanged by an options save.
+  - the app role can insert, update and delete rows in the six child tables. It still cannot insert or delete a parcel, change `id`, `state`, `estimate_of` or `synthetic`, write `parcel_originals`, or update or delete `change_log`.
+  - the round-trip test still deep-equals `data/parcels.json` after a seed.
+- [ ] Playwright, at 1280 px and 360 px, signed in as the test admin, on one synthetic parcel no other journey test uses, ending with that parcel back at its original:
+  - the Options and evidence tab opens from the edit page and by its URL;
+  - changing a check from unknown to pass updates the outcome preview, in words, before saving;
+  - saving shows the new outcome on the parcel's assessment page and the change as the latest history entry, with the admin's name;
+  - adding an evidence item, citing it from a check and saving works; removing it while it is still cited is refused, with the error beside the field;
+  - adding an option and then removing it (after confirming) works;
+  - Undo puts the previous options back, and Revert to original puts the seeded ones back;
+  - an estimated lot's Options and evidence tab saves a rating change;
+  - signed in as the test user, the edit URL with `?tab=options` gives the not-found page;
+  - no banned word appears on the tab or in the preview.
+- [ ] The accessibility check (axe) reports no issues on the Options and evidence tab, including with its errors shown and with the preview showing a change.
+- [ ] `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:db` and `npm run check:files` pass.
+- [ ] README and ARCHITECTURE.md match what was built.
+
+**Architecture:** §9.4, §10.7, §14 (D27), §16.
