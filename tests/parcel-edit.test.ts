@@ -134,7 +134,8 @@ describe("validateFactsEdit", () => {
   });
 
   it("rejects a missing field, a field that is not text, and any field it does not know", () => {
-    const { district: _omitted, ...missing } = form();
+    const missing: Record<string, unknown> = { ...form() };
+    delete missing.district;
     expect(errorsOf(missing).district).toBe("Enter a value.");
     expect(errorsOf(form({ areaHa: 4.2 as unknown as string })).areaHa).toBe("Enter a value.");
     expect(errorsOf({ ...form(), state: "Johor" }).form).toMatch(/a field it should not/);

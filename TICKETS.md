@@ -1081,14 +1081,14 @@ Added 7 December 2026 at the product owner's request. Administrators keep the da
   - **Estimated lots (D25)** cannot have their facts edited: the page says so and shows no form. Their history, if any, is still shown.
   - Options, checks, ratings and evidence are not edited in this ticket (ticket 38).
 - **Pure functions** (`lib/parcel-edit.ts`):
-  - `validateFactsEdit(input)` turns untrusted form input into typed facts, or field-level error messages.
+  - `validateFactsEdit(input, state)` turns untrusted form input into typed facts, or field-level error messages. It takes the parcel's state, which is fixed, to check that the location falls inside it.
   - `validateParcelEdit(current, draft)` runs `validateParcels([draft])` and the edit rules (§9.4): the ID, state, `estimateOf`, evidence and options are unchanged; an estimated lot's facts are unchanged.
   - `describeFactChanges(before, after)` builds the history summary, such as "Title status: Not recorded → Registered; Area: 2.4 ha → 2.5 ha". An edit that changes nothing is refused ("Nothing to save: no fact was changed.").
 - **One write path** (`lib/db/parcel-edits.ts`, §10.7). Each function runs in one transaction that locks the parcel row first:
   - `saveParcelFacts(id, input, userId)` validates (both functions above), writes the facts with `version = version + 1 … WHERE version = $n` (the check is part of the statement), and appends an `update` entry with the whole parcel before and after.
   - `undoLatestChange(id, entryId, userId)` applies the entry's `before` as a new `undo` entry (`undoes` set), only if that entry is still the parcel's latest; otherwise it is refused, because later changes were made on top of it.
   - `revertToOriginal(id, version, userId)` applies `parcel_originals` as a `revert` entry. It is refused when the parcel already matches its original.
-  - Each returns `ok`, `invalid` (field errors), `conflict` ("This parcel was changed by someone else. Reload to see the latest version.") or `not_found`. Nothing is ever written partly. `getParcelEditState(id)` and `getParcelHistory(id)` read the version, who last changed it, whether it differs from its original, and its entries, newest first, with editors' names ("editor not recorded" when the account is gone).
+  - Each returns `ok`, `invalid` (field errors), `conflict` ("This parcel was changed by someone else. Reload to see the latest version.") or `not_found`. Nothing is ever written partly. `getParcelForEdit(id)` reads, in one snapshot, the parcel, its version, who last changed it, its original (to tell whether it differs), and its history entries, newest first, with editors' names ("editor not recorded" when the account is gone).
 - **Screens**
   - `/assessment/[id]`: administrators see an **Edit parcel** link in the page header; other users do not.
   - `/admin/parcels/[id]/edit` (`requireAdmin()`; anyone else gets the not-found page, and so does an unknown ID). It holds:
