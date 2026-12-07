@@ -1202,3 +1202,71 @@ Added 7 December 2026 at the product owner's request. Administrators keep the da
 - [ ] README and ARCHITECTURE.md match what was built.
 
 **Architecture:** §9.4, §10.7, §14 (D27), §16.
+
+---
+
+## 39. Admins add and archive parcels
+
+*Added 7 Dec 2026 at the owner's request.* **Design:** no artboard; uses the existing design system (`PageHeader`, `Card`, `Field`, `Select`, `Button`, `Callout`) and the edit page from tickets 37–38. **Routes:** `/admin/parcels` (new: the parcel list, with `?show=archived`), `/admin/parcels/new` (new), `/admin/parcels/[id]/edit` (an Archive part).
+
+**Goal.** An administrator adds a new synthetic parcel in the app, and archives a parcel that should no longer be shown, without a code change or a re-seed. An archived parcel is hidden from every screen, total, count and the map, but nothing is deleted, and it can be restored. Adding, archiving and restoring are kept in the parcel's history with who did it and when.
+
+**Decisions taken with the owner (7 Dec 2026)**
+- **Any parcel can be archived and restored:** the synthetic parcels, the estimated lots (D25) and parcels added in the app. Archiving never deletes anything, so it is safe.
+- **The Add form asks for the state and every fact** (the Facts form of ticket 37, plus a state choice). Saving creates the parcel with one `retain` option, the six Gate 1 checks `unknown`, all five ratings unknown and no evidence, and opens its edit page on Options and evidence.
+- **Archive and Restore undo each other; there is no Undo on them.** The history entries for adding, archiving and restoring have no Undo button. A mistaken add is archived. Undo stays as it is for edits, undos and reverts.
+- **An archived parcel's pages give the not-found page to everyone,** administrators included: `/assessment/[id]`, `/scenarios/[id]` and `/admin/parcels/[id]/edit`. Administrators restore it from `/admin/parcels?show=archived`, a new admin page that lists the parcels (active or archived) and holds **Add parcel**.
+
+**Scope**
+- **Database** (`0009_parcel_add_archive.sql`):
+  - `parcels` gains `archived_at timestamptz NULL`, `archived_by uuid NULL` and `created_by uuid NULL` (both `REFERENCES users ON DELETE SET NULL`). `archived_by` is null unless `archived_at` is set. `created_by` is null for seeded parcels.
+  - `change_log`: events `create`, `archive` and `restore` are allowed. A `create` entry has no `before` (null) and the new parcel as `after`; every other parcel entry still has both, with the parcel's ID.
+  - Grants to `dland_app`: `INSERT` on `parcels` for the columns a new parcel needs only (`id`, `state`, the fact columns, `created_by`, `updated_at`, `updated_by`), so the app can never insert `synthetic`, `estimate_of` or a version, which keep their defaults (true, null, 0); `UPDATE` on `archived_at` and `archived_by`. Still no `DELETE` on `parcels`, no write on `parcel_originals`, and no `UPDATE` or `DELETE` on `change_log`.
+- **Seed** (§9.3): unchanged. Adding or archiving writes `change_log`, so `db:seed` refuses until `--discard-edits` is passed; with it, the seed removes app-added parcels and clears every archive mark, as it replaces all parcels.
+- **Hiding archived parcels.** `getParcels()` and `getParcel()` leave archived parcels out, so the overview, the land register, by state, land by ministry, the map, search, scenarios and the action tracker drop them. The sidebar's parcel count leaves them out. The edit write path treats an archived parcel as not found. The action tracker keeps an archived parcel's saved row but does not show it, refuses a save to it, and a tracker reset leaves it alone, so it comes back as it was on restore.
+- **Pure functions** (`lib/parcel-edit.ts`, browser-safe):
+  - `validateNewParcelForm(input)` turns untrusted form input into a state and typed facts, or field-level errors: the state must be one of the 16; the facts follow ticket 37's Facts rules exactly (`validateFactsEdit`), including the location inside the chosen state.
+  - `nextParcelId(stateName, takenIds)` gives the next free `DL-<state code>-<nnn>` (one more than the highest number used in that state, three digits). It returns null past `999`.
+  - `newParcel(id, state, facts)` builds the parcel: no evidence, one option `<id>-retain` with the six checks `unknown`, the five ratings unknown, funding `unconfirmed` and the next action "Assess this option". It passes `validateParcels()`. `estimateOf` is absent.
+  - `CHANGE_EVENT_LABELS` gains "Added", "Archived" and "Restored"; `canUndo(event)` is true only for `update`, `undo` and `revert`.
+- **Write path** (`lib/db/parcel-edits.ts`), each in one transaction:
+  - `createParcel(input, userId)`: validates the form, takes a transaction-scoped advisory lock so two adds cannot pick the same ID, works out the next free ID for the state over every parcel (archived ones too, so an ID is never reused), inserts the parcel and its rows, and appends a `create` entry. Refused when the state has no free ID.
+  - `archiveParcel(id, version, userId)` and `restoreParcel(id, version, userId)`: lock the parcel row, check `version`, set or clear `archived_at` and `archived_by`, add 1 to `version`, and append an `archive` or `restore` entry with the whole parcel as `before` and `after`. Archiving an archived parcel, or restoring an active one, is refused. A restored parcel must still pass `validateParcels()`.
+  - `undoLatestChange` refuses an entry whose event cannot be undone ("Archive and restore undo each other; an added parcel is archived instead").
+  - `getParcelForEdit(id)` also returns whether the parcel has a saved action tracker row (for the archive confirmation) and whether it was added in the app. `getParcelList(show)` lists active or archived parcels for the admin page: ID, state, district, ministry, area, estimated or added in the app, version, and the last change or the archive with who and when.
+- **Screens**
+  - **Administration → Parcels** in the sidebar (admins only), opening `/admin/parcels` (`requireAdmin()`; anyone else gets the not-found page). Two views as links, **Active** and **Archived** (`?show=archived`), and an **Add parcel** button. Each row links to the parcel's edit page (active) or has **Restore** (archived). Restore is announced, and focus moves to the message.
+  - `/admin/parcels/new` (`requireAdmin()`): a State choice, then the Facts fields, with errors beside each field and the typed values kept. The same reminder as the edit page that values must be synthetic or invented until D26. Saving opens the new parcel's edit page on Options and evidence, with a message naming the new ID.
+  - `/admin/parcels/[id]/edit` gains an **Archive parcel** part for every parcel. It asks for confirmation first, naming the parcel and, if it has one, its saved action tracker row ("its saved action tracker row is kept, and comes back if the parcel is restored"). After archiving, the page opens the Archived view, which says the parcel was archived. A parcel added in the app says, under Revert, that it has no original and can be archived instead. The history shows Added, Archived and Restored entries without Undo.
+  - Server Actions (`requireAdmin()` first, outside the `try`). After a successful add or archive the page itself opens the next page (the new parcel's edit page, or the Archived view), because an archived parcel's edit page no longer exists; `restore` refreshes the list. A database failure shows a short message and saves nothing.
+  - Works at 360 px and 1280 px and by keyboard.
+- **Docs:** ARCHITECTURE.md §9.2 (the new columns and events), §9.5 (archived parcels left out), §10.2 (routes), §10.7 (what ticket 39 built), §16 (the grants); README (the routes); `docs/demo-check.md` (the add, archive and restore check).
+
+**Acceptance criteria**
+- [ ] Unit tests check that:
+  - `validateNewParcelForm` accepts a full form and blanks as `null`, and rejects a missing or unknown state, each fact error from ticket 37 (with its field's message), a location outside the chosen state, and an extra field;
+  - `nextParcelId` gives `-001` for a state with none, one more than the highest number (not the count), ignores other states and other ID forms, and returns null past `999`;
+  - `newParcel` passes `validateParcels()`, has one `retain` option with the six criteria `unknown`, all ratings `null`, no evidence and no `estimateOf`;
+  - `canUndo` is false for `create`, `archive` and `restore`;
+  - the Administration group has a Parcels link for administrators only.
+- [ ] Database tests (`npm run test:db`) check that:
+  - an add inserts the parcel with the next free ID, `created_by`, version 0, its rows, and one `create` entry with no `before`; the parcel read back deep-equals `newParcel`;
+  - two adds in the same state at once get two different IDs; an ID of an archived parcel is not reused; an invalid add writes nothing;
+  - archiving hides the parcel from `getParcels()`, `getParcel()`, the sidebar count and the edit read, adds 1 to `version` and appends one `archive` entry; restoring brings it back unchanged and appends a `restore` entry;
+  - archiving from a stale version, archiving twice and restoring an active parcel are refused and write nothing; an edit, undo or revert of an archived parcel is not found;
+  - an archived parcel's saved action tracker row is kept, not listed, not saveable, and not cleared by a reset; after restore it is shown again;
+  - undo of a `create`, `archive` or `restore` entry is refused;
+  - the app role can insert a parcel and set `archived_at`, but cannot insert one with `synthetic` false, `estimate_of` set or a chosen version, delete a parcel, or update or delete `change_log`;
+  - the round-trip test still deep-equals `data/parcels.json` after a seed, and a seed with `--discard-edits` removes added parcels and archive marks.
+- [ ] Playwright, at 1280 px and 360 px, signed in as the test admin:
+  - Administration → Parcels opens the list; Add parcel opens the form; a bad area shows its error beside the field and nothing is added;
+  - adding a parcel in a chosen state opens its edit page with its new ID, and it appears in the land register;
+  - archiving it (after confirming) opens the Archived view; it is gone from the land register and its assessment page gives the not-found page;
+  - Restore brings it back to the land register; archiving it again leaves the database clean for the next run (an added parcel can only be archived);
+  - signed in as the test user, there is no Parcels link, and `/admin/parcels` and `/admin/parcels/new` give the not-found page;
+  - no banned word appears on the list, the Add form or the archive confirmation.
+- [ ] The accessibility check (axe) reports no issues on the parcel list (both views) and the Add form, including with its errors shown.
+- [ ] `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:db` and `npm run check:files` pass.
+- [ ] README and ARCHITECTURE.md match what was built.
+
+**Architecture:** §9.2, §9.3, §9.5, §10.2, §10.7, §14 (D27), §16.

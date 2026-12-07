@@ -3,11 +3,19 @@
 import { refresh } from "next/cache";
 import { describeError } from "@/lib/auth/messages";
 import { requireAdmin } from "@/lib/auth/session";
-import { revertToOriginal, saveParcelFacts, saveParcelOptions, undoLatestChange, type ParcelEditOutcome } from "@/lib/db/parcel-edits";
+import {
+  archiveParcel,
+  revertToOriginal,
+  saveParcelFacts,
+  saveParcelOptions,
+  undoLatestChange,
+  type ParcelEditOutcome,
+} from "@/lib/db/parcel-edits";
 import { EDIT_FAILED } from "@/lib/parcel-edit";
 
 // Server Actions for editing a parcel: its facts (ticket 37), and its options,
-// checks, ratings and evidence (ticket 38; ARCHITECTURE.md §10.7, D27).
+// checks, ratings and evidence (ticket 38), and archiving it (ticket 39;
+// ARCHITECTURE.md §10.7, D27).
 //
 // Each action calls requireAdmin() first, outside its try/catch: a caller
 // without a valid session is redirected to /login, and a signed-in
@@ -21,7 +29,11 @@ export type EditActionResult =
   /** The database could not be reached, or failed. Nothing was changed. */
   | { ok: false; reason: "error"; message: string };
 
-async function run(name: string, change: (userId: string) => Promise<ParcelEditOutcome>): Promise<EditActionResult> {
+async function run(
+  name: string,
+  change: (userId: string) => Promise<ParcelEditOutcome>,
+  { refreshPage = true } = {},
+): Promise<EditActionResult> {
   const admin = await requireAdmin();
   let result: ParcelEditOutcome;
   try {
@@ -30,7 +42,7 @@ async function run(name: string, change: (userId: string) => Promise<ParcelEditO
     console.error(`Parcel edit (${name}) failed: ${describeError(error)}`);
     return { ok: false, reason: "error", message: EDIT_FAILED };
   }
-  if (result.ok) refresh();
+  if (result.ok && refreshPage) refresh();
   return result;
 }
 
@@ -52,4 +64,12 @@ export async function undoChange(parcelId: unknown, entryId: unknown): Promise<E
 /** Puts the whole parcel back to its original (seeded) version. */
 export async function revertParcel(parcelId: unknown, version: unknown): Promise<EditActionResult> {
   return run("revert", (userId) => revertToOriginal(parcelId, version, userId));
+}
+
+/**
+ * Archives the parcel (ticket 39). The page then opens the Archived list
+ * itself: an archived parcel's edit page is not found, so it is not refreshed.
+ */
+export async function archive(parcelId: unknown, version: unknown): Promise<EditActionResult> {
+  return run("archive", (userId) => archiveParcel(parcelId, version, userId), { refreshPage: false });
 }

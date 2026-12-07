@@ -145,20 +145,26 @@ async function saveEdit(input: unknown, changedBy: string): Promise<UpdateAction
 }
 
 /**
- * Deletes every saved row, which restores all the defaults, and records one
+ * Deletes every saved row of a parcel that is not archived, which restores
+ * all the defaults the tracker shows, and records one
  * `reset` entry in `action_history`, naming `changedBy` (the signed-in
  * user's ID). Returns how many rows were deleted.
  */
 export async function resetActionRows(changedBy: string): Promise<{ deleted: number }> {
   return withTransaction(async (client) => {
-    const deleted = await client.query("DELETE FROM action_rows");
+    // An archived parcel's saved row is kept for when it is restored (ticket 39).
+    const deleted = await client.query(
+      "DELETE FROM action_rows WHERE parcel_id IN (SELECT id FROM parcels WHERE archived_at IS NULL)",
+    );
     await client.query(`INSERT INTO action_history (event, changed_by) VALUES ('reset', $1)`, [changedBy]);
     return { deleted: deleted.rowCount ?? 0 };
   });
 }
 
 async function parcelExists(client: Queryable, parcelId: string): Promise<boolean> {
-  const { rowCount } = await client.query("SELECT 1 FROM parcels WHERE id = $1", [parcelId]);
+  // An archived parcel is not shown, so its row cannot be saved (ticket 39).
+  // FOR SHARE: an archive waits for this save, and this save for an archive.
+  const { rowCount } = await client.query("SELECT 1 FROM parcels WHERE id = $1 AND archived_at IS NULL FOR SHARE", [parcelId]);
   return (rowCount ?? 0) > 0;
 }
 

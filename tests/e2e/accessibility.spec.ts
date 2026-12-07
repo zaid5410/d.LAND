@@ -303,7 +303,7 @@ test.describe("on a phone", () => {
   }
 });
 
-// The administrators' pages (tickets 22, 24 and 31), signed in as the test admin.
+// The administrators' pages (tickets 22, 24, 31 and 39), signed in as the test admin.
 test.describe("signed in as an administrator", () => {
   test.use({ storageState: "playwright/.auth/admin.json" });
 
@@ -323,6 +323,10 @@ test.describe("signed in as an administrator", () => {
       path: "/admin/ministries?q=zzzz",
       shows: (page) => expect(page.getByText("No ministries match these filters")).toBeVisible(),
     },
+    // Ticket 39: the parcel list, both views, and the Add form. These only read.
+    { name: "Parcels", path: "/admin/parcels", shows: (page) => expect(page.getByTestId("parcel-list")).toBeVisible() },
+    { name: "Parcels, archived", path: "/admin/parcels?show=archived" },
+    { name: "Add parcel", path: "/admin/parcels/new", shows: (page) => expect(page.getByRole("form", { name: "New parcel" })).toBeVisible() },
   ];
 
   for (const screen of ADMIN_SCREENS) {

@@ -92,6 +92,26 @@ describe("the dland_app role", () => {
     await owner.query("DELETE FROM parcel_originals");
   });
 
+  it("adds a parcel with the default marks, archives and restores it, and logs it (ticket 39)", async () => {
+    await app.query(
+      `INSERT INTO parcels (id, state, district, ministry, area_ha, utilisation, created_by, updated_at, updated_by)
+       VALUES ('P3', 's', 'd', 'm', 1, 'idle', NULL, now(), NULL)`,
+    );
+    expect((await app.query("SELECT synthetic, estimate_of, version FROM parcels WHERE id = 'P3'")).rows).toEqual([
+      { synthetic: true, estimate_of: null, version: 0 },
+    ]);
+    await app.query("UPDATE parcels SET archived_at = now(), archived_by = NULL, version = version + 1 WHERE id = 'P3'");
+    await app.query("UPDATE parcels SET archived_at = NULL, archived_by = NULL WHERE id = 'P3'");
+    await app.query(
+      `INSERT INTO change_log (entity, entity_id, event, before, after, summary)
+       VALUES ('parcel', 'P3', 'create', NULL, '{"id":"P3"}', 'Added P3'),
+              ('parcel', 'P3', 'archive', '{"id":"P3"}', '{"id":"P3"}', 'Archived P3'),
+              ('parcel', 'P3', 'restore', '{"id":"P3"}', '{"id":"P3"}', 'Restored P3')`,
+    );
+    await owner.query("DELETE FROM change_log");
+    await owner.query("DELETE FROM parcels WHERE id = 'P3'");
+  });
+
   it("adds, changes and deletes a parcel's evidence, options, checks, ratings and citations (ticket 38)", async () => {
     await app.query("INSERT INTO evidence (parcel_id, id, sort_order, description, source) VALUES ('P1', 'E1', 0, 'd', 's')");
     await app.query("INSERT INTO options (parcel_id, id, sort_order, pathway, funding_status, next_action) VALUES ('P1', 'O1', 0, 'retain', 'identified', 'x')");
@@ -173,7 +193,19 @@ describe("the dland_app role", () => {
   });
 
   it.each([
-    ["insert a parcel", "INSERT INTO parcels (id, state, district, ministry, area_ha, utilisation) VALUES ('P2', 's', 'd', 'm', 1, 'idle')"],
+    // Ticket 39: it may add a parcel, but only with the defaults for these.
+    [
+      "insert a parcel that is not synthetic",
+      "INSERT INTO parcels (id, state, district, ministry, area_ha, utilisation, synthetic) VALUES ('P2', 's', 'd', 'm', 1, 'idle', false)",
+    ],
+    [
+      "insert an estimated lot",
+      "INSERT INTO parcels (id, state, district, ministry, area_ha, utilisation, estimate_of) VALUES ('P2', 's', 'd', 'm', 1, 'idle', 'kl_idle_figure')",
+    ],
+    [
+      "insert a parcel at a chosen version",
+      "INSERT INTO parcels (id, state, district, ministry, area_ha, utilisation, version) VALUES ('P2', 's', 'd', 'm', 1, 'idle', 7)",
+    ],
     ["change a parcel's state", "UPDATE parcels SET state = 'Johor'"],
     ["change a parcel's ID", "UPDATE parcels SET id = 'P9'"],
     ["mark a parcel as an estimated lot", "UPDATE parcels SET estimate_of = 'kl_idle_figure'"],

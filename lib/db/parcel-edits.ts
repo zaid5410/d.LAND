@@ -1,20 +1,27 @@
 import "server-only";
 import {
+  canUndo,
   changeSummary,
+  newParcel,
+  nextParcelId,
   NOTHING_CHANGED,
   NOTHING_TO_SAVE,
   sameParcel,
   validateFactsEdit,
+  validateNewParcelForm,
   validateOptionsEdit,
   validateParcelEdit,
+  type ChangeEventName,
+  type NewParcelErrors,
 } from "../parcel-edit";
 import { insertTable, TABLES, toRows } from "../parcel-rows";
 import type { Parcel } from "../types";
 import { validateParcels } from "../validation";
-import { isLookupId, withTransaction, type Queryable } from "./client";
+import { isLookupId, query, withTransaction, type Queryable } from "./client";
 import { ParcelDataError, readParcelIn } from "./parcels";
 
-// Editing a parcel (tickets 37 and 38; ARCHITECTURE.md §9.2, §10.7, D27).
+// Editing, adding and archiving a parcel (tickets 37–39; ARCHITECTURE.md §9.2,
+// §10.7, D27).
 //
 // One write path for every change: the Facts form, the Options and evidence
 // form, undo and revert to original. Each runs in ONE transaction that locks
@@ -24,6 +31,12 @@ import { ParcelDataError, readParcelIn } from "./parcels";
 // succeed), the parcel's rows in the six tables under it (replaced, with the
 // same row building as the seed: lib/parcel-rows.ts), and one `change_log`
 // entry with the whole parcel before and after. Nothing is ever written partly.
+//
+// Ticket 39 adds three changes beside it: createParcel (a new parcel and a
+// `create` entry), and archiveParcel and restoreParcel (set or clear
+// `archived_at`, with 1 added to the version and an `archive` or `restore`
+// entry). An archived parcel cannot be edited: every edit treats it as not
+// found, as every screen does.
 
 /** Shown when a change is refused because the parcel changed since the page loaded. */
 export const EDIT_CONFLICT_MESSAGE = "This parcel was changed by someone else. Reload to see the latest version.";
@@ -34,6 +47,13 @@ export const ESTIMATED_LOT_MESSAGE =
   "An estimated lot's facts cannot be changed: they are a share of a learning figure's totals (D25).";
 export const ALREADY_ORIGINAL_MESSAGE = "This parcel already matches its original version.";
 export const NO_ORIGINAL_MESSAGE = "This parcel has no original version to go back to.";
+/** Shown when Undo is pressed on an add, archive or restore (ticket 39). */
+export const CANNOT_UNDO_MESSAGE =
+  "Adding, archiving and restoring cannot be undone here: Archive and Restore undo each other, and a parcel added by mistake is archived.";
+export const ALREADY_ARCHIVED_MESSAGE = "This parcel is already archived.";
+export const NOT_ARCHIVED_MESSAGE = "This parcel is not archived, so there is nothing to restore.";
+/** Shown when a state has used every parcel number (ticket 39). */
+export const NO_FREE_ID_MESSAGE = "This state has no free parcel ID left (the numbers go up to 999).";
 
 /** Field-level messages: a form field's name or path, or `form` and `version`. */
 export type EditErrors = Partial<Record<string, string>>;
@@ -53,22 +73,27 @@ type Refusal = Exclude<ParcelEditOutcome, { ok: true }>;
 /** `parcels.version` is a Postgres integer. */
 const MAX_VERSION = 2_147_483_647;
 
-type ChangeEvent = "update" | "undo" | "revert";
+type ChangeEvent = ChangeEventName;
 
 const conflict: Refusal = { ok: false, reason: "conflict", message: EDIT_CONFLICT_MESSAGE };
 
 interface Locked {
   version: number;
   parcel: Parcel;
+  archived: boolean;
 }
 
-/** Locks the parcel row until the transaction ends, and reads the parcel. Null if there is none. */
-async function lockParcel(client: Queryable, id: string): Promise<Locked | null> {
-  const { rows } = await client.query("SELECT version FROM parcels WHERE id = $1 FOR UPDATE", [id]);
-  const row = rows[0] as { version: number } | undefined;
-  if (!row) return null;
+/**
+ * Locks the parcel row until the transaction ends, and reads the parcel. Null
+ * if there is none, or if it is archived unless `includeArchived` (ticket 39:
+ * only archive and restore act on an archived parcel).
+ */
+async function lockParcel(client: Queryable, id: string, includeArchived = false): Promise<Locked | null> {
+  const { rows } = await client.query("SELECT version, archived_at IS NOT NULL AS archived FROM parcels WHERE id = $1 FOR UPDATE", [id]);
+  const row = rows[0] as { version: number; archived: boolean } | undefined;
+  if (!row || (row.archived && !includeArchived)) return null;
   const parcel = await readParcelIn(client, id);
-  return parcel ? { version: row.version, parcel } : null;
+  return parcel ? { version: row.version, parcel, archived: row.archived } : null;
 }
 
 /** The six tables under `parcels`, in insert order (parents before children). */
@@ -233,6 +258,7 @@ function entryIdOf(value: unknown): string | null {
 
 interface StoredEntry {
   id: string;
+  event: ChangeEvent;
   before: unknown;
   after: unknown;
 }
@@ -252,13 +278,14 @@ export async function undoLatestChange(id: unknown, entryId: unknown, userId: st
     if (!locked) return { ok: false, reason: "not_found" };
     const { parcel, version } = locked;
     const { rows } = await client.query(
-      `SELECT id::text AS id, before, after FROM change_log
+      `SELECT id::text AS id, event, before, after FROM change_log
         WHERE entity = 'parcel' AND entity_id = $1
         ORDER BY change_log.id DESC LIMIT 1`,
       [id],
     );
     const latest = rows[0] as StoredEntry | undefined;
     if (!latest || latest.id !== wanted) return { ok: false, reason: "conflict", message: UNDO_NOT_LATEST_MESSAGE };
+    if (!canUndo(latest.event)) return { ok: false, reason: "refused", message: CANNOT_UNDO_MESSAGE };
 
     // The parcel must still be exactly what the entry left it as.
     const after = validateParcels([latest.after]);
@@ -297,6 +324,160 @@ export async function revertToOriginal(id: unknown, version: unknown, userId: st
     }
     const summary = `Reverted to original: ${changeSummary(parcel, target.data, "nothing changed")}`;
     const written = await writeParcel(client, parcel, target.data, locked.version, userId, "revert", summary);
+    return written ? { ok: true, ...written } : conflict;
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Adding, archiving and restoring (ticket 39)
+// ---------------------------------------------------------------------------
+
+export type CreateParcelOutcome =
+  | { ok: true; id: string; version: number; entryId: string }
+  /** The form failed validation. Field-level messages; nothing was written. */
+  | { ok: false; reason: "invalid"; errors: NewParcelErrors }
+  /** The state has no free parcel ID. Nothing was written. */
+  | { ok: false; reason: "refused"; message: string };
+
+/**
+ * Two adds at once must not pick the same ID. A transaction-scoped advisory
+ * lock needs no table privilege and is released when the transaction ends.
+ */
+const CREATE_LOCK_KEY = "dland.parcels.create";
+
+/**
+ * Adds a parcel from the untrusted Add form (ticket 39, §10.7): validates it,
+ * gives it the next free ID for its state, over every parcel, archived ones
+ * too, so an ID is never reused, and inserts it with one `retain` option and
+ * every check and rating unknown (newParcel), then appends a `create` entry.
+ * `userId` is the signed-in administrator.
+ */
+export async function createParcel(input: unknown, userId: string): Promise<CreateParcelOutcome> {
+  const form = validateNewParcelForm(input);
+  if (!form.ok) return { ok: false, reason: "invalid", errors: form.errors };
+  const { state, facts } = form.data;
+  return withTransaction(async (client): Promise<CreateParcelOutcome> => {
+    await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [CREATE_LOCK_KEY]);
+    const { rows } = await client.query("SELECT id FROM parcels WHERE state = $1", [state]);
+    const id = nextParcelId(state, (rows as { id: string }[]).map((r) => r.id));
+    if (id === null) return { ok: false, reason: "refused", message: NO_FREE_ID_MESSAGE };
+
+    // The same checks as an edit, with the new parcel as its own "current".
+    const built = newParcel(id, state, facts);
+    const checked = validateParcelEdit(built, built);
+    if (!checked.ok) return { ok: false, reason: "invalid", errors: { form: checked.errors.join(" ") } };
+    const parcel = checked.data;
+
+    // Only the columns the app role may insert (0009): `synthetic`,
+    // `estimate_of` and `version` keep their defaults (true, NULL, 0).
+    await client.query(
+      `INSERT INTO parcels
+         (id, state, district, ministry, area_ha, utilisation, title_status,
+          annual_holding_cost_myr, indicative_value_myr, lat, lng, created_by, updated_at, updated_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, now(), $12)`,
+      [
+        parcel.id,
+        parcel.state,
+        parcel.district,
+        parcel.ministry,
+        parcel.areaHa,
+        parcel.utilisation,
+        parcel.titleStatus,
+        parcel.annualHoldingCostMyr,
+        parcel.indicativeValueMyr,
+        parcel.location?.lat ?? null,
+        parcel.location?.lng ?? null,
+        userId,
+      ],
+    );
+    const childRows = toRows([parcel]);
+    for (const { table, columns } of CHILD_TABLES) await insertTable(client, table, columns, childRows[table]);
+
+    const summary = `Added ${parcel.id}: ${parcel.state}, ${parcel.ministry}, ${parcel.areaHa} ha, with one Retain option to assess`;
+    const entry = await client.query(
+      `INSERT INTO change_log (entity, entity_id, event, before, after, summary, changed_by)
+       VALUES ('parcel', $1, 'create', NULL, $2::jsonb, $3, $4)
+       RETURNING id::text AS id`,
+      [parcel.id, JSON.stringify(parcel), summary, userId],
+    );
+    return { ok: true, id: parcel.id, version: 0, entryId: (entry.rows[0] as { id: string }).id };
+  });
+}
+
+/** Whether the parcel has a saved action tracker row. */
+async function hasSavedAction(client: Queryable, id: string): Promise<boolean> {
+  const { rowCount } = await client.query("SELECT 1 FROM action_rows WHERE parcel_id = $1", [id]);
+  return (rowCount ?? 0) > 0;
+}
+
+/**
+ * Sets or clears the archive mark on the locked parcel at `fromVersion`, adds
+ * 1 to its version, and appends an `archive` or `restore` entry with the
+ * whole parcel as `before` and `after` (only the mark changes, and it is not
+ * part of the parcel). Null, having written nothing, if the version moved on.
+ */
+async function writeArchive(
+  client: Queryable,
+  parcel: Parcel,
+  fromVersion: number,
+  userId: string,
+  event: "archive" | "restore",
+  summary: string,
+): Promise<{ version: number; entryId: string } | null> {
+  const archive = event === "archive";
+  const { rows } = await client.query(
+    `UPDATE parcels
+        SET archived_at = CASE WHEN $3 THEN now() END, archived_by = CASE WHEN $3 THEN $4::uuid END,
+            version = version + 1, updated_at = now(), updated_by = $4
+      WHERE id = $1 AND version = $2
+     RETURNING version`,
+    [parcel.id, fromVersion, archive, userId],
+  );
+  const updated = rows[0] as { version: number } | undefined;
+  if (!updated) return null;
+  const snapshot = JSON.stringify(parcel);
+  const entry = await client.query(
+    `INSERT INTO change_log (entity, entity_id, event, before, after, summary, changed_by)
+     VALUES ('parcel', $1, $2, $3::jsonb, $3::jsonb, $4, $5)
+     RETURNING id::text AS id`,
+    [parcel.id, event, snapshot, summary, userId],
+  );
+  return { version: updated.version, entryId: (entry.rows[0] as { id: string }).id };
+}
+
+/**
+ * Archives a parcel (ticket 39): it is hidden from every screen, total, count
+ * and the map, but nothing is deleted, its saved action tracker row is kept,
+ * and it can be restored. `version` is the version the page showed.
+ */
+export async function archiveParcel(id: unknown, version: unknown, userId: string): Promise<ParcelEditOutcome> {
+  if (!isLookupId(id)) return { ok: false, reason: "not_found" };
+  return withTransaction(async (client) => {
+    const locked = await lockParcel(client, id, true);
+    if (!locked) return { ok: false, reason: "not_found" };
+    if (locked.archived) return { ok: false, reason: "refused", message: ALREADY_ARCHIVED_MESSAGE };
+    if (typeof version !== "number" || version !== locked.version) return conflict;
+    const kept = (await hasSavedAction(client, id)) ? "; its saved action tracker row is kept" : "";
+    const summary = `Archived ${id}: hidden from every screen, total and the map${kept}`;
+    const written = await writeArchive(client, locked.parcel, locked.version, userId, "archive", summary);
+    return written ? { ok: true, ...written } : conflict;
+  });
+}
+
+/**
+ * Restores an archived parcel (ticket 39): it is shown again everywhere, as it
+ * was when archived, with its saved action tracker row if it had one.
+ * `version` is the version the archived list showed.
+ */
+export async function restoreParcel(id: unknown, version: unknown, userId: string): Promise<ParcelEditOutcome> {
+  if (!isLookupId(id)) return { ok: false, reason: "not_found" };
+  return withTransaction(async (client) => {
+    const locked = await lockParcel(client, id, true);
+    if (!locked) return { ok: false, reason: "not_found" };
+    if (!locked.archived) return { ok: false, reason: "refused", message: NOT_ARCHIVED_MESSAGE };
+    if (typeof version !== "number" || version !== locked.version) return conflict;
+    const summary = `Restored ${id}: shown again on every screen`;
+    const written = await writeArchive(client, locked.parcel, locked.version, userId, "restore", summary);
     return written ? { ok: true, ...written } : conflict;
   });
 }
@@ -345,23 +526,30 @@ export interface ParcelForEdit {
   history: ParcelChange[];
   /** Whether there are more entries than `history` holds. */
   moreHistory: boolean;
+  /** Whether it has a saved action tracker row, which archiving keeps (ticket 39). */
+  hasSavedAction: boolean;
+  /** Whether it was added in the app (ticket 39), so it has no original. */
+  addedInApp: boolean;
 }
 
 /**
  * Everything the edit page shows for one parcel, read in one snapshot, or
- * null if there is no such parcel. Stored data that fails validation throws,
+ * null if there is no such parcel or it is archived (ticket 39). Stored data that fails validation throws,
  * as it does in getParcel().
  */
 export async function getParcelForEdit(id: string): Promise<ParcelForEdit | null> {
   if (!isLookupId(id)) return null;
   return withTransaction(async (client) => {
     const { rows } = await client.query(
-      `SELECT p.version, p.updated_at, u.name AS updated_by
+      `SELECT p.version, p.updated_at, u.name AS updated_by, p.created_by IS NOT NULL AS added_in_app,
+              EXISTS (SELECT 1 FROM action_rows a WHERE a.parcel_id = p.id) AS has_saved_action
          FROM parcels p LEFT JOIN users u ON u.id = p.updated_by
-        WHERE p.id = $1`,
+        WHERE p.id = $1 AND p.archived_at IS NULL`,
       [id],
     );
-    const row = rows[0] as { version: number; updated_at: Date | null; updated_by: string | null } | undefined;
+    const row = rows[0] as
+      | { version: number; updated_at: Date | null; updated_by: string | null; added_in_app: boolean; has_saved_action: boolean }
+      | undefined;
     if (!row) return null;
     const parcel = await readParcelIn(client, id);
     if (!parcel) return null;
@@ -392,6 +580,69 @@ export async function getParcelForEdit(id: string): Promise<ParcelForEdit | null
       original,
       history: history.slice(0, HISTORY_LIMIT),
       moreHistory: history.length > HISTORY_LIMIT,
+      hasSavedAction: row.has_saved_action,
+      addedInApp: row.added_in_app,
     };
   }, "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+}
+
+// ---------------------------------------------------------------------------
+// Reading, for the parcel list (ticket 39)
+// ---------------------------------------------------------------------------
+
+/** One parcel in the admin list: its facts for finding it, and its latest change. */
+export interface ParcelListItem {
+  id: string;
+  state: string;
+  district: string;
+  ministry: string;
+  areaHa: number;
+  /** An estimated lot (D25). */
+  estimated: boolean;
+  /** Added in the app (ticket 39), not seeded. */
+  addedInApp: boolean;
+  /** The version Restore must name. */
+  version: number;
+  /** For an archived parcel, when it was archived and by whom; otherwise its last change. Nulls if not recorded. */
+  changedAt: string | null;
+  changedBy: string | null;
+}
+
+/** Active parcels, or archived ones (`show` = "archived"), ordered by ID. */
+export async function getParcelList(show: "active" | "archived"): Promise<ParcelListItem[]> {
+  const archived = show === "archived";
+  const rows = await query<{
+    id: string;
+    state: string;
+    district: string;
+    ministry: string;
+    area_ha: number;
+    estimated: boolean;
+    added_in_app: boolean;
+    version: number;
+    changed_at: Date | null;
+    changed_by: string | null;
+  }>(
+    `SELECT p.id, p.state, p.district, p.ministry, p.area_ha::float8 AS area_ha,
+            p.estimate_of IS NOT NULL AS estimated, p.created_by IS NOT NULL AS added_in_app, p.version,
+            CASE WHEN $1 THEN p.archived_at ELSE p.updated_at END AS changed_at,
+            u.name AS changed_by
+       FROM parcels p
+       LEFT JOIN users u ON u.id = CASE WHEN $1 THEN p.archived_by ELSE p.updated_by END
+      WHERE (p.archived_at IS NOT NULL) = $1
+      ORDER BY p.id COLLATE "C"`,
+    [archived],
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    state: r.state,
+    district: r.district,
+    ministry: r.ministry,
+    areaHa: r.area_ha,
+    estimated: r.estimated,
+    addedInApp: r.added_in_app,
+    version: r.version,
+    changedAt: r.changed_at?.toISOString() ?? null,
+    changedBy: r.changed_by,
+  }));
 }

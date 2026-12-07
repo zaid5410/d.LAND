@@ -1,4 +1,5 @@
 import { BAND_LABELS, CHECK_STATUS_LABELS, GATE1_STATUS_LABELS } from "./assessment";
+import { isStateName, stateInfo } from "./config/geography";
 import { isMinistryCode } from "./config/ministries";
 import { DIMENSION_LABELS, PATHWAY_LABELS } from "./decision-engine";
 import { formatDate } from "./format";
@@ -41,6 +42,8 @@ import { isIsoDate, MALAYSIA_BOUNDS, UTILISATIONS, validateParcels } from "./val
 // 3. describeParcelChanges(before, after) writes the history line.
 // 4. compareOutcomes(before, after) says, in words, how a draft changes the
 //    engine's outcome, for the preview (ticket 38).
+// 5. validateNewParcelForm(input), nextParcelId(state, ids) and newParcel(id,
+//    state, facts) add a parcel (ticket 39).
 
 /** The facts the Facts form edits, in form order. State is shown but fixed: the parcel ID carries its code. */
 export const FACT_FIELDS = [
@@ -97,12 +100,24 @@ export const EDIT_FAILED = "The change could not be saved, and nothing was chang
 export const PARCEL_GONE = "This parcel no longer exists. Go back to the land register to see the current list.";
 
 /** The kinds of entry in a parcel's history, as the page names them. */
-export type ChangeEventName = "update" | "undo" | "revert";
+export type ChangeEventName = "update" | "undo" | "revert" | "create" | "archive" | "restore";
 export const CHANGE_EVENT_LABELS: Readonly<Record<ChangeEventName, string>> = {
   update: "Edit",
   undo: "Undo",
   revert: "Revert to original",
+  create: "Added",
+  archive: "Archived",
+  restore: "Restored",
 };
+
+/**
+ * Whether a history entry of this kind can be undone (ticket 39). Adding,
+ * archiving and restoring cannot: Archive and Restore undo each other, and a
+ * parcel added by mistake is archived.
+ */
+export function canUndo(event: ChangeEventName): boolean {
+  return event === "update" || event === "undo" || event === "revert";
+}
 
 // ---------------------------------------------------------------------------
 // 1. The form
@@ -1207,4 +1222,124 @@ export function compareOutcomes(before: ParcelRecommendation, after: ParcelRecom
     }
   }
   return { parcel, parcelChanges, options: rows, changed: parcelChanges.length > 0 || rows.some((r) => r.changes.length > 0) };
+}
+
+// ---------------------------------------------------------------------------
+// 5. Adding a parcel (ticket 39)
+// ---------------------------------------------------------------------------
+
+/** The Add parcel form: a state, then the Facts form's fields. */
+export interface NewParcelForm extends FactsForm {
+  state: string;
+}
+
+export type NewParcelErrors = Partial<Record<FactsFormField | "state" | "location" | "form", string>>;
+
+export interface NewParcelInput {
+  state: string;
+  facts: ParcelFacts;
+}
+
+export type NewParcelResult = { ok: true; data: NewParcelInput } | { ok: false; errors: NewParcelErrors };
+
+/** The Add form's starting values: no state chosen, every fact blank. */
+export function emptyNewParcelForm(): NewParcelForm {
+  return {
+    state: "",
+    district: "",
+    ministry: "",
+    areaHa: "",
+    utilisation: "",
+    titleStatus: "",
+    annualHoldingCostMyr: "",
+    indicativeValueMyr: "",
+    lat: "",
+    lng: "",
+  };
+}
+
+/**
+ * Turns the untrusted Add parcel form into a state and typed facts, or one
+ * message per field. The facts follow the Facts form's rules exactly
+ * (validateFactsEdit), with the location inside the chosen state.
+ */
+export function validateNewParcelForm(input: unknown): NewParcelResult {
+  if (typeof input !== "object" || input === null || Array.isArray(input)) {
+    return { ok: false, errors: { form: "The form could not be read. Reload the page and try again." } };
+  }
+  const { state: rawState, ...rest } = input as Record<string, unknown>;
+  if ("version" in rest) {
+    return { ok: false, errors: { form: "The form sent a field it should not. Reload the page and try again." } };
+  }
+  const stateText = typeof rawState === "string" ? rawState.trim() : "";
+  const state = isStateName(stateText) ? stateText : null;
+  const errors: NewParcelErrors = {};
+  if (state === null) errors.state = "Choose a state from the list.";
+
+  // The facts follow the Facts form's rules (version 0 stands in for the
+  // version a new parcel does not have yet). Without a state, every fact is
+  // checked except whether the point is inside it.
+  const facts = validateFactsEdit({ ...rest, version: 0 }, state ?? "");
+  if (!facts.ok) {
+    for (const [field, message] of Object.entries(facts.errors)) {
+      if (field === "version") continue;
+      if (field === "location" && state === null && message?.startsWith("This point is outside")) continue;
+      errors[field as keyof NewParcelErrors] = message;
+    }
+  }
+  if (!facts.ok || state === null) {
+    if (Object.keys(errors).length === 0) errors.form = "The form could not be read. Reload the page and try again.";
+    return { ok: false, errors };
+  }
+  return { ok: true, data: { state, facts: facts.data.facts } };
+}
+
+/** The highest number a generated parcel ID may have: three digits. */
+export const PARCEL_NUMBER_MAX = 999;
+
+/**
+ * The next free parcel ID for a state: `DL-<state code>-<nnn>`, one more than
+ * the highest number already used in that state (not the count, so a gap is
+ * never filled and an ID is never reused). Null for an unknown state, or when
+ * the state has used every number up to PARCEL_NUMBER_MAX.
+ */
+export function nextParcelId(state: string, takenIds: Iterable<string>): string | null {
+  const code = stateInfo(state)?.code;
+  if (code === undefined) return null;
+  const pattern = new RegExp(`^DL-${code}-(\\d{3})$`);
+  let max = 0;
+  for (const id of takenIds) {
+    const match = pattern.exec(id);
+    if (match) max = Math.max(max, Number(match[1]));
+  }
+  if (max >= PARCEL_NUMBER_MAX) return null;
+  return `DL-${code}-${String(max + 1).padStart(3, "0")}`;
+}
+
+/**
+ * A new parcel, ready to edit: its facts, no evidence, and one `retain`
+ * option with the six Gate 1 checks unknown and every rating unknown. It is
+ * synthetic like every parcel, never an estimated lot.
+ */
+export function newParcel(id: string, state: string, facts: ParcelFacts): Parcel {
+  const option: LandOption = {
+    id: newOptionId(id, "retain", new Set()),
+    pathway: "retain",
+    checks: GATE1_CRITERIA.map((criterion): Check => ({ criterion, status: "unknown", reason: "", evidenceIds: [] })),
+    ratings: Object.fromEntries(DIMENSIONS.map((d): [Dimension, Rating] => [d, { value: null, reason: "", evidenceIds: [] }])) as Record<
+      Dimension,
+      Rating
+    >,
+    capitalCostMyr: null,
+    annualNetCostMyr: null,
+    fundingStatus: "unconfirmed",
+    risks: [],
+    nonMonetisedImpacts: [],
+    leadAgency: null,
+    consultedAgencies: [],
+    requiredApprovals: [],
+    nextAction: NEW_OPTION_NEXT_ACTION,
+    reviewDate: null,
+  };
+  return { id, state, ...pickFacts(facts), evidence: [], options: [option] };
 }
