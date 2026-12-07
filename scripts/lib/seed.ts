@@ -92,6 +92,7 @@ export function toRows(parcels: readonly Parcel[]): SeedRows {
       lat: parcel.location?.lat ?? null,
       lng: parcel.location?.lng ?? null,
       synthetic: true,
+      estimate_of: parcel.estimateOf ?? null,
     });
     parcel.evidence.forEach((evidence, sortOrder) => {
       rows.evidence.push({
@@ -188,6 +189,7 @@ const TABLES: readonly { table: keyof SeedRows; columns: readonly (readonly [str
       ["lat", "numeric"],
       ["lng", "numeric"],
       ["synthetic", "boolean"],
+      ["estimate_of", "text"],
     ],
   },
   {

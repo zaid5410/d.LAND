@@ -3,7 +3,7 @@ import type { ParcelFilters } from "@/lib/filters";
 import { formatHectaresNumber, formatPercent } from "@/lib/format";
 import { MAP_CAPTION } from "@/lib/map";
 import { OUTCOMES } from "@/lib/portfolio";
-import { FILTER_STATES, countMatching, overviewExpected, PARCEL_COUNT, registerStatus } from "./fixture";
+import { FILTER_STATES, countMatching, ESTIMATED_COUNT, overviewExpected, PARCEL_COUNT, registerStatus } from "./fixture";
 
 // Overview journey (tickets 14 and 29; ARCHITECTURE.md §10.2, §10.3, §10.5,
 // §12.3), at 1280 px and 360 px. Runs against the seeded synthetic data
@@ -83,7 +83,10 @@ async function expectPage(page: Page, filters: Partial<ParcelFilters> = {}) {
 test("shows the key figures, next steps, map, pathways and utilisation for every parcel", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
-  await expect(page.getByText(`${PARCEL_COUNT} synthetic federal parcels across`)).toBeVisible();
+  // Ticket 36: the estimated lots are counted apart from the synthetic parcels.
+  await expect(
+    page.getByText(`${PARCEL_COUNT - ESTIMATED_COUNT} synthetic parcels and ${ESTIMATED_COUNT} estimated lots of federal land, across`),
+  ).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: "Next steps to review" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: "Suggested pathway" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: "Utilisation by area" })).toBeVisible();
@@ -97,6 +100,7 @@ test("shows the key figures, next steps, map, pathways and utilisation for every
   // State map (ticket 28; tests/e2e/map.spec.ts covers it in full).
   await expect(page.getByText(MAP_CAPTION, { exact: true })).toBeVisible();
   for (const id of all.unplaced) await expect(unplacedNote(page)).toContainText(id);
+  if (all.unplacedEstimated > 0) await expect(unplacedNote(page)).toContainText(`${all.unplacedEstimated} estimated lots, which have no location`);
 
   // Parts the redesign removed (ticket 29) stay removed.
   await expect(page.getByRole("list", { name: "Decision process" })).toHaveCount(0);

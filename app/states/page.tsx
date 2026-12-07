@@ -7,6 +7,7 @@ import { PtpIdleFigureCard } from "@/components/ptp-figure/ptp-idle-figure";
 import { IdleByState, type StateSummaryParcel } from "@/components/states/idle-by-state";
 import { requireUser } from "@/lib/auth/session";
 import { getParcels } from "@/lib/db/parcels";
+import { describeParcels } from "@/lib/estimates";
 import { distinctValues } from "@/lib/overview";
 
 export const metadata: Metadata = { title: "Idle and underutilised land by state" };
@@ -41,7 +42,7 @@ export default async function StatesPage() {
         intro={
           <>
             Compare the 13 states and 3 federal territories. Select a number to see those parcels in the register.
-            Calculated from the {parcels.length} synthetic parcels; figures are indicative.
+            Calculated from the {describeParcels(parcels)}; figures are indicative.
           </>
         }
       />

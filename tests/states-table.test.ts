@@ -165,9 +165,12 @@ describe("stateRowsShown", () => {
   });
 
   it("hides states with no idle or underutilised parcels when asked", () => {
-    const listed = stateRowsShown(rows, view({ hideEmpty: true }));
+    // The 40 synthetic parcels leave some states empty; since ticket 36 the
+    // estimated lots fill every state, so the synthetic ones are used here.
+    const syntheticRows = summariseStateTable(parcels.filter((p) => p.estimateOf === undefined)).rows;
+    const listed = stateRowsShown(syntheticRows, view({ hideEmpty: true }));
     expect(listed.every((r) => r.combined.parcels > 0)).toBe(true);
-    expect(listed).toHaveLength(rows.filter((r) => r.combined.parcels > 0).length);
+    expect(listed).toHaveLength(syntheticRows.filter((r) => r.combined.parcels > 0).length);
     expect(listed.length).toBeLessThan(16);
   });
 

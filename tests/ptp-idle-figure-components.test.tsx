@@ -41,8 +41,9 @@ describe("PtpIdleFigureCard", () => {
     expect(plain).toContain("no federal development plan for it (“TIADA URUSAN”)");
     expect(plain).toContain("Of the 60 lots listed, the 2 rented lots are left out.");
     expect(plain).toContain("For learning purposes only, not for official use.");
-    expect(plain).toContain("not added to the synthetic figures");
-    expect(plain).toContain("come from a different list from the Kuala Lumpur figure and are not added to it");
+    // Ticket 36: its lots are listed as estimated lots, and its Kuala Lumpur lots are different lots.
+    expect(plain).toContain("Its lots are also listed in the land register as estimated lots");
+    expect(plain).toContain("Its lots in W.P. Kuala Lumpur are different lots from the Kuala Lumpur figure's, so both are listed.");
     expect(withoutDisclaimer(plain)).not.toMatch(/official/i);
     expect(plain).not.toMatch(BANNED);
   });
@@ -68,7 +69,7 @@ describe("PtpIdleFigureSummary", () => {
     expect(plain).toContain("58 idle federal lots · 234.68 ha held by PTP in 13 states and federal territories");
     expect(html).toContain('href="/states#ptp-idle"');
     expect(plain).toContain(
-      "For learning purposes only, not for official use, and not added to the synthetic figures or the Kuala Lumpur figure",
+      "For learning purposes only, not for official use. Its lots are listed in the land register as estimated lots, apart from the Kuala Lumpur figure's.",
     );
     expect(withoutDisclaimer(plain)).not.toMatch(/official/i);
     expect(plain).not.toMatch(BANNED);
@@ -76,9 +77,9 @@ describe("PtpIdleFigureSummary", () => {
 });
 
 describe("SyntheticBanner", () => {
-  it("says the PTP figure is for learning only", () => {
+  it("says the idle-land figures are for learning only", () => {
     expect(text(renderToStaticMarkup(<SyntheticBanner />))).toContain(BANNER_LEARNING_NOTE);
-    expect(BANNER_LEARNING_NOTE).toContain("PTP");
+    expect(BANNER_LEARNING_NOTE).toContain("idle-land figures");
   });
 });
 
@@ -89,8 +90,8 @@ describe("Method page source line", () => {
       "A second figure for learning only: 58 idle federal lots (234.68 ha) held by Pesuruhjaya Tanah Persekutuan (PTP) " +
         "in 13 states and federal territories, by state, from MyLand, “Senarai Tanah Milik Persekutuan Mengikut Kementerian” " +
         "(status as at 24 Apr 2026). A lot counts as idle when the list notes no federal development plan for it; " +
-        "rented lots are left out. Totals by state only, never added to the synthetic figures or to the Kuala Lumpur " +
-        "figure, and not for official use.",
+        "rented lots are left out. Totals by state only, and not for official use. Its lots are listed in the register " +
+        "as estimated lots, apart from the Kuala Lumpur figure's, which are different lots.",
     );
     expect(withoutDisclaimer(line!)).not.toMatch(/official/i);
   });

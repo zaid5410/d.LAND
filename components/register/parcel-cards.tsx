@@ -6,6 +6,7 @@ import { SORT_KEYS, type ParcelSort, type SortDir, type SortKey } from "@/lib/fi
 import { formatHectares } from "@/lib/format";
 import { registerHref, sortText } from "@/lib/register";
 import { PathwayCell, SelectLink, UtilisationPill, type ParcelListProps } from "./parcel-table";
+import { EstimatePill } from "./estimate-pill";
 
 const DIRS: readonly SortDir[] = ["asc", "desc"];
 
@@ -51,8 +52,9 @@ export function ParcelCards({ rows, filters, sort, selectedId, requestedId, onSe
               }`}
             >
               <div className="flex items-start justify-between gap-2">
-                <span className="text-[15px]">
+                <span className="flex flex-col items-start gap-1 text-[15px]">
                   <SelectLink parcel={p} filters={filters} sort={sort} selected={selected} onSelect={onSelect} />
+                  {p.estimateOf !== null && <EstimatePill />}
                 </span>
                 <UtilisationPill utilisation={p.utilisation} />
               </div>

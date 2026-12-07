@@ -10,7 +10,9 @@ import { Main, PageHeader, Stepper } from "@/components/layout";
 import { ButtonLink, Callout, EmptyNote } from "@/components/ui";
 import { buildAssessmentView, GATE1_STATUS_LABELS, type AssessmentView } from "@/lib/assessment";
 import { requireUser } from "@/lib/auth/session";
+import { EstimatePill } from "@/components/register/estimate-pill";
 import { getParcel } from "@/lib/db/parcels";
+import { estimateNote } from "@/lib/estimates";
 
 // Assessment screen (ticket 16; ARCHITECTURE.md §8, §10.2, D8). The server
 // loads one parcel and runs the engine; every option's Gate 1–3 detail is
@@ -70,7 +72,19 @@ export default async function AssessmentPage({ params }: PageProps<"/assessment/
         <PageHeader
           breadcrumb={[{ label: "Portfolio" }, { label: "Land register", href: "/land" }, { label: view.parcelId }]}
           title={`Decision matrix · ${view.parcelId}`}
-          intro={view.facts}
+          badge={parcel.estimateOf === undefined ? undefined : <EstimatePill />}
+          intro={
+            parcel.estimateOf === undefined ? (
+              view.facts
+            ) : (
+              <>
+                {view.facts}
+                <span className="mt-1 block text-[13px] text-muted" data-testid="estimate-note">
+                  {estimateNote(parcel.estimateOf)}
+                </span>
+              </>
+            )
+          }
           meta={
             <>
               Scoring config <span data-testid="scoring-version">{view.scoringVersion}</span>

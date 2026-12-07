@@ -37,7 +37,9 @@ describe("KlIdleFigureCard", () => {
     expect(plain).toContain("Senarai Tanah Terbiar di Wilayah Persekutuan Kuala Lumpur");
     expect(plain).toContain("The list is undated; its latest title registration is 21 Jan 2025.");
     expect(plain).toContain("For learning purposes only, not for official use.");
-    expect(plain).toContain("not added to the synthetic figures");
+    // Ticket 36: its lots are listed as estimated lots and counted in the totals.
+    expect(plain).toContain("Its lots are also listed in the land register as estimated lots");
+    expect(plain).toContain("This table does not change with the page's filters.");
     expect(withoutDisclaimer(plain)).not.toMatch(/official/i);
     expect(plain).not.toMatch(BANNED);
   });
@@ -62,7 +64,7 @@ describe("KlIdleFigureSummary", () => {
     expect(plain).toContain("For learning only");
     expect(plain).toContain("11 idle federal lots · 41.65 ha in W.P. Kuala Lumpur");
     expect(html).toContain('href="/states#kl-idle"');
-    expect(plain).toContain("For learning purposes only, not for official use, and not added to the synthetic figures");
+    expect(plain).toContain("For learning purposes only, not for official use. Its lots are listed in the land register as estimated lots.");
     expect(withoutDisclaimer(plain)).not.toMatch(/official/i);
     expect(plain).not.toMatch(BANNED);
   });
@@ -73,19 +75,22 @@ describe("SyntheticBanner", () => {
     const plain = text(renderToStaticMarkup(<SyntheticBanner />));
     expect(plain).toContain(BANNER_TEXT);
     expect(plain).toContain(BANNER_LEARNING_NOTE);
-    // Ticket 34 added the PTP figure to the same sentence.
-    expect(BANNER_LEARNING_NOTE).toBe("The Kuala Lumpur and PTP idle-land figures are for learning purposes only.");
+    // Ticket 36 added the estimated lots to the same sentence.
+    expect(BANNER_LEARNING_NOTE).toBe(
+      "The idle-land figures and the 69 estimated lots built from them are for learning purposes only.",
+    );
   });
 });
 
 describe("Method page source line", () => {
   it("names the figure, its source, and that it is totals only and for learning", () => {
-    const line = buildMethodView().dataSources.find((l) => l.includes("for learning only"));
+    const line = buildMethodView().dataSources.find((l) => l.startsWith("One figure for learning only"));
     expect(line).toBe(
       "One figure for learning only: 11 idle federal lots (41.65 ha) in W.P. Kuala Lumpur, by ministry, " +
         "from Jabatan Ketua Pengarah Tanah dan Galian (JKPTG) W.P. Kuala Lumpur, " +
         "“Senarai Tanah Terbiar di Wilayah Persekutuan Kuala Lumpur” (undated). " +
-        "Totals only, with no lot numbers or locations, never added to the synthetic figures, and not for official use.",
+        "Totals only, with no lot numbers or locations, and not for official use. Its lots are listed in the register as " +
+        "estimated lots (ticket 36).",
     );
   });
 });

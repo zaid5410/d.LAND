@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { registerStatus } from "./fixture";
 import { hydrated } from "./support/hydration";
 
 // Accessibility check (tickets 20 and 32, ARCHITECTURE.md §11): every screen and
@@ -65,7 +66,7 @@ const SCREENS: Screen[] = [
     name: "Land register, filtered and sorted",
     path: "/land?utilisation=idle,underutilised&sort=area&dir=desc",
     shows: async (page) => {
-      await expect(page.getByRole("status").first()).toContainText("Showing 22 of 40 parcels");
+      await expect(page.getByRole("status").first()).toContainText(registerStatus({ utilisation: ["idle", "underutilised"] }));
       // Below 640 px the register shows cards with a "Sort by" menu instead of headers.
       if ((page.viewportSize()?.width ?? 1280) < 640) await expect(page.getByLabel("Sort by")).toHaveValue("area:desc");
       else await sortedBy(page, /^Area \(ha\)/, "descending");
@@ -73,6 +74,20 @@ const SCREENS: Screen[] = [
   },
   { name: "Assessment, suggested option", path: "/assessment/DL-SEL-001" },
   { name: "Assessment, blocked at Gate 1", path: "/assessment/DL-WPK-002" },
+  // Ticket 36: the register in Kuala Lumpur, with estimated lots, and an estimated lot's own page.
+  {
+    name: "Land register, Kuala Lumpur with estimated lots",
+    path: `/land?${new URLSearchParams({ state: "W.P. Kuala Lumpur", parcel: "DL-WPK-041" })}`,
+    shows: async (page) => {
+      await expect(page.locator("#sel-h")).toHaveText("DL-WPK-041");
+      await expect(page.getByRole("complementary", { name: "DL-WPK-041" }).getByText("Estimated, for learning only")).toBeVisible();
+    },
+  },
+  {
+    name: "Assessment, estimated lot",
+    path: "/assessment/DL-WPK-041",
+    shows: (page) => expect(page.getByTestId("estimate-note")).toBeVisible(),
+  },
   { name: "Scenarios", path: "/scenarios/DL-SEL-001" },
   { name: "Idle and underutilised land by state", path: "/states", shows: showsFigureCards },
   { name: "By state, at the Kuala Lumpur figure", path: "/states#kl-idle", shows: showsAnchoredCard("kl-figure") },

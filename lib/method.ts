@@ -106,8 +106,15 @@ const gates = (ratingMax: number): Gate[] => [
   },
 ];
 
+/** The estimated lots' line (ticket 36, D25). */
+const ESTIMATED_LOTS_LINE =
+  "The estimated lots are the idle lots behind the two figures below, one parcel per lot, for learning only. Each " +
+  "area is an equal share of a figure's total for its ministry or state; district, title, costs and location are " +
+  "not recorded, and every check is unknown, so each lot is suggested for further review.";
+
 const DATA_SOURCES: readonly string[] = [
-  "All parcels, valuations and coordinates are synthetic, and are held in a demonstration database.",
+  "The demonstration parcels, their valuations and coordinates are synthetic, and are held in a demonstration database.",
+  ESTIMATED_LOTS_LINE,
   "Every check and rating links to an evidence record with source and date.",
   "Missing facts show as “not recorded”, never as zero.",
   "Possible future official sources: JKPTG and JUPEM land records, satellite land-use layers, JPPH valuation benchmarks. Access is not assumed.",
@@ -123,7 +130,8 @@ function klFigureSourceLine(): string {
   return (
     `One figure for learning only: ${lots} idle federal lots (${formatHectares(ha, 2)}) in ` +
     `${KL_IDLE_FIGURE.state}, by ministry, from ${publisher}, “${title}” (${asOf === null ? "undated" : formatDate(asOf)}). ` +
-    "Totals only, with no lot numbers or locations, never added to the synthetic figures, and not for official use."
+    "Totals only, with no lot numbers or locations, and not for official use. Its lots are listed in the register as " +
+    "estimated lots (ticket 36)."
   );
 }
 
@@ -136,8 +144,8 @@ function ptpFigureSourceLine(): string {
     `A second figure for learning only: ${lots} idle federal lots (${formatHectares(ha, 2)}) held by ` +
     `${PTP_IDLE_FIGURE.holder} in ${states} states and federal territories, by state, from ${system}, “${title}” ` +
     `(status as at ${formatDate(asOf)}). A lot counts as idle when the list notes no federal development plan for it; ` +
-    "rented lots are left out. Totals by state only, never added to the synthetic figures or to the Kuala Lumpur " +
-    "figure, and not for official use."
+    "rented lots are left out. Totals by state only, and not for official use. Its lots are listed in the register " +
+    "as estimated lots, apart from the Kuala Lumpur figure's, which are different lots."
   );
 }
 

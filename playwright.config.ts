@@ -45,7 +45,8 @@ export default defineConfig({
       // The Overview (ticket 29), the land register, the method page, the
       // accessibility check, the sign-in journey, the summary by state and the
       // navigation (ticket 27) also run at 360 px (§12.3), and so does the
-      // state map (ticket 28) and the Kuala Lumpur and PTP idle-land figures (tickets 33, 34).
+      // state map (ticket 28) and the Kuala Lumpur and PTP idle-land figures (tickets 33, 34) and the
+      // estimated lots built from them (ticket 36).
       name: "mobile-360",
       use: { ...devices["Desktop Chrome"], viewport: { width: 360, height: 800 }, ...SIGNED_IN },
       testMatch: [
@@ -59,6 +60,7 @@ export default defineConfig({
         "map.spec.ts",
         "kl-idle-figure.spec.ts",
         "ptp-idle-figure.spec.ts",
+        "estimated-lots.spec.ts",
       ],
       dependencies: ["setup"],
     },

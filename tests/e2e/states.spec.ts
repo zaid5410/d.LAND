@@ -90,9 +90,9 @@ test("lists every state, largest idle and underutilised area first, with the Mal
   await expect((await mainNav(page)).getByRole("link", { name: "By state", exact: true })).toHaveAttribute("aria-current", "page");
   if (isNarrow(page)) await page.keyboard.press("Escape");
 
-  // The data has unknown parcels, and states with none idle or underutilised.
+  // The data has unknown parcels. (Since ticket 36 an estimated idle lot puts
+  // every state in the table; the unit tests cover a state with none.)
   expect(ALL.total.unknownParcels).toBeGreaterThan(0);
-  expect(ALL.rows.some((r) => r.combined.parcels === 0)).toBe(true);
   expect(ALL.total.all.parcels).toBe(PARCEL_COUNT);
   await expectTable(page, ALL);
 
@@ -111,10 +111,13 @@ test("lists every state, largest idle and underutilised area first, with the Mal
   const track = (await largest.boundingBox())!.width;
   expect(width / track).toBeGreaterThan(0.97);
 
-  // A state with none shows zero figures, with no link.
+  // W.P. Labuan's only idle parcel is an estimated lot (ticket 36): it is
+  // counted and linked like any parcel; with no underutilised parcel, that
+  // figure stays zero with no link. (A ministry with no parcels, below, covers
+  // a row of zeros.)
   const labuan = table(page).locator("tbody tr", { has: page.getByRole("rowheader", { name: "W.P. Labuan" }) });
-  await expect(labuan.getByRole("link")).toHaveCount(0);
-  expect((await rowCells(labuan)).slice(1, 4)).toEqual(["0 · 0.0 ha", "0 · 0.0 ha", "0.0 ha"]);
+  await expect(labuan.getByRole("link")).toHaveCount(1);
+  expect((await rowCells(labuan))[2]).toBe("0 · 0.0 ha");
 });
 
 test("each column sorts both ways, in the URL, and the total row stays last", async ({ page }) => {
@@ -147,7 +150,7 @@ test("the state search and 'Hide states with none' narrow the list but never the
   await page.getByLabel("Hide states with none").check();
   await expect(page).toHaveURL(/\/states\?hide=empty&sort=state&dir=asc$/);
   const hidden = view({ hideEmpty: true, sort: { key: "state", dir: "asc" } });
-  expect(stateRowsShown(ALL.rows, hidden).length).toBeLessThan(16);
+  expect(stateRowsShown(ALL.rows, hidden)).toHaveLength(ALL.rows.filter((r) => r.combined.parcels > 0).length);
   await expectTable(page, ALL, hidden);
 
   await page.reload();

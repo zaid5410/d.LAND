@@ -41,7 +41,9 @@ test("By state shows the Kuala Lumpur figure by ministry, for learning only, apa
   await expect(page.getByTestId("kl-figure-source")).toContainText(TITLE);
   await expect(page.getByTestId("kl-figure-source")).toContainText("The list is undated; its latest title registration is 21 Jan 2025.");
   await expect(card).toContainText("For learning purposes only, not for official use.");
-  await expect(card).toContainText("not added to the synthetic figures above and does not change with their filters");
+  // Ticket 36: its lots are listed in the register as estimated lots and counted in the totals.
+  await expect(card).toContainText("Its lots are also listed in the land register as estimated lots");
+  await expect(card).toContainText("This table does not change with the page's filters.");
   expect((await card.innerText()).replace(/not for official use/g, "")).not.toMatch(/official/i);
 
   expect(await page.locator("body").innerText()).not.toMatch(BANNED);

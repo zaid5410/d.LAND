@@ -17,6 +17,8 @@ if (!validation.ok) throw new Error("data/parcels.json is invalid");
 
 export const PARCELS: readonly Parcel[] = validation.data;
 export const PARCEL_COUNT = PARCELS.length;
+/** The estimated lots among them (ticket 36). */
+export const ESTIMATED_COUNT = PARCELS.filter((p) => p.estimateOf !== undefined).length;
 
 /** Parcel IDs in the order the database lists them: byte order (§9.5). */
 export const PARCEL_IDS_BY_ID: readonly string[] = PARCELS.map((p) => p.id).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
@@ -45,14 +47,16 @@ export function overviewExpected(filters: Partial<ParcelFilters> = {}) {
     steps: nextSteps(shown, all),
     utilisation: utilisationByArea(shown),
     placed: shown.filter((p) => p.location !== null).length,
-    unplaced: shown.filter((p) => p.location === null).map((p) => p.id),
+    // Synthetic parcels without a location are named; estimated lots are counted (ticket 36).
+    unplaced: shown.filter((p) => p.location === null && !p.estimated).map((p) => p.id),
+    unplacedEstimated: shown.filter((p) => p.location === null && p.estimated).length,
   };
 }
 
 /** The register's rows, as the page builds them (ticket 30): with each parcel's outcome and flags from the engine. */
 export const REGISTER: readonly RegisterParcel[] = buildRegisterParcels(PARCELS);
 
-/** The register's status line for `filters` (ticket 30): "Showing N of 40 parcels · X ha". */
+/** The register's status line for `filters` (ticket 30): "Showing N of 109 parcels · X ha". */
 export function registerStatus(filters: Partial<ParcelFilters> = {}): string {
   const shown = applyFilters(REGISTER, { ...EMPTY_FILTERS, ...filters });
   return `Showing ${shown.length} of ${PARCEL_COUNT} parcels · ${formatHectares(totalAreaHa(shown))}`;

@@ -6,6 +6,7 @@ import { Main, PageHeader } from "@/components/layout";
 import { Pill } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth/session";
 import { getParcels } from "@/lib/db/parcels";
+import { describeParcels } from "@/lib/estimates";
 import { distinctValues } from "@/lib/overview";
 
 export const metadata: Metadata = { title: "Land by ministry" };
@@ -43,7 +44,7 @@ export default async function AdminMinistriesPage() {
         intro={
           <>
             Each ministry&apos;s parcels and hectares, split by utilisation, and its share of the total. Calculated from
-            the {parcels.length} synthetic parcels; figures are indicative.
+            the {describeParcels(parcels)}; figures are indicative.
           </>
         }
       />

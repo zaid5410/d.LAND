@@ -24,6 +24,7 @@ import {
   spreadPoints,
   stateAccessibleName,
   topStates,
+  unplacedNote,
   zoomLevel,
   zoomView,
   type MapBox,
@@ -336,5 +337,23 @@ describe("markerPath (ticket 28)", () => {
     expect(paths[0]).toContain("a5 5"); // circle: arcs
     expect(paths[2]).toMatch(/h10v10h-10Z$/); // square
     expect(Object.values(MARKER_SHAPES)).toEqual(["circle", "diamond", "square", "triangle"]);
+  });
+});
+
+describe("unplacedNote (ticket 36)", () => {
+  const synthetic = { id: "DL-SBH-010", state: "Sabah", estimated: false };
+  const lot = (n: number) => ({ id: `DL-WPK-0${n}`, state: "W.P. Kuala Lumpur", estimated: true });
+
+  it("is null when every parcel is on the map", () => {
+    expect(unplacedNote([])).toBeNull();
+  });
+
+  it("names synthetic parcels and counts estimated lots, so the note stays short", () => {
+    expect(unplacedNote([synthetic])).toBe("Not on the map (location not recorded): DL-SBH-010 (Sabah).");
+    expect(unplacedNote([lot(41)])).toBe("Not on the map (location not recorded): 1 estimated lot, which has no location.");
+    expect(unplacedNote([synthetic, lot(41), lot(42)])).toBe(
+      "Not on the map (location not recorded): DL-SBH-010 (Sabah), and 2 estimated lots, which have no location.",
+    );
+    expect(unplacedNote([lot(41), lot(42)])).not.toContain("DL-WPK");
   });
 });

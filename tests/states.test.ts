@@ -44,11 +44,13 @@ describe("summariseIdleByState", () => {
   });
 
   it("shows 0 parcels and 0 ha for a state whose parcels are neither idle nor underutilised", () => {
-    // In the fixture, W.P. Labuan has only utilised and unknown parcels.
-    const labuan = parcels.filter((p) => p.state === "W.P. Labuan");
+    // Among the 40 synthetic parcels, W.P. Labuan has only utilised and unknown
+    // ones. (Since ticket 36 an estimated lot makes every state hold idle land.)
+    const synthetic = parcels.filter((p) => p.estimateOf === undefined);
+    const labuan = synthetic.filter((p) => p.state === "W.P. Labuan");
     expect(labuan.length).toBeGreaterThan(0);
     expect(labuan.some((p) => p.utilisation === "idle" || p.utilisation === "underutilised")).toBe(false);
-    const row = summariseIdleByState(parcels).rows.find((r) => r.state === "W.P. Labuan")!;
+    const row = summariseIdleByState(synthetic).rows.find((r) => r.state === "W.P. Labuan")!;
     expect(row.combined).toEqual({ parcels: 0, ha: 0 });
   });
 

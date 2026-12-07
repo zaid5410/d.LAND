@@ -62,7 +62,21 @@ export interface Parcel {
   location: { lat: number; lng: number } | null;
   evidence: Evidence[];
   options: LandOption[];
+  /**
+   * Set only on an estimated lot (ticket 36, D25): which learning figure it was
+   * built from. Absent on the synthetic demonstration parcels.
+   */
+  estimateOf?: EstimateSource;
 }
+
+/** The learning figures an estimated lot can be built from (ticket 36, D25). */
+export type EstimateSource = "kl_idle_figure" | "ptp_idle_figure";
+
+/** Every estimate source, in a fixed order. */
+export const ESTIMATE_SOURCES: readonly EstimateSource[] = ["kl_idle_figure", "ptp_idle_figure"];
+
+/** The district an estimated lot shows: its source figures hold no district. */
+export const ESTIMATED_DISTRICT = "Not recorded";
 
 export interface LandOption {
   id: string;

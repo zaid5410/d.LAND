@@ -151,6 +151,27 @@ describe("parcels", () => {
     await expectRejected(insertParcel, params, constraint);
   });
 
+  // Ticket 36 (D25): an estimated lot names its figure and has no location.
+  describe("estimate_of", () => {
+    const insertEstimate = `
+      INSERT INTO parcels (id, state, district, ministry, area_ha, utilisation, lat, lng, estimate_of)
+      VALUES ('P4', 'W.P. Kuala Lumpur', 'Not recorded', 'KPM', 2.25, 'idle', $1, $2, $3)`;
+
+    it("accepts an estimated lot from either figure with no location", async () => {
+      await client.query(insertEstimate, [null, null, "kl_idle_figure"]);
+      await client.query("DELETE FROM parcels WHERE id = 'P4'");
+      await client.query(insertEstimate, [null, null, "ptp_idle_figure"]);
+    });
+
+    it("rejects an unknown estimate source", async () => {
+      await expectRejected(insertEstimate, [null, null, "myland_list"], "parcels_estimate_of_known");
+    });
+
+    it("rejects an estimated lot with a location", async () => {
+      await expectRejected(insertEstimate, [3.1, 101.7, "kl_idle_figure"], "parcels_estimate_no_location");
+    });
+  });
+
   it("rejects synthetic = false on evidence", async () => {
     await expectRejected(
       "INSERT INTO evidence (parcel_id, id, sort_order, description, source, synthetic) VALUES ('P1', 'E2', 1, 'd', 's', false)",

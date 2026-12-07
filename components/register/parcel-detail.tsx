@@ -2,9 +2,11 @@ import type { ReactNode, Ref } from "react";
 import { ButtonLink } from "@/components/ui";
 import { NOT_RECORDED, formatHectares, formatMyr } from "@/lib/format";
 import { OUTCOME_LABELS } from "@/lib/overview";
+import { estimateNote } from "@/lib/estimates";
 import { verificationText, type RegisterParcel } from "@/lib/register";
 import { EvidenceList } from "./evidence-list";
 import { UtilisationPill } from "./parcel-table";
+import { EstimatePill } from "./estimate-pill";
 
 /** A money fact with its caveat, or "Not recorded" alone when the value is missing. */
 function money(value: number | null, caveat: string) {
@@ -48,6 +50,12 @@ export function ParcelDetail({ parcel, headingRef }: { parcel: RegisterParcel; h
         <p className="text-sm text-body">
           {parcel.district}, {parcel.state} · {parcel.ministry}
         </p>
+        {parcel.estimateOf !== null && (
+          <div className="flex flex-col items-start gap-1.5">
+            <EstimatePill />
+            <p className="text-[13px] text-muted">{estimateNote(parcel.estimateOf)}</p>
+          </div>
+        )}
       </div>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
         {facts.map(([k, v]) => (

@@ -14,7 +14,7 @@ describe("buildMethodView with SCORING_CONFIG (Method artboard)", () => {
 
   it("states no fixed number of parcels, so the page stays right as the data grows (ticket 23)", () => {
     expect(v.dataSources[0]).toBe(
-      "All parcels, valuations and coordinates are synthetic, and are held in a demonstration database.",
+      "The demonstration parcels, their valuations and coordinates are synthetic, and are held in a demonstration database.",
     );
     for (const line of [...v.dataSources, ...v.limitations]) expect(line).not.toMatch(/\b\d+ (synthetic )?parcels\b/);
   });

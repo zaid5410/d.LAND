@@ -9,6 +9,7 @@ import { requireUser } from "@/lib/auth/session";
 import { SCORING_CONFIG } from "@/lib/config/scoring";
 import { getActionRows } from "@/lib/db/actions";
 import { getParcels } from "@/lib/db/parcels";
+import { describeParcels } from "@/lib/estimates";
 import { buildOverviewParcels, distinctValues } from "@/lib/overview";
 
 // Overview (tickets 14 and 29; ARCHITECTURE.md §10.2, §10.3). The server loads
@@ -41,7 +42,7 @@ export default async function OverviewPage() {
       <PageHeader
         breadcrumb={[{ label: "Portfolio" }, { label: "Overview" }]}
         title="Overview"
-        intro={`${parcels.length} synthetic federal ${parcels.length === 1 ? "parcel" : "parcels"} across ${states.length} ${stateWord}.`}
+        intro={`${describeParcels(parcels)} of federal land, across ${states.length} ${stateWord}.`}
         meta={
           <>
             Scoring configuration <strong>{SCORING_CONFIG.version}</strong> (illustrative, unvalidated).
