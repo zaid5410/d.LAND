@@ -2,6 +2,23 @@
 
 Repeat the ARCHITECTURE.md §12.5 check on production before each demonstration. The latest check comes first.
 
+## Ticket 39: adding, archiving and restoring parcels
+
+Ticket 39 (D27) lets administrators add a synthetic parcel, and archive and restore any parcel, from Administration → Parcels and the edit page. Record of its checks on 7 Dec 2026.
+
+### 1. Automated, on the branch
+
+Run locally against a freshly migrated and seeded Postgres 16 (109 parcels):
+
+- `npm run check:files`, lint, typecheck, `npm run build`, `npm run db:check` (as the app role, with the new column grants) and `npm run check:bundle` pass.
+- Unit tests: 1,803 passed, including the Add form's rules, the next free ID, the new parcel passing `validateParcels()`, no Undo on add, archive or restore (`tests/parcel-add.test.ts`), the Parcels link for administrators only, and the new Server Actions refusing anyone who is not an administrator.
+- Integration tests (`npm run test:db`): 391 passed. They include an add with the next free ID, its rows and a `create` entry with no `before`; two adds at once getting two IDs; an archived parcel's ID never reused; nothing written for an invalid add or a state with no free ID; an archived parcel left out of every read and the sidebar count, and restored unchanged; stale, repeated and wrong-way archives and restores refused; edits, undo and revert of an archived parcel not found; Undo refused on add, archive and restore; an archived parcel's saved action tracker row kept, hidden, unsaveable and untouched by a reset; `--discard-edits` removing added parcels; and the app role able to insert a parcel only with the default synthetic, estimate and version values, and still unable to delete one.
+- Browser tests: 376 passed (46 skipped by project, as before), plus the six new accessibility scans of the parcel list (both views) and the Add form at both widths. At 1280 px and 360 px, signed in as the test admin, after every other journey: an area of 0 on the Add form shows its error beside the field and adds nothing; a parcel added in Perlis (Kedah at 360 px) opens its edit page with its new ID and shows on its decision matrix and in the register; archiving it after a confirmation opens the Archived view, and its pages give the not-found page; Restore brings it back, with the outcome announced and focused; its history has Added, Archived and Restored with no Undo. Signed in as a user, there is no Parcels link and both admin routes are not found. The test removes the parcels it added with the owner role.
+
+### 2. Production
+
+Not yet run: after merge (no re-seed needed), an administrator adds one parcel, checks it in the register, archives it, checks it is gone, restores it and archives it again.
+
 ## Ticket 38: editing options, checks, ratings and evidence
 
 Ticket 38 (D27) lets administrators edit a parcel's options, Gate 1 checks, ratings and evidence on a second tab of the edit page, with an outcome preview, through the same write path, history, undo and revert as ticket 37. Record of its checks on 7 Dec 2026.

@@ -44,6 +44,7 @@ export default defineConfig({
         "admin-ministries.spec.ts",
         "parcel-edit.spec.ts",
         "parcel-options-edit.spec.ts",
+        "parcel-add-archive.spec.ts",
       ],
       dependencies: ["setup"],
     },
@@ -118,6 +119,23 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"], viewport: { width: 360, height: 800 }, ...SIGNED_IN_ADMIN },
       testMatch: ["parcel-options-edit.spec.ts"],
       dependencies: ["setup", "admin-options-1280"],
+    },
+    // Adding, archiving and restoring parcels (ticket 39) at 1280 px and 360
+    // px, signed in as the test admin. An added or archived parcel changes the
+    // parcel counts other journeys check, so these run after every other
+    // journey, and one width after the other. The parcels they add are removed
+    // again with the owner role.
+    {
+      name: "admin-parcels-1280",
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 }, ...SIGNED_IN_ADMIN },
+      testMatch: ["parcel-add-archive.spec.ts"],
+      dependencies: ["setup", "admin-options-360"],
+    },
+    {
+      name: "admin-parcels-360",
+      use: { ...devices["Desktop Chrome"], viewport: { width: 360, height: 800 }, ...SIGNED_IN_ADMIN },
+      testMatch: ["parcel-add-archive.spec.ts"],
+      dependencies: ["setup", "admin-parcels-1280"],
     },
     // The action tracker runs at 1280 px and 360 px (§12.3). Its tests save and
     // reset the shared action rows, so the two widths must not run at the

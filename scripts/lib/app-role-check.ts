@@ -39,10 +39,28 @@ export const CHECKED_PRIVILEGES = ["SELECT", "INSERT", "UPDATE", "DELETE", "TRUN
  */
 export const EXPECTED_COLUMN_PRIVILEGES: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {
   // Ticket 37 (0007_parcel_edits.sql): an administrator corrects a parcel's
-  // facts in the app. Never its ID, state, `estimate_of` or `synthetic`, and
-  // it can add no parcel.
+  // facts in the app. Never its ID, state, `estimate_of` or `synthetic`.
+  // Ticket 39 (0009_parcel_add_archive.sql): an administrator adds a parcel,
+  // naming only the columns a new parcel needs, so `synthetic`, `estimate_of`
+  // and `version` keep their defaults; and archives or restores one. Still no
+  // DELETE (EXPECTED_PRIVILEGES).
   parcels: {
-    INSERT: [],
+    INSERT: [
+      "id",
+      "state",
+      "district",
+      "ministry",
+      "area_ha",
+      "utilisation",
+      "title_status",
+      "annual_holding_cost_myr",
+      "indicative_value_myr",
+      "lat",
+      "lng",
+      "created_by",
+      "updated_at",
+      "updated_by",
+    ],
     UPDATE: [
       "district",
       "ministry",
@@ -56,6 +74,8 @@ export const EXPECTED_COLUMN_PRIVILEGES: Readonly<Record<string, Readonly<Record
       "version",
       "updated_at",
       "updated_by",
+      "archived_at",
+      "archived_by",
     ],
   },
   users: {

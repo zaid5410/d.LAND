@@ -39,7 +39,7 @@ export interface NavGroup {
   items: NavItem[];
 }
 
-export type NavKey = "overview" | "states" | "register" | "actions" | "method" | "accounts" | "ministries";
+export type NavKey = "overview" | "states" | "register" | "actions" | "method" | "accounts" | "parcels" | "ministries";
 
 /** The counts the sidebar shows. `pendingAccounts` is null for anyone who is not an administrator. */
 export interface NavCounts {
@@ -85,7 +85,12 @@ export function buildNavGroups(isAdmin: boolean, counts: NavCounts = { parcels: 
       key: "administration",
       title: "Administration",
       adminOnly: true,
-      items: [accounts, item("ministries", "Land by ministry", "/admin/ministries", ["/admin/ministries"])],
+      items: [
+        accounts,
+        // Add, archive and restore parcels; a parcel's edit page is below it (ticket 39).
+        item("parcels", "Parcels", "/admin/parcels", ["/admin/parcels"]),
+        item("ministries", "Land by ministry", "/admin/ministries", ["/admin/ministries"]),
+      ],
     });
   }
   return groups;

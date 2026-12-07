@@ -12,7 +12,7 @@ describe("buildNavGroups", () => {
     const groups = buildNavGroups(false);
     expect(titles(groups)).toEqual(["Portfolio", "Follow-up", "Reference"]);
     expect(labels(groups)).toEqual([["Overview", "By state", "Land register"], ["Action tracker"], ["Method and limits"]]);
-    expect(JSON.stringify(groups)).not.toMatch(/Administration|Accounts|Land by ministry|\/admin/);
+    expect(JSON.stringify(groups)).not.toMatch(/Administration|Accounts|Parcels|Land by ministry|\/admin/);
   });
 
   it("adds Administration, marked admins only, for an administrator", () => {
@@ -22,6 +22,7 @@ describe("buildNavGroups", () => {
     expect(admin?.adminOnly).toBe(true);
     expect(admin?.items.map((i) => [i.label, i.href])).toEqual([
       ["Accounts", "/admin/users"],
+      ["Parcels", "/admin/parcels"],
       ["Land by ministry", "/admin/ministries"],
     ]);
     expect(groups.slice(0, 3).every((g) => !g.adminOnly)).toBe(true);
@@ -35,6 +36,7 @@ describe("buildNavGroups", () => {
       "/actions",
       "/method",
       "/admin/users",
+      "/admin/parcels",
       "/admin/ministries",
     ]);
   });
@@ -86,6 +88,12 @@ describe("isCurrentItem", () => {
     expect(current("/method")).toEqual(["method"]);
     expect(current("/admin/users")).toEqual(["accounts"]);
     expect(current("/admin/ministries")).toEqual(["ministries"]);
+    expect(current("/admin/parcels")).toEqual(["parcels"]);
+  });
+
+  it("marks Parcels on the Add form and a parcel's edit page (ticket 39)", () => {
+    expect(current("/admin/parcels/new")).toEqual(["parcels"]);
+    expect(current("/admin/parcels/DL-SEL-001/edit")).toEqual(["parcels"]);
   });
 
   it("marks Land register on a parcel's assessment and scenarios", () => {

@@ -345,6 +345,7 @@ test.describe("as an administrator", () => {
     await expect(nav.getByText("Admins only")).toBeVisible();
     const admin = nav.getByRole("list", { name: "Administration" });
     await expect(admin.getByRole("link", { name: /^Accounts/ })).toHaveAttribute("href", "/admin/users");
+    await expect(admin.getByRole("link", { name: "Parcels", exact: true })).toHaveAttribute("href", "/admin/parcels");
     await expect(admin.getByRole("link", { name: "Land by ministry" })).toHaveAttribute("href", "/admin/ministries");
     await admin.getByRole("link", { name: "Land by ministry" }).click();
     await expect(page).toHaveURL(/\/admin\/ministries$/);

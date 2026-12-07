@@ -1,19 +1,22 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
-import { revertParcel, saveFacts, saveOptions, undoChange, type EditActionResult } from "@/app/admin/parcels/[id]/edit/actions";
+import { archive, revertParcel, saveFacts, saveOptions, undoChange, type EditActionResult } from "@/app/admin/parcels/[id]/edit/actions";
 import { TextField } from "@/components/auth/form-parts";
 import { Button, Card, Field, inputClass, Pill } from "@/components/ui";
 import { EDIT_FAILED, FACT_LABELS, PARCEL_GONE, type FactsEditErrors, type FactsForm, type FactsFormField, type OptionsForm } from "@/lib/parcel-edit";
 import type { Parcel } from "@/lib/types";
 import { OptionsEditor } from "./options-editor";
 
-// The parcel edit page's client island (tickets 37 and 38; ARCHITECTURE.md
-// §10.7). Three parts share one status message: the open tab (the Facts form,
+// The parcel edit page's client island (tickets 37–39; ARCHITECTURE.md
+// §10.7). Four parts share one status message: the open tab (the Facts form,
 // or the Options and evidence form with its outcome preview), Revert to
-// original and the History, whose latest entry has Undo. Each calls a Server
-// Action; the server validates again, writes, and refreshes the page, so after
-// a change the form starts again from the stored parcel.
+// original, Archive (ticket 39) and the History, whose latest entry has Undo
+// unless it is an add, archive or restore. Each calls a Server Action; the
+// server validates again, writes, and refreshes the page, so after a change
+// the form starts again from the stored parcel. After an archive the page
+// opens the Archived list instead: an archived parcel's edit page is not found.
 
 export interface HistoryRow {
   id: string;
@@ -22,6 +25,8 @@ export interface HistoryRow {
   summary: string;
   /** "Changed by Aisha Rahman, 7 Dec 2026, 10:42", or "… editor not recorded". */
   meta: string;
+  /** False for an add, archive or restore, which have no Undo (ticket 39). */
+  undoable: boolean;
 }
 
 export interface Choice {
@@ -47,6 +52,8 @@ export interface ParcelEditorProps {
   utilisations: readonly Choice[];
   /** Why Revert is unavailable, or null when it is available. */
   revertUnavailable: string | null;
+  /** Whether the parcel has a saved action tracker row, named in the archive confirmation (ticket 39). */
+  hasSavedAction: boolean;
   history: readonly HistoryRow[];
   moreHistory: boolean;
 }
@@ -56,7 +63,8 @@ interface Notice {
   text: string;
 }
 
-const FIELD_ORDER: readonly (FactsFormField | "location")[] = [
+const FIELD_ORDER: readonly (FactsFormField | "state" | "location")[] = [
+  "state",
   "district",
   "ministry",
   "areaHa",
@@ -82,10 +90,12 @@ function failureText(result: Exclude<EditActionResult, { ok: true }>): string {
 }
 
 export function ParcelEditor(props: ParcelEditorProps) {
+  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [notice, setNotice] = useState<Notice | null>(null);
   const [errors, setErrors] = useState<FactsEditErrors>({});
   const [confirmingRevert, setConfirmingRevert] = useState(false);
+  const [confirmingArchive, setConfirmingArchive] = useState(false);
   const noticeRef = useRef<HTMLDivElement>(null);
   const focusNotice = useRef(false);
 
@@ -111,8 +121,9 @@ export function ParcelEditor(props: ParcelEditorProps) {
     focusNotice.current = true;
   }
 
-  function call(action: () => Promise<EditActionResult>, done: string) {
+  function call(action: () => Promise<EditActionResult>, done: string, then?: () => void) {
     setConfirmingRevert(false);
+    setConfirmingArchive(false);
     startTransition(async () => {
       let result: EditActionResult;
       try {
@@ -121,7 +132,16 @@ export function ParcelEditor(props: ParcelEditorProps) {
         result = { ok: false, reason: "error", message: EDIT_FAILED };
       }
       finish(result, done);
+      if (result.ok && then) then();
     });
+  }
+
+  function onArchive() {
+    call(
+      () => archive(props.parcelId, props.version),
+      "Archived. Opening the archived parcels…",
+      () => router.push(`/admin/parcels?show=archived&archived=${encodeURIComponent(props.parcelId)}`),
+    );
   }
 
   function onSave(values: FactsForm) {
@@ -188,9 +208,14 @@ export function ParcelEditor(props: ParcelEditorProps) {
             <FactsFormFields
               // A new version means the stored facts changed: start again from them.
               key={props.version}
-              {...props}
+              label={`Facts of ${props.parcelId}`}
+              state={props.state}
+              form={props.form}
+              ministries={props.ministries}
+              utilisations={props.utilisations}
               errors={errors}
               pending={pending}
+              submitLabel="Save facts"
               onSave={onSave}
             />
           )}
@@ -236,12 +261,44 @@ export function ParcelEditor(props: ParcelEditorProps) {
         )}
       </Card>
 
+      <Card aria-labelledby="archive-heading" className="flex flex-col gap-3 p-5">
+        <h2 id="archive-heading" className="text-h3 font-semibold text-navy">
+          Archive parcel
+        </h2>
+        <p className="text-[15px] text-body">
+          Hides the parcel from every screen, total, count and the map. Nothing is deleted: it is listed under Administration → Parcels →
+          Archived, where it can be restored as it was.
+          {props.hasSavedAction && " Its saved action tracker row is kept, and comes back if the parcel is restored."}
+        </p>
+        {confirmingArchive ? (
+          <div className="flex flex-wrap items-center gap-3" role="group" aria-label="Confirm archive">
+            <span className="text-sm font-semibold text-body" data-testid="archive-question">
+              Archive {props.parcelId}?
+              {props.hasSavedAction ? " Its saved action tracker row is kept but not shown until it is restored." : ""}
+            </span>
+            <Button variant="danger" disabled={pending} onClick={onArchive}>
+              Confirm archive
+            </Button>
+            <Button variant="secondary" disabled={pending} onClick={() => setConfirmingArchive(false)}>
+              Cancel
+            </Button>
+          </div>
+        ) : (
+          <div>
+            <Button variant="danger-secondary" disabled={pending} onClick={() => setConfirmingArchive(true)}>
+              Archive parcel
+            </Button>
+          </div>
+        )}
+      </Card>
+
       <Card aria-labelledby="history-heading" className="flex flex-col gap-3 p-5">
         <h2 id="history-heading" className="text-h3 font-semibold text-navy">
           History
         </h2>
         <p className="text-[13px] text-muted">
-          Newest first. Only the latest change can be undone. This is a change log for the demonstration, not an official record.
+          Newest first. Only the latest change can be undone, and adding, archiving and restoring cannot be undone here. This is a change
+          log for the demonstration, not an official record.
         </p>
         {props.history.length === 0 ? (
           <p className="text-[15px] text-body" data-testid="history-empty">
@@ -258,7 +315,7 @@ export function ParcelEditor(props: ParcelEditorProps) {
                   </div>
                   <p className="break-words text-[15px] text-body">{row.summary}</p>
                 </div>
-                {row === latest && (
+                {row === latest && row.undoable && (
                   <Button
                     variant="secondary"
                     size="sm"
@@ -279,18 +336,42 @@ export function ParcelEditor(props: ParcelEditorProps) {
   );
 }
 
-function FactsFormFields({
-  parcelId,
-  state,
+export interface FactsFormFieldsProps<Values extends FactsForm> {
+  /** The form's accessible name. */
+  label: string;
+  /** The parcel's fixed state, shown as text; or, with `states`, the chosen one. */
+  state: string;
+  /** Ticket 39's Add form: the states to choose from. Without it the state is fixed. */
+  states?: readonly Choice[];
+  form: Values;
+  ministries: readonly Choice[];
+  utilisations: readonly Choice[];
+  errors: FactsEditErrors & { state?: string };
+  pending: boolean;
+  submitLabel: string;
+  onSave: (values: Values) => void;
+}
+
+/**
+ * The Facts fields (ticket 37), shared by the edit page and the Add form
+ * (ticket 39). On the Add form the state is chosen, and the lists start with
+ * nothing chosen.
+ */
+export function FactsFormFields<Values extends FactsForm & { state?: string }>({
+  label,
+  state: fixedState,
+  states,
   form,
   ministries,
   utilisations,
   errors,
   pending,
+  submitLabel,
   onSave,
-}: ParcelEditorProps & { errors: FactsEditErrors; pending: boolean; onSave: (values: FactsForm) => void }) {
-  const [values, setValues] = useState<FactsForm>(form);
+}: FactsFormFieldsProps<Values>) {
+  const [values, setValues] = useState<Values>(form);
   const formRef = useRef<HTMLFormElement>(null);
+  const state = states ? (values.state ?? "") : fixedState;
 
   // Move focus to the first field with an error after a refused save.
   const firstError = FIELD_ORDER.find((field) => errors[field] !== undefined);
@@ -300,7 +381,7 @@ function FactsFormFields({
     formRef.current?.querySelector<HTMLElement>(`#${id}`)?.focus();
   }, [errors, firstError, pending]);
 
-  function set(field: FactsFormField) {
+  function set(field: FactsFormField | "state") {
     return (event: { target: { value: string } }) => setValues((v) => ({ ...v, [field]: event.target.value }));
   }
 
@@ -323,20 +404,26 @@ function FactsFormFields({
     />
   );
 
-  const select = (field: "ministry" | "utilisation", choices: readonly Choice[]) => {
+  const select = (field: "ministry" | "utilisation" | "state", choices: readonly Choice[], fieldLabel = "") => {
     const id = `fact-${field}`;
     const error = errors[field];
     return (
-      <Field id={id} label={FACT_LABELS[field]}>
+      <Field id={id} label={field === "state" ? fieldLabel : FACT_LABELS[field]}>
         <select
           id={id}
           name={field}
-          value={values[field]}
+          value={values[field] ?? ""}
           onChange={set(field)}
           className={inputClass({ invalid: Boolean(error) })}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
         >
+          {/* The Add form starts with nothing chosen (ticket 39). */}
+          {states && (
+            <option value="" disabled>
+              Choose…
+            </option>
+          )}
           {choices.map((c) => (
             <option key={c.value} value={c.value}>
               {c.label}
@@ -354,13 +441,17 @@ function FactsFormFields({
 
   const locationError = errors.location;
   return (
-    <form ref={formRef} onSubmit={submit} noValidate aria-label={`Facts of ${parcelId}`} className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1.5">
-        <span className="text-[13px] font-semibold text-body">State</span>
-        <p className="text-[15px] text-ink" data-testid="fact-state">
-          {state} <span className="text-[13px] text-muted">(fixed: the parcel ID carries the state&apos;s code)</span>
-        </p>
-      </div>
+    <form ref={formRef} onSubmit={submit} noValidate aria-label={label} className="flex flex-col gap-4">
+      {states ? (
+        <div className="md:max-w-[calc(50%-0.5rem)]">{select("state", states, "State or federal territory")}</div>
+      ) : (
+        <div className="flex flex-col gap-1.5">
+          <span className="text-[13px] font-semibold text-body">State</span>
+          <p className="text-[15px] text-ink" data-testid="fact-state">
+            {state} <span className="text-[13px] text-muted">(fixed: the parcel ID carries the state&apos;s code)</span>
+          </p>
+        </div>
+      )}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {text("district")}
         {select("ministry", ministries)}
@@ -377,8 +468,8 @@ function FactsFormFields({
       >
         <legend className="px-1 text-[13px] font-semibold text-body">{FACT_LABELS.location}</legend>
         <p id="location-hint" className="text-[13px] text-muted">
-          Illustrative only: one decimal place (about 11 km), inside {state} on the state map. Leave both blank if the location is not
-          recorded.
+          Illustrative only: one decimal place (about 11 km), inside {state || "the chosen state"} on the state map. Leave both blank if
+          the location is not recorded.
         </p>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <TextField
@@ -412,7 +503,7 @@ function FactsFormFields({
       </fieldset>
       <div>
         <Button type="submit" disabled={pending}>
-          {pending ? "Saving…" : "Save facts"}
+          {pending ? "Saving…" : submitLabel}
         </Button>
       </div>
     </form>

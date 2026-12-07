@@ -10,7 +10,7 @@ import { MINISTRIES } from "@/lib/config/ministries";
 import { getParcelForEdit, type ParcelChange } from "@/lib/db/parcel-edits";
 import { formatTimestamp } from "@/lib/format";
 import { UTILISATION_LABELS } from "@/lib/overview";
-import { CHANGE_EVENT_LABELS, factsToForm, sameParcel } from "@/lib/parcel-edit";
+import { canUndo, CHANGE_EVENT_LABELS, factsToForm, sameParcel } from "@/lib/parcel-edit";
 import { UTILISATIONS } from "@/lib/validation";
 
 // Edit a parcel: its facts (ticket 37) and, on a second tab, its options,
@@ -20,7 +20,9 @@ import { UTILISATIONS } from "@/lib/validation";
 // Administrators only: a signed-in non-admin gets the not-found page
 // (requireAdmin()), and so does an unknown parcel ID. Changes go through the
 // Server Actions in ./actions.ts, which check again, write in one
-// transaction with the version check, and refresh this page.
+// transaction with the version check, and refresh this page. An archived
+// parcel's edit page is not found (ticket 39); it is restored from the
+// Archived list. `?added=1` says the parcel was just added (ticket 39).
 
 /** URL parameter for the open tab. */
 const TAB_PARAM = "tab";
@@ -40,6 +42,7 @@ function historyRow(change: ParcelChange): HistoryRow {
     label: CHANGE_EVENT_LABELS[change.event],
     summary: change.summary,
     meta: change.changedBy === null ? `Changed ${when}, editor not recorded` : `Changed by ${change.changedBy}, ${when}`,
+    undoable: canUndo(change.event),
   };
 }
 
@@ -87,11 +90,15 @@ export default async function EditParcelPage({ params, searchParams }: PageProps
   if (!data) notFound();
   const { parcel, version, original } = data;
   const estimated = parcel.estimateOf !== undefined;
-  const tab = tabFrom((await searchParams)[TAB_PARAM], estimated);
+  const query = await searchParams;
+  const tab = tabFrom(query[TAB_PARAM], estimated);
+  const justAdded = query.added === "1" && data.addedInApp;
 
   const revertUnavailable =
     original === null
-      ? "This parcel has no original version to go back to."
+      ? data.addedInApp
+        ? "This parcel was added in the app, so it has no original version to go back to. Archive it below if it is not wanted."
+        : "This parcel has no original version to go back to."
       : sameParcel(parcel, original)
         ? "This parcel matches its original version, so there is nothing to revert."
         : null;
@@ -128,6 +135,14 @@ export default async function EditParcelPage({ params, searchParams }: PageProps
         Until the owner decides how real data may be held (decision D26), never enter real land records, title details, valuations or
         coordinates here. Everyone signed in sees a saved change straight away.
       </Callout>
+      {justAdded && (
+        <Callout tone="info" title={`Parcel ${parcel.id} added`}>
+          <span data-testid="added-notice">
+            It has one Retain option with every Gate 1 check and rating unknown, and no evidence yet. Record them below, then check the
+            outcome on its decision matrix.
+          </span>
+        </Callout>
+      )}
       <TabLinks parcelId={parcel.id} tab={tab} />
       <ParcelEditor
         parcelId={parcel.id}
@@ -140,6 +155,7 @@ export default async function EditParcelPage({ params, searchParams }: PageProps
         ministries={MINISTRY_CHOICES}
         utilisations={UTILISATION_CHOICES}
         revertUnavailable={revertUnavailable}
+        hasSavedAction={data.hasSavedAction}
         history={data.history.map(historyRow)}
         moreHistory={data.moreHistory}
       />

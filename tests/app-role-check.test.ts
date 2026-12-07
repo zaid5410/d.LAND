@@ -24,6 +24,7 @@ const USERS_COLUMNS = [
 const PARCELS_COLUMNS = [
   "id", "state", "district", "ministry", "area_ha", "utilisation", "title_status", "annual_holding_cost_myr",
   "indicative_value_myr", "lat", "lng", "synthetic", "estimate_of", "version", "updated_at", "updated_by",
+  "archived_at", "archived_by", "created_by",
 ];
 const COLUMNS: Readonly<Record<string, readonly string[]>> = { parcels: PARCELS_COLUMNS, users: USERS_COLUMNS };
 function columnRows(grant: (column: string, privilege: string, table: string) => boolean): ColumnPrivilegeRow[] {
@@ -116,14 +117,22 @@ describe("appRoleProblems", () => {
     expect(problems).toEqual(["users.locked_until was not checked for UPDATE: run `npm run db:migrate` first"]);
   });
 
-  it("expects updates to a parcel's facts, never its identity, and no inserts (ticket 37)", () => {
+  it("expects updates to a parcel's facts, never its identity (ticket 37), and no table-wide insert or delete", () => {
     expect(EXPECTED_PRIVILEGES.parcels).toEqual(["SELECT"]);
     expect(EXPECTED_PRIVILEGES.parcel_originals).toEqual(["SELECT"]);
     expect(EXPECTED_PRIVILEGES.change_log).toEqual(["SELECT", "INSERT"]);
-    expect(EXPECTED_COLUMN_PRIVILEGES.parcels!.INSERT).toEqual([]);
     for (const column of ["id", "state", "estimate_of", "synthetic"]) {
       expect(EXPECTED_COLUMN_PRIVILEGES.parcels!.UPDATE).not.toContain(column);
     }
+  });
+
+  it("expects inserts of a new parcel's columns only, and archive updates (ticket 39)", () => {
+    for (const column of ["synthetic", "estimate_of", "version", "archived_at", "archived_by"]) {
+      expect(EXPECTED_COLUMN_PRIVILEGES.parcels!.INSERT).not.toContain(column);
+    }
+    expect(EXPECTED_COLUMN_PRIVILEGES.parcels!.INSERT).toContain("created_by");
+    expect(EXPECTED_COLUMN_PRIVILEGES.parcels!.UPDATE).toEqual(expect.arrayContaining(["archived_at", "archived_by"]));
+    expect(EXPECTED_COLUMN_PRIVILEGES.parcels!.UPDATE).not.toContain("created_by");
   });
 
   it("reports a parcel column the app could change but must not (ticket 37)", () => {

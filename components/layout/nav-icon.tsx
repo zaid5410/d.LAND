@@ -11,6 +11,7 @@ const PATHS: Readonly<Record<NavKey, string>> = {
   method: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 8v.01M11 12h1v5h1",
   accounts:
     "M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 10a3 3 0 1 0 0-6a3 3 0 1 0 0 6M22 19v-1a4 4 0 0 0-3-3.9M16 4.1a3 3 0 0 1 0 5.8",
+  parcels: "M4 4h16v16H4zM4 12h16M12 4v16M15 15.5h2.5",
   ministries: "M3 21h18M5 21V10M19 21V10M9 21v-7M15 21v-7M2 10l10-6 10 6",
 };
 

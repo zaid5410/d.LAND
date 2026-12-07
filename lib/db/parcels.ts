@@ -21,6 +21,10 @@ import { isLookupId, withTransaction, type Queryable } from "./client";
 //
 // All reads for one call happen in one read-only REPEATABLE READ transaction,
 // so a seed running at the same time is seen either entirely or not at all.
+//
+// Archived parcels (ticket 39) are left out: every screen, total, count and
+// the map read parcels through here, so they all drop them. Only the edit
+// write path reads an archived parcel, to restore it (readParcelIn).
 
 export class ParcelDataError extends Error {
   override name = "ParcelDataError";
@@ -33,16 +37,16 @@ export class ParcelDataError extends Error {
   }
 }
 
-/** All parcels, ordered by parcel ID. */
+/** All parcels that are not archived, ordered by parcel ID. */
 export async function getParcels(): Promise<readonly Parcel[]> {
-  const parcels = await withTransaction((client) => loadParcels(client, null), READ_SNAPSHOT);
+  const parcels = await withTransaction((client) => loadParcels(client, null, false), READ_SNAPSHOT);
   return deepFreeze(checked(parcels));
 }
 
-/** One parcel, or `null` if there is no parcel with this ID. */
+/** One parcel, or `null` if there is no parcel with this ID or it is archived. */
 export async function getParcel(id: string): Promise<Parcel | null> {
   if (!isLookupId(id)) return null;
-  const parcels = await withTransaction((client) => loadParcels(client, id), READ_SNAPSHOT);
+  const parcels = await withTransaction((client) => loadParcels(client, id, false), READ_SNAPSHOT);
   if (parcels.length === 0) return null;
   return deepFreeze(checked(parcels))[0] ?? null;
 }
@@ -54,9 +58,10 @@ const READ_SNAPSHOT = "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY" as const
  * transaction, or `null` if there is none. For the edit write path (ticket
  * 37, lib/db/parcel-edits.ts), which must read the parcel it has just locked
  * inside its own transaction. Not frozen: the caller builds the edit from it.
+ * An archived parcel is read too (ticket 39): the caller decides what to do.
  */
 export async function readParcelIn(client: Queryable, id: string): Promise<Parcel | null> {
-  const parcels = await loadParcels(client, id);
+  const parcels = await loadParcels(client, id, true);
   if (parcels.length === 0) return null;
   return checked(parcels)[0] ?? null;
 }
@@ -71,13 +76,15 @@ function checked(parcels: Parcel[]): Parcel[] {
 // Queries
 // ---------------------------------------------------------------------------
 //
-// Every query takes the same one parameter: a parcel ID, or NULL for all
-// parcels. Numbers are cast to float8 so `pg` returns JavaScript numbers (it
-// returns `numeric` as strings), and dates are formatted as YYYY-MM-DD text so
-// no time zone is involved. IDs sort with the "C" collation, so the order does
-// not depend on the server's locale.
+// Every query takes the same two parameters: a parcel ID, or NULL for all
+// parcels; and whether archived parcels are included (ticket 39). Numbers are
+// cast to float8 so `pg` returns JavaScript numbers (it returns `numeric` as
+// strings), and dates are formatted as YYYY-MM-DD text so no time zone is
+// involved. IDs sort with the "C" collation, so the order does not depend on
+// the server's locale.
 
-const WHERE_PARCEL = "($1::text IS NULL OR parcel_id = $1::text)";
+const WHERE_PARCEL = `($1::text IS NULL OR parcel_id = $1::text)
+   AND ($2::boolean OR parcel_id IN (SELECT id FROM parcels WHERE archived_at IS NULL))`;
 
 interface ParcelRow {
   id: string;
@@ -150,12 +157,12 @@ interface RatingEvidenceRow {
   evidence_id: string;
 }
 
-async function rows<Row>(client: Queryable, sql: string, parcelId: string | null): Promise<Row[]> {
-  const result = await client.query(sql, [parcelId]);
+async function rows<Row>(client: Queryable, sql: string, parcelId: string | null, includeArchived: boolean): Promise<Row[]> {
+  const result = await client.query(sql, [parcelId, includeArchived]);
   return result.rows as Row[];
 }
 
-async function loadParcels(client: Queryable, parcelId: string | null): Promise<Parcel[]> {
+async function loadParcels(client: Queryable, parcelId: string | null, includeArchived: boolean): Promise<Parcel[]> {
   // One connection runs queries one at a time, so these are sequential.
   const parcels = await rows<ParcelRow>(
     client,
@@ -164,9 +171,10 @@ async function loadParcels(client: Queryable, parcelId: string | null): Promise<
             indicative_value_myr::float8 AS indicative_value_myr,
             lat::float8 AS lat, lng::float8 AS lng, estimate_of
        FROM parcels
-      WHERE ($1::text IS NULL OR id = $1::text)
+      WHERE ($1::text IS NULL OR id = $1::text) AND ($2::boolean OR archived_at IS NULL)
       ORDER BY id COLLATE "C"`,
     parcelId,
+    includeArchived,
   );
   if (parcels.length === 0) return [];
 
@@ -176,6 +184,7 @@ async function loadParcels(client: Queryable, parcelId: string | null): Promise<
        FROM evidence WHERE ${WHERE_PARCEL}
       ORDER BY parcel_id COLLATE "C", sort_order`,
     parcelId,
+    includeArchived,
   );
   const options = await rows<OptionRow>(
     client,
@@ -186,6 +195,7 @@ async function loadParcels(client: Queryable, parcelId: string | null): Promise<
        FROM options WHERE ${WHERE_PARCEL}
       ORDER BY parcel_id COLLATE "C", sort_order`,
     parcelId,
+    includeArchived,
   );
   const checks = await rows<CheckRow>(
     client,
@@ -193,6 +203,7 @@ async function loadParcels(client: Queryable, parcelId: string | null): Promise<
        FROM option_checks WHERE ${WHERE_PARCEL}
       ORDER BY parcel_id COLLATE "C", option_id COLLATE "C", position`,
     parcelId,
+    includeArchived,
   );
   const ratings = await rows<RatingRow>(
     client,
@@ -200,6 +211,7 @@ async function loadParcels(client: Queryable, parcelId: string | null): Promise<
        FROM option_ratings WHERE ${WHERE_PARCEL}
       ORDER BY parcel_id COLLATE "C", option_id COLLATE "C", dimension COLLATE "C"`,
     parcelId,
+    includeArchived,
   );
   const checkEvidence = await rows<CheckEvidenceRow>(
     client,
@@ -207,6 +219,7 @@ async function loadParcels(client: Queryable, parcelId: string | null): Promise<
        FROM check_evidence WHERE ${WHERE_PARCEL}
       ORDER BY parcel_id COLLATE "C", option_id COLLATE "C", check_position, position`,
     parcelId,
+    includeArchived,
   );
   const ratingEvidence = await rows<RatingEvidenceRow>(
     client,
@@ -214,6 +227,7 @@ async function loadParcels(client: Queryable, parcelId: string | null): Promise<
        FROM rating_evidence WHERE ${WHERE_PARCEL}
       ORDER BY parcel_id COLLATE "C", option_id COLLATE "C", dimension COLLATE "C", position`,
     parcelId,
+    includeArchived,
   );
 
   return assemble({ parcels, evidence, options, checks, ratings, checkEvidence, ratingEvidence });
