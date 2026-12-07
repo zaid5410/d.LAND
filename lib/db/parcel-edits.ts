@@ -254,7 +254,7 @@ export async function undoLatestChange(id: unknown, entryId: unknown, userId: st
     const { rows } = await client.query(
       `SELECT id::text AS id, before, after FROM change_log
         WHERE entity = 'parcel' AND entity_id = $1
-        ORDER BY id DESC LIMIT 1`,
+        ORDER BY change_log.id DESC LIMIT 1`,
       [id],
     );
     const latest = rows[0] as StoredEntry | undefined;

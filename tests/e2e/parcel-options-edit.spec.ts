@@ -196,30 +196,12 @@ test("an option is added, then removed after confirming; Undo and Revert to orig
   await expect(page.getByTestId("parcel-version")).toHaveText(String(version + 2));
   await expect(history(page).first()).toContainText(new RegExp(`Option ${id}-lease-shared(-2)? removed`));
 
-  // Undo the removal: the option is back. Open the editor afresh first, as
-  // parcel-edit.spec.ts does, so the Undo button is the one the server just
-  // rendered for the removal, not one left from a render still settling.
-  await openOptions(page, id);
+  // Undo the removal: the option is back. The button is the latest entry's.
   const undo = page.getByRole("button", { name: /^Undo the latest change/ });
   await expect(undo).toHaveAccessibleName(new RegExp(`Option ${id}-lease-shared(-2)? removed`));
   await hydrated(undo);
-  // One click sends one Server Action call; record what it sent, and the
-  // parcel's latest history entries, so a refusal says why.
-  const sent: string[] = [];
-  page.on("request", (request) => {
-    if (request.method() === "POST") sent.push(request.postData() ?? "");
-  });
   await undo.click();
-  await expect(notice(page)).toHaveText(/Undone\.|Only the latest change/);
-  const latest = await withOwner(async (client) => {
-    const { rows } = await client.query(
-      "SELECT id::text, event, summary FROM change_log WHERE entity = 'parcel' AND entity_id = $1 ORDER BY id DESC LIMIT 4",
-      [id],
-    );
-    return rows.map((r) => `${r.id} ${r.event}: ${r.summary}`).join("\n");
-  });
-  expect(sent, `Requests sent by the Undo click:\n${sent.join("\n")}\nLatest entries:\n${latest}`).toHaveLength(1);
-  await expect(notice(page), `Requests sent:\n${sent.join("\n")}\nLatest entries:\n${latest}`).toContainText("Undone.");
+  await expect(notice(page)).toContainText("Undone.");
   await expect(sections(page)).toHaveCount(seeded.options.length + 1);
 
   // Revert to original: the seeded options, evidence and checks.

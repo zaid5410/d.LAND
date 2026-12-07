@@ -75,7 +75,7 @@ function form(change: (f: OptionsEditInput) => void = () => {}, id = ID, version
 
 async function logEntries(id = ID) {
   const { rows } = await owner.query(
-    "SELECT id::text AS id, event, before, after, summary, undoes::text AS undoes, changed_by FROM change_log WHERE entity_id = $1 ORDER BY id",
+    "SELECT id::text AS id, event, before, after, summary, undoes::text AS undoes, changed_by FROM change_log WHERE entity_id = $1 ORDER BY change_log.id",
     [id],
   );
   return rows as { id: string; event: string; before: Parcel; after: Parcel; summary: string; undoes: string | null; changed_by: string | null }[];
