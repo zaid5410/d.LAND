@@ -156,7 +156,10 @@ test("each column sorts both ways, in the URL, and the total row stays last", as
   await expect(page).toHaveURL(/sort=utilisation&dir=desc$/);
   await expectTable(page, ALL, view({ unit: "parcels", sort: { key: "utilisation", dir: "desc" } }));
 
+  // Wait for the first click's navigation before the second click: without it,
+  // the second click can land on the old link and sort descending again.
   await page.getByRole("link", { name: /^Share of parcels/ }).click();
+  await expect(page).toHaveURL(/sort=share&dir=desc$/);
   await page.getByRole("link", { name: /^Share of parcels/ }).click();
   await expect(page).toHaveURL(/sort=share&dir=asc$/);
   await expectTable(page, ALL, view({ unit: "parcels", sort: { key: "share", dir: "asc" } }));
