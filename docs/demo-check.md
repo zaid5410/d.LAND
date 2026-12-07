@@ -4,7 +4,7 @@ Repeat the ARCHITECTURE.md §12.5 check on production before each demonstration.
 
 ## Ticket 36: the estimated lots in the land register
 
-Ticket 36 (D25) lists the 69 idle lots behind the two learning figures as estimated parcels. Record of its checks on 6 Dec 2026.
+Ticket 36 (D25) lists the 69 idle lots behind the two learning figures as estimated parcels. Record of its checks on 6 and 7 Dec 2026.
 
 ### 1. Automated, on the branch
 
@@ -24,7 +24,7 @@ Run locally against a freshly migrated and seeded Postgres 16 (109 parcels: 40 s
 - [x] By state and the Overview count "40 synthetic parcels and 69 estimated lots", and the figure cards still show 11 lots · 41.65 ha and 58 lots · 234.68 ha.
 - [x] On `/`, `/land`, `/states` and `/method`, the banner's second sentence names the estimated lots.
 
-**The re-seed.** This environment cannot reach the database's Postgres port, so `npm run db:seed -- --allow-production` could not run from it. The owner agreed to the re-seed, which was done instead as one SQL transaction through the Neon console connection. That transaction:
+**The re-seed.** This environment cannot reach the database's Postgres port, so `npm run db:seed -- --allow-production` could not run from it. The owner agreed to the re-seed, which was done instead as one SQL transaction through the Neon connection. That transaction:
 - took the seed's advisory lock;
 - cleared saved action tracker edits (there were none);
 - added the 69 estimated lots with their evidence, options, checks and ratings, exactly as the seed writes them.
