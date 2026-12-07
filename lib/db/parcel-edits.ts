@@ -534,8 +534,8 @@ export interface ParcelForEdit {
 
 /**
  * Everything the edit page shows for one parcel, read in one snapshot, or
- * null if there is no such parcel or it is archived (ticket 39). Stored data that fails validation throws,
- * as it does in getParcel().
+ * null if there is no such parcel or it is archived (ticket 39). Stored data
+ * that fails validation throws, as it does in getParcel().
  */
 export async function getParcelForEdit(id: string): Promise<ParcelForEdit | null> {
   if (!isLookupId(id)) return null;

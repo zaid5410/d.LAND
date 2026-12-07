@@ -77,10 +77,11 @@ function checked(parcels: Parcel[]): Parcel[] {
 // ---------------------------------------------------------------------------
 //
 // Every query takes the same two parameters: a parcel ID, or NULL for all
-// parcels; and whether archived parcels are included (ticket 39). Numbers are cast to float8 so `pg` returns JavaScript numbers (it
-// returns `numeric` as strings), and dates are formatted as YYYY-MM-DD text so
-// no time zone is involved. IDs sort with the "C" collation, so the order does
-// not depend on the server's locale.
+// parcels; and whether archived parcels are included (ticket 39). Numbers are
+// cast to float8 so `pg` returns JavaScript numbers (it returns `numeric` as
+// strings), and dates are formatted as YYYY-MM-DD text so no time zone is
+// involved. IDs sort with the "C" collation, so the order does not depend on
+// the server's locale.
 
 const WHERE_PARCEL = `($1::text IS NULL OR parcel_id = $1::text)
    AND ($2::boolean OR parcel_id IN (SELECT id FROM parcels WHERE archived_at IS NULL))`;
