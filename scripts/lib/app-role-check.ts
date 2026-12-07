@@ -1,6 +1,6 @@
 // What the app's database role may and may not do (ARCHITECTURE.md §16;
-// db/migrations/0002_app_role.sql, 0003_accounts.sql and 0005_account_admin.sql). Used by
-// `npm run db:check`.
+// db/migrations/0002_app_role.sql, 0003_accounts.sql, 0005_account_admin.sql and
+// 0007_parcel_edits.sql). Used by `npm run db:check`.
 
 export interface PrivilegeRow {
   table: string;
@@ -10,7 +10,13 @@ export interface PrivilegeRow {
 
 /** The rights `dland_app` must have: exactly these, on these tables. */
 export const EXPECTED_PRIVILEGES: Readonly<Record<string, readonly string[]>> = {
+  // Table-wide: read only. From ticket 37 the app updates a parcel's facts,
+  // granted on named columns (EXPECTED_COLUMN_PRIVILEGES).
   parcels: ["SELECT"],
+  // Written only by the seed (ticket 37).
+  parcel_originals: ["SELECT"],
+  // Append-only: the app can never rewrite or delete an entry (ticket 37).
+  change_log: ["SELECT", "INSERT"],
   action_rows: ["SELECT", "INSERT", "UPDATE", "DELETE"],
   action_history: ["SELECT", "INSERT"],
   schema_migrations: [],
@@ -24,14 +30,34 @@ export const EXPECTED_PRIVILEGES: Readonly<Record<string, readonly string[]>> = 
 export const CHECKED_PRIVILEGES = ["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE"] as const;
 
 /**
- * Column-level rights on `users`. The app may insert only a new account's
- * name, email and password hash (0003_accounts.sql). It may update the
+ * Column-level rights on `parcels` and `users`. On `users`, the app may insert
+ * only a new account's name, email and password hash (0003_accounts.sql). It may update the
  * sign-in counters (0003), and, for account administration and password
  * changes, the status, role, password and activation columns
  * (0005_account_admin.sql; ticket 22). It can never change an account's ID,
  * email, name or creation time. Every other column must be refused.
  */
 export const EXPECTED_COLUMN_PRIVILEGES: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {
+  // Ticket 37 (0007_parcel_edits.sql): an administrator corrects a parcel's
+  // facts in the app. Never its ID, state, `estimate_of` or `synthetic`, and
+  // it can add no parcel.
+  parcels: {
+    INSERT: [],
+    UPDATE: [
+      "district",
+      "ministry",
+      "area_ha",
+      "utilisation",
+      "title_status",
+      "annual_holding_cost_myr",
+      "indicative_value_myr",
+      "lat",
+      "lng",
+      "version",
+      "updated_at",
+      "updated_by",
+    ],
+  },
   users: {
     INSERT: ["email", "name", "password_hash"],
     UPDATE: [

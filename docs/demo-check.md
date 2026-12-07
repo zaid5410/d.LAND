@@ -2,6 +2,23 @@
 
 Repeat the ARCHITECTURE.md §12.5 check on production before each demonstration. The latest check comes first.
 
+## Ticket 37: editing a parcel's facts
+
+Ticket 37 (D27) lets administrators correct a parcel's facts, with history, undo and revert to the original. Record of its checks on 7 Dec 2026.
+
+### 1. Automated, on the branch
+
+Run locally against a freshly migrated and seeded Postgres 16 (109 parcels):
+
+- `npm run check:files`, lint, typecheck, `npm run build` and `npm run db:check` (as the app role) pass.
+- Unit tests: 1,718 passed, including the edit rules (`tests/parcel-edit.test.ts`) and the Server Actions refusing anyone who is not an administrator.
+- Integration tests (`npm run test:db`): 351 passed. They include saving, a stale version refused, Undo of the latest change only, Revert, an estimated lot refused, the app role unable to change the state, ID or originals or to rewrite the change log, and `db:seed` refusing while edits exist unless `--discard-edits` is passed.
+- Browser tests: 356 passed. At 1280 px and 360 px, signed in as the test admin: **Edit parcel** on the assessment page opens the editor; a new title status saves, shows in the land register's parcel details and as the latest history entry with the admin's name; Undo puts it back; a second change is reverted to the original after a confirmation; an area of 0 shows its error beside the field and saves nothing; an estimated lot has no Facts form; and the axe scan reports no issues. Signed in as a user, there is no Edit link and the edit page is not found.
+
+### 2. Production
+
+Not yet run: after merge and the production re-seed (README, Deployment), an administrator edits one synthetic parcel's title status, checks it in the register and the history, undoes it, then reverts a second change, and the parcel ends as seeded.
+
 ## Ticket 36: the estimated lots in the land register
 
 Ticket 36 (D25) lists the 69 idle lots behind the two learning figures as estimated parcels. Record of its checks on 6 and 7 Dec 2026.

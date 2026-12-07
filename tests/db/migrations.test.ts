@@ -9,11 +9,13 @@ import { createEmptyDatabase, type TestDatabase } from "./helpers";
 const TABLES = [
   "action_history",
   "action_rows",
+  "change_log",
   "check_evidence",
   "evidence",
   "option_checks",
   "option_ratings",
   "options",
+  "parcel_originals",
   "parcels",
   "rating_evidence",
   "schema_migrations",

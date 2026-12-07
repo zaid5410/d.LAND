@@ -2,8 +2,11 @@
 //
 // 1. Refuses to run against production unless --allow-production is passed.
 // 2. Validates the fixture and stops, listing every issue, if it is invalid.
-// 3. Replaces all parcel data and clears saved action tracker edits in one
-//    transaction, so a failure leaves the previous data untouched.
+// 3. Refuses, changing nothing, if administrators have saved edits in the app
+//    (ticket 37), unless --discard-edits is passed.
+// 4. Replaces all parcel data, keeps each parcel as its original, and clears
+//    saved action tracker edits (and, with --discard-edits, the change log)
+//    in one transaction, so a failure leaves the previous data untouched.
 //
 // Connects with DATABASE_URL_UNPOOLED (the owner role). Never prints it.
 
@@ -27,10 +30,13 @@ async function main(): Promise<void> {
   const client = new Client({ connectionString: url, application_name: "dland-seed" });
   await client.connect();
   try {
-    const summary = await seed(client, fixture);
+    const summary = await seed(client, fixture, { discardEdits: options.discardEdits });
     console.log(
       `Seeded ${summary.parcels} parcels (${summary.options} options, ${summary.evidence} evidence records); ` +
-        `cleared ${summary.clearedActionRows} saved action tracker ${summary.clearedActionRows === 1 ? "edit" : "edits"}.`,
+        `cleared ${summary.clearedActionRows} saved action tracker ${summary.clearedActionRows === 1 ? "edit" : "edits"}` +
+        (summary.discardedEdits > 0
+          ? ` and discarded ${summary.discardedEdits} saved ${summary.discardedEdits === 1 ? "change" : "changes"} made in the app.`
+          : "."),
     );
   } finally {
     await client.end();

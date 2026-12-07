@@ -39,7 +39,7 @@ export const ACTION_TEXT_MAX = 500;
 
 const RATING_MAX = 5;
 
-const UTILISATIONS: readonly Utilisation[] = ["idle", "underutilised", "utilised", "unknown"];
+export const UTILISATIONS: readonly Utilisation[] = ["idle", "underutilised", "utilised", "unknown"];
 const CHECK_STATUSES: readonly CheckStatus[] = ["pass", "fail", "unknown", "not_applicable"];
 const FUNDING_STATUSES: readonly FundingStatus[] = ["identified", "unconfirmed", "not_required"];
 

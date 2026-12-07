@@ -23,18 +23,35 @@ export class GuardError extends Error {
   override name = "GuardError";
 }
 
+export const DISCARD_EDITS_FLAG = "--discard-edits";
+
 export interface ScriptOptions {
   allowProduction: boolean;
+  /**
+   * db:seed only (ticket 37): replace the data even though administrators
+   * have saved edits in the app, and clear the change log.
+   */
+  discardEdits: boolean;
 }
 
-/** Parses the command-line arguments of db:seed and db:reset. Unknown arguments are rejected. */
+/**
+ * Parses the command-line arguments of db:seed and db:reset. Unknown
+ * arguments are rejected. Only db:seed takes --discard-edits: db:reset drops
+ * everything anyway.
+ */
 export function parseScriptArgs(args: readonly string[], script: string): ScriptOptions {
+  const accepted = script === "db:seed" ? [ALLOW_PRODUCTION_FLAG, DISCARD_EDITS_FLAG] : [ALLOW_PRODUCTION_FLAG];
   let allowProduction = false;
+  let discardEdits = false;
   for (const arg of args) {
     if (arg === ALLOW_PRODUCTION_FLAG) allowProduction = true;
-    else throw new GuardError(`unknown argument "${arg}". The only option for ${script} is ${ALLOW_PRODUCTION_FLAG}.`);
+    else if (arg === DISCARD_EDITS_FLAG && accepted.includes(arg)) discardEdits = true;
+    else {
+      const options = accepted.length === 1 ? `The only option for ${script} is ${accepted[0]}.` : `The options for ${script} are ${accepted.join(" and ")}.`;
+      throw new GuardError(`unknown argument "${arg}". ${options}`);
+    }
   }
-  return { allowProduction };
+  return { allowProduction, discardEdits };
 }
 
 export type Target =
@@ -102,7 +119,7 @@ export function classifyTarget(connectionString: string, productionEndpoint: str
  */
 export function assertMayModify(
   connectionString: string,
-  options: ScriptOptions,
+  options: Pick<ScriptOptions, "allowProduction">,
   script: string,
   productionEndpoint: string | null = PRODUCTION_NEON_ENDPOINT,
 ): Target {

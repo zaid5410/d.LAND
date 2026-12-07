@@ -49,6 +49,18 @@ export async function getParcel(id: string): Promise<Parcel | null> {
 
 const READ_SNAPSHOT = "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY" as const;
 
+/**
+ * One parcel, read and validated on a connection that is already in a
+ * transaction, or `null` if there is none. For the edit write path (ticket
+ * 37, lib/db/parcel-edits.ts), which must read the parcel it has just locked
+ * inside its own transaction. Not frozen: the caller builds the edit from it.
+ */
+export async function readParcelIn(client: Queryable, id: string): Promise<Parcel | null> {
+  const parcels = await loadParcels(client, id);
+  if (parcels.length === 0) return null;
+  return checked(parcels)[0] ?? null;
+}
+
 function checked(parcels: Parcel[]): Parcel[] {
   const result = validateParcels(parcels);
   if (!result.ok) throw new ParcelDataError(result.issues);

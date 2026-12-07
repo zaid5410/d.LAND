@@ -38,7 +38,7 @@ function pickerOptions(view: AssessmentView): PickerOption[] {
 
 export default async function AssessmentPage({ params }: PageProps<"/assessment/[id]">) {
   // Signed-in, active accounts only (§10.6). Always first.
-  await requireUser();
+  const user = await requireUser();
   const { id } = await params;
   // Reads the database per request. Unknown parcel IDs show the not-found page (§10.1).
   const parcel = await getParcel(id);
@@ -91,10 +91,20 @@ export default async function AssessmentPage({ params }: PageProps<"/assessment/
             </>
           }
           action={
-            furtherReview ? undefined : (
-              <ButtonLink href={`/scenarios/${view.parcelId}`} variant="secondary">
-                Compare scenarios
-              </ButtonLink>
+            furtherReview && user.role !== "admin" ? undefined : (
+              <div className="flex flex-wrap gap-3">
+                {/* Administrators correct a parcel's facts (ticket 37, D27). */}
+                {user.role === "admin" && (
+                  <ButtonLink href={`/admin/parcels/${view.parcelId}/edit`} variant="secondary">
+                    Edit parcel
+                  </ButtonLink>
+                )}
+                {!furtherReview && (
+                  <ButtonLink href={`/scenarios/${view.parcelId}`} variant="secondary">
+                    Compare scenarios
+                  </ButtonLink>
+                )}
+              </div>
             )
           }
         />

@@ -1117,7 +1117,7 @@ Added 7 December 2026 at the product owner's request. Administrators keep the da
   - the round-trip test still deep-equals `data/parcels.json` after a seed.
 - [ ] Playwright, at 1280 px and 360 px, signed in as the test admin, on one synthetic parcel no other journey test uses, ending with that parcel back at its original:
   - the parcel's assessment page has an Edit parcel link, which opens the form;
-  - changing the title status saves, and shows on the assessment page and as the latest history entry, with the admin's name;
+  - changing the title status saves, and shows in the land register's parcel details and as the latest history entry, with the admin's name;
   - Undo puts the old value back;
   - after another save, Revert to original puts the seeded value back;
   - an invalid area shows the error beside the field, and nothing is saved;

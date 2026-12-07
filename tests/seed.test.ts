@@ -30,8 +30,19 @@ const fixture = JSON.parse(readFileSync(path.join(process.cwd(), "data", "parcel
 
 describe("parseScriptArgs", () => {
   it("accepts no arguments, or --allow-production", () => {
-    expect(parseScriptArgs([], "db:seed")).toEqual({ allowProduction: false });
-    expect(parseScriptArgs(["--allow-production"], "db:seed")).toEqual({ allowProduction: true });
+    expect(parseScriptArgs([], "db:seed")).toEqual({ allowProduction: false, discardEdits: false });
+    expect(parseScriptArgs(["--allow-production"], "db:seed")).toEqual({ allowProduction: true, discardEdits: false });
+    expect(parseScriptArgs(["--allow-production"], "db:reset")).toEqual({ allowProduction: true, discardEdits: false });
+  });
+
+  it("accepts --discard-edits for db:seed only (ticket 37)", () => {
+    expect(parseScriptArgs(["--discard-edits"], "db:seed")).toEqual({ allowProduction: false, discardEdits: true });
+    expect(parseScriptArgs(["--allow-production", "--discard-edits"], "db:seed")).toEqual({
+      allowProduction: true,
+      discardEdits: true,
+    });
+    expect(() => parseScriptArgs(["--discard-edits"], "db:reset")).toThrow(/The only option for db:reset is --allow-production/);
+    expect(() => parseScriptArgs(["--discard"], "db:seed")).toThrow(/The options for db:seed are --allow-production and --discard-edits/);
   });
 
   it("rejects anything else, so a mistyped flag is not silently ignored", () => {
