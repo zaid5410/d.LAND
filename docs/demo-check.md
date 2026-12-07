@@ -4,7 +4,7 @@ Repeat the ARCHITECTURE.md §12.5 check on production before each demonstration.
 
 ## Ticket 36: the estimated lots in the land register
 
-Ticket 36 (D25) lists the 69 idle lots behind the two learning figures as estimated parcels. Record of its checks on 6 Dec 2026.
+Ticket 36 (D25) lists the 69 idle lots behind the two learning figures as estimated parcels. Record of its checks on 6 and 7 Dec 2026.
 
 ### 1. Automated, on the branch
 
@@ -17,12 +17,21 @@ Run locally against a freshly migrated and seeded Postgres 16 (109 parcels: 40 s
 
 ### 2. Production
 
-**Not yet run.** The estimated lots reach production only when the database is re-seeded after merge (`npm run db:seed -- --allow-production`), which clears saved action tracker edits and needs the owner's go-ahead. After that re-seed, check on https://dland-sooty.vercel.app at 1280 px and 360 px that:
+**Passed.** Run on 7 Dec 2026 (00:24–00:27 UTC) on https://dland-sooty.vercel.app, serving `main` at commit `82e2482` (this ticket, merged), after the production re-seed. The check used Playwright at 1280 px and 360 px, signed in through the login form as the temporary administrator and user from ticket 32 (`@example.test`), re-enabled with new passwords for the check, in separate browser contexts. **All 16 checks passed**: for each account at each width, the 4 items below.
 
-- [ ] the register shows 109 parcels, and filtering to W.P. Kuala Lumpur shows 17, 15 of them marked;
-- [ ] an estimated lot's panel and assessment page show the label and note, and suggest further review;
-- [ ] By state and the Overview include the lots, and the figure cards still show 11 lots · 41.65 ha and 58 lots · 234.68 ha;
-- [ ] the banner's second sentence names the estimated lots.
+- [x] The register shows 109 parcels (`Showing 109 of 109 parcels`), and filtering to W.P. Kuala Lumpur shows 17, 15 of them marked "Estimated, for learning only", with no sideways page scroll.
+- [x] An estimated lot's panel (`DL-WPK-041`) and assessment page show the label and the Kuala Lumpur note, and suggest further review. A PTP lot's assessment page (`DL-MLK-082`) shows the PTP note. No banned word appears.
+- [x] By state and the Overview count "40 synthetic parcels and 69 estimated lots", and the figure cards still show 11 lots · 41.65 ha and 58 lots · 234.68 ha.
+- [x] On `/`, `/land`, `/states` and `/method`, the banner's second sentence names the estimated lots.
+
+**The re-seed.** This environment cannot reach the database's Postgres port, so `npm run db:seed -- --allow-production` could not run from it. The owner agreed to the re-seed, which was done instead as one SQL transaction through the Neon connection. That transaction:
+- took the seed's advisory lock;
+- cleared saved action tracker edits (there were none);
+- added the 69 estimated lots with their evidence, options, checks and ratings, exactly as the seed writes them.
+
+The 40 synthetic parcels were already in place and identical to the seed. Before the transaction ran on production, it was tested on a local database: the result equalled a normal seed. Afterwards, a fingerprint (md5) of every row in all seven parcel tables on production equalled the fingerprint of a normal seed of `data/parcels.json`.
+
+Production had no saved edits before the check and none after it (0 saved action rows, 109 parcels). Both temporary accounts were then disabled and their sessions ended, and the passwords were deleted. The check script is not committed, because it signs in to production.
 
 ## Ticket 35: Phase 4 check
 
