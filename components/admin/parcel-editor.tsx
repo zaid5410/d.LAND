@@ -1,16 +1,19 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
-import { revertParcel, saveFacts, undoChange, type EditActionResult } from "@/app/admin/parcels/[id]/edit/actions";
+import { revertParcel, saveFacts, saveOptions, undoChange, type EditActionResult } from "@/app/admin/parcels/[id]/edit/actions";
 import { TextField } from "@/components/auth/form-parts";
 import { Button, Card, Field, inputClass, Pill } from "@/components/ui";
-import { EDIT_FAILED, FACT_LABELS, PARCEL_GONE, type FactsEditErrors, type FactsForm, type FactsFormField } from "@/lib/parcel-edit";
+import { EDIT_FAILED, FACT_LABELS, PARCEL_GONE, type FactsEditErrors, type FactsForm, type FactsFormField, type OptionsForm } from "@/lib/parcel-edit";
+import type { Parcel } from "@/lib/types";
+import { OptionsEditor } from "./options-editor";
 
-// The parcel edit page's client island (ticket 37; ARCHITECTURE.md §10.7).
-// Three parts share one status message: the Facts form, Revert to original
-// and the History, whose latest entry has Undo. Each calls a Server Action;
-// the server validates again, writes, and refreshes the page, so after a
-// change the form starts again from the stored facts.
+// The parcel edit page's client island (tickets 37 and 38; ARCHITECTURE.md
+// §10.7). Three parts share one status message: the open tab (the Facts form,
+// or the Options and evidence form with its outcome preview), Revert to
+// original and the History, whose latest entry has Undo. Each calls a Server
+// Action; the server validates again, writes, and refreshes the page, so after
+// a change the form starts again from the stored parcel.
 
 export interface HistoryRow {
   id: string;
@@ -26,11 +29,18 @@ export interface Choice {
   label: string;
 }
 
+/** The edit page's tabs (ticket 38). */
+export type EditTab = "facts" | "options";
+
 export interface ParcelEditorProps {
   parcelId: string;
+  /** The open tab. */
+  tab: EditTab;
+  /** The parcel as stored, for the Options and evidence form and its preview. */
+  parcel: Parcel;
   state: string;
   version: number;
-  /** An estimated lot (D25): its facts cannot be edited. */
+  /** An estimated lot (D25): its facts cannot be edited; its options can (ticket 38). */
   estimated: boolean;
   form: FactsForm;
   ministries: readonly Choice[];
@@ -63,7 +73,7 @@ const FIELD_ORDER: readonly (FactsFormField | "location")[] = [
 function failureText(result: Exclude<EditActionResult, { ok: true }>): string {
   switch (result.reason) {
     case "invalid":
-      return result.errors.form ?? result.errors.version ?? "Nothing was saved. Correct the facts marked below.";
+      return result.errors.form ?? result.errors.version ?? "Nothing was saved. Correct the fields marked below.";
     case "not_found":
       return PARCEL_GONE;
     default:
@@ -118,6 +128,17 @@ export function ParcelEditor(props: ParcelEditorProps) {
     call(() => saveFacts(props.parcelId, { ...values, version: props.version }), "Saved. The parcel's facts are updated, and the change is at the top of its history.");
   }
 
+  function onSaveOptions(values: OptionsForm) {
+    call(
+      () => saveOptions(props.parcelId, { ...values, version: props.version }),
+      "Saved. The parcel's options and evidence are updated, and the change is at the top of its history.",
+    );
+  }
+
+  function onInvalidOptions(message: string) {
+    setNotice({ ok: false, text: message });
+  }
+
   const latest = props.history[0];
 
   return (
@@ -134,26 +155,47 @@ export function ParcelEditor(props: ParcelEditorProps) {
         {notice?.text}
       </div>
 
-      <Card aria-labelledby="facts-heading" className="flex flex-col gap-4 p-5">
-        <h2 id="facts-heading" className="text-h3 font-semibold text-navy">
-          Facts
-        </h2>
-        {props.estimated ? (
-          <p className="text-[15px] text-body" data-testid="facts-locked">
-            This is an estimated lot, for learning only. Its facts are a share of a learning figure&apos;s totals (D25), so they
-            cannot be edited here.
+      {props.tab === "options" ? (
+        <Card aria-labelledby="options-heading" className="flex flex-col gap-4 p-5">
+          <h2 id="options-heading" className="text-h3 font-semibold text-navy">
+            Options and evidence
+          </h2>
+          <p className="text-[15px] text-body">
+            Each option&apos;s pathway, Gate 1 checks, ratings, costs and next steps, and the parcel&apos;s evidence. The outcome preview shows
+            how the draft changes the outcome before you save.
           </p>
-        ) : (
-          <FactsFormFields
-            // A new version means the stored facts changed: start again from them.
+          <OptionsEditor
+            // A new version means the stored parcel changed: start again from it.
             key={props.version}
-            {...props}
-            errors={errors}
+            parcel={props.parcel}
+            version={props.version}
             pending={pending}
-            onSave={onSave}
+            onSave={onSaveOptions}
+            onInvalid={onInvalidOptions}
           />
-        )}
-      </Card>
+        </Card>
+      ) : (
+        <Card aria-labelledby="facts-heading" className="flex flex-col gap-4 p-5">
+          <h2 id="facts-heading" className="text-h3 font-semibold text-navy">
+            Facts
+          </h2>
+          {props.estimated ? (
+            <p className="text-[15px] text-body" data-testid="facts-locked">
+              This is an estimated lot, for learning only. Its facts are a share of a learning figure&apos;s totals (D25), so they
+              cannot be edited here. Its options, checks, ratings and evidence can be, on the Options and evidence tab.
+            </p>
+          ) : (
+            <FactsFormFields
+              // A new version means the stored facts changed: start again from them.
+              key={props.version}
+              {...props}
+              errors={errors}
+              pending={pending}
+              onSave={onSave}
+            />
+          )}
+        </Card>
+      )}
 
       <Card aria-labelledby="revert-heading" className="flex flex-col gap-3 p-5">
         <h2 id="revert-heading" className="text-h3 font-semibold text-navy">
@@ -166,15 +208,16 @@ export function ParcelEditor(props: ParcelEditorProps) {
         ) : (
           <>
             <p className="text-[15px] text-body">
-              Puts every fact back as the seeded data recorded it. The change is added to the history, and can be undone.
+              Puts the whole parcel back as the seeded data recorded it: its facts, evidence and options. The change is added to the
+              history, and can be undone.
             </p>
             {confirmingRevert ? (
               <div className="flex flex-wrap items-center gap-3" role="group" aria-label="Confirm revert to original">
-                <span className="text-sm font-semibold text-body">Revert {props.parcelId} to its original facts?</span>
+                <span className="text-sm font-semibold text-body">Revert {props.parcelId} to its original version?</span>
                 <Button
                   variant="danger"
                   disabled={pending}
-                  onClick={() => call(() => revertParcel(props.parcelId, props.version), "Reverted. The parcel's facts are back to its original version.")}
+                  onClick={() => call(() => revertParcel(props.parcelId, props.version), "Reverted. The parcel is back to its original version.")}
                 >
                   Confirm revert
                 </Button>
@@ -221,7 +264,7 @@ export function ParcelEditor(props: ParcelEditorProps) {
                     size="sm"
                     disabled={pending}
                     aria-label={`Undo the latest change: ${row.summary}`}
-                    onClick={() => call(() => undoChange(props.parcelId, row.id), "Undone. The parcel's facts are as they were before that change.")}
+                    onClick={() => call(() => undoChange(props.parcelId, row.id), "Undone. The parcel is as it was before that change.")}
                   >
                     Undo
                   </Button>

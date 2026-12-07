@@ -10,7 +10,8 @@ import { createMigratedDatabase, type TestDatabase } from "./helpers";
 // change an email, name or ID, or delete users. From ticket 37 it can correct
 // a parcel's facts and append to the parcel change log, but cannot change a
 // parcel's ID, state or estimate marker, add or delete parcels, write the
-// originals, or rewrite the change log.
+// originals, or rewrite the change log. From ticket 38 it can also add, change
+// and delete a parcel's evidence, options, checks, ratings and citations.
 
 let db: TestDatabase;
 let owner: Client;
@@ -91,6 +92,36 @@ describe("the dland_app role", () => {
     await owner.query("DELETE FROM parcel_originals");
   });
 
+  it("adds, changes and deletes a parcel's evidence, options, checks, ratings and citations (ticket 38)", async () => {
+    await app.query("INSERT INTO evidence (parcel_id, id, sort_order, description, source) VALUES ('P1', 'E1', 0, 'd', 's')");
+    await app.query("INSERT INTO options (parcel_id, id, sort_order, pathway, funding_status, next_action) VALUES ('P1', 'O1', 0, 'retain', 'identified', 'x')");
+    await app.query("INSERT INTO option_checks (parcel_id, option_id, position, criterion, status, reason) VALUES ('P1', 'O1', 0, 'Ownership', 'pass', '')");
+    await app.query("INSERT INTO option_ratings (parcel_id, option_id, dimension, value, reason) VALUES ('P1', 'O1', 'readiness', 3, '')");
+    await app.query("INSERT INTO check_evidence (parcel_id, option_id, check_position, position, evidence_id) VALUES ('P1', 'O1', 0, 0, 'E1')");
+    await app.query("INSERT INTO rating_evidence (parcel_id, option_id, dimension, position, evidence_id) VALUES ('P1', 'O1', 'readiness', 0, 'E1')");
+    await app.query("UPDATE evidence SET description = 'changed' WHERE parcel_id = 'P1'");
+    await app.query("UPDATE options SET pathway = 'repurpose' WHERE parcel_id = 'P1'");
+    await app.query("UPDATE option_checks SET status = 'unknown' WHERE parcel_id = 'P1'");
+    await app.query("UPDATE option_ratings SET value = 5 WHERE parcel_id = 'P1'");
+    await app.query("DELETE FROM check_evidence WHERE parcel_id = 'P1'");
+    await app.query("DELETE FROM rating_evidence WHERE parcel_id = 'P1'");
+    await app.query("DELETE FROM option_checks WHERE parcel_id = 'P1'");
+    await app.query("DELETE FROM option_ratings WHERE parcel_id = 'P1'");
+    await app.query("DELETE FROM options WHERE parcel_id = 'P1'");
+    await app.query("DELETE FROM evidence WHERE parcel_id = 'P1'");
+    expect((await app.query("SELECT count(*)::int AS n FROM evidence")).rows).toEqual([{ n: 0 }]);
+  });
+
+  it("still cannot mark evidence as not synthetic: the table's constraint refuses it (ticket 38)", async () => {
+    const error = await app
+      .query("INSERT INTO evidence (parcel_id, id, sort_order, description, source, synthetic) VALUES ('P1', 'E9', 0, 'd', 's', false)")
+      .then(
+        () => null,
+        (e: unknown) => e as { code?: string },
+      );
+    expect(error?.code).toBe("23514");
+  });
+
   it("creates a pending user account, records sign-ins, and starts and ends sessions (ticket 21)", async () => {
     const created = await app.query<{ id: string; role: string; status: string }>(
       `INSERT INTO users (email, name, password_hash) VALUES ('roles@example.gov.my', 'Roles Test', 'scrypt$x')
@@ -154,9 +185,8 @@ describe("the dland_app role", () => {
     ["delete from the parcel change log", "DELETE FROM change_log"],
     ["truncate the parcel change log", "TRUNCATE change_log"],
     ["delete a parcel", "DELETE FROM parcels"],
-    ["update evidence", "UPDATE evidence SET description = 'x'"],
-    ["update an option", "UPDATE options SET pathway = 'retain'"],
-    ["update a rating", "UPDATE option_ratings SET value = 5"],
+    ["truncate the evidence", "TRUNCATE evidence"],
+    ["truncate the options", "TRUNCATE options CASCADE"],
     ["rewrite the change log", "UPDATE action_history SET event = 'reset'"],
     ["delete from the change log", "DELETE FROM action_history"],
     ["truncate the action rows", "TRUNCATE action_rows"],

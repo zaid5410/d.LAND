@@ -2,6 +2,23 @@
 
 Repeat the ARCHITECTURE.md §12.5 check on production before each demonstration. The latest check comes first.
 
+## Ticket 38: editing options, checks, ratings and evidence
+
+Ticket 38 (D27) lets administrators edit a parcel's options, Gate 1 checks, ratings and evidence on a second tab of the edit page, with an outcome preview, through the same write path, history, undo and revert as ticket 37. Record of its checks on 7 Dec 2026.
+
+### 1. Automated, on the branch
+
+Run locally against a freshly migrated and seeded Postgres 16 (109 parcels):
+
+- `npm run check:files`, lint, typecheck, `npm run build`, `npm run db:check` (as the app role) and `npm run check:bundle` pass.
+- Unit tests: 1,770 passed, including the options form, the new edit rules, the history line and the outcome comparison (`tests/parcel-options-edit.test.ts`), and the `saveOptions` Server Action refusing anyone who is not an administrator.
+- Integration tests (`npm run test:db`): 372 passed. They include an options save replacing the parcel's rows and reading back exactly as drafted; a facts save and an options save from the same version, of which exactly one succeeds; nothing written in any table for an invalid save, removing cited evidence, removing the last option or an unknown parcel; Undo and Revert restoring options and evidence; Undo finding the latest change by number when its ID gains a digit (9, then 10); an estimated lot's options saved while its facts stay refused; a saved action tracker row left alone; and the app role able to change the six tables under `parcels` but still not parcels' IDs, states or estimate markers, the originals or the change log.
+- Browser tests: 370 passed. At 1280 px and 360 px, signed in as the test admin: the Options and evidence tab opens from the edit page and by its URL; a check changed from unknown to pass shows in the preview in words before saving, then saves and moves the outcome on the decision matrix; an added evidence item is cited and saved, and removing it while cited is refused beside the field; an option is added, then removed after a confirmation; Undo and Revert to original put the options back; an estimated lot opens on this tab and saves a rating; and the axe scan reports no issues with errors and a preview change showing. Signed in as a user, `?tab=options` gives the not-found page. These run after the journeys that count outcomes, because a saved check moves one parcel's outcome until the test puts it back.
+
+### 2. Production
+
+Not yet run: after merge (no re-seed needed), an administrator changes one synthetic parcel's unknown check to pass, sees the preview change, saves, checks the decision matrix and the history, then reverts it, and the parcel ends as seeded.
+
 ## Ticket 37: editing a parcel's facts
 
 Ticket 37 (D27) lets administrators correct a parcel's facts, with history, undo and revert to the original. Record of its checks on 7 Dec 2026.

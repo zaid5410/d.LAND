@@ -1,18 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EDIT_FAILED } from "@/lib/parcel-edit";
 
-// Ticket 37: the parcel edit Server Actions (ARCHITECTURE.md §10.7). The
+// Tickets 37 and 38: the parcel edit Server Actions (ARCHITECTURE.md §10.7). The
 // session and the database are replaced here; tests/db/parcel-edits.test.ts
 // runs the real write path against Postgres.
 
 const auth = vi.hoisted(() => ({ requireAdmin: vi.fn() }));
-const db = vi.hoisted(() => ({ saveParcelFacts: vi.fn(), undoLatestChange: vi.fn(), revertToOriginal: vi.fn() }));
+const db = vi.hoisted(() => ({
+  saveParcelFacts: vi.fn(),
+  saveParcelOptions: vi.fn(),
+  undoLatestChange: vi.fn(),
+  revertToOriginal: vi.fn(),
+}));
 const cache = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("@/lib/auth/session", () => auth);
 vi.mock("@/lib/db/parcel-edits", () => db);
 vi.mock("next/cache", () => cache);
 
-const { saveFacts, undoChange, revertParcel } = await import("@/app/admin/parcels/[id]/edit/actions");
+const { saveFacts, saveOptions, undoChange, revertParcel } = await import("@/app/admin/parcels/[id]/edit/actions");
 
 const ADMIN = { id: "admin-1", name: "Admin", role: "admin", mustChangePassword: false };
 const OK = { ok: true, version: 3, entryId: "12" };
@@ -28,6 +33,7 @@ beforeEach(() => {
 
 const ALL = [
   ["saveFacts", () => saveFacts("DL-SEL-001", { district: "Klang" }), db.saveParcelFacts, ["DL-SEL-001", { district: "Klang" }]],
+  ["saveOptions", () => saveOptions("DL-SEL-001", { options: [] }), db.saveParcelOptions, ["DL-SEL-001", { options: [] }]],
   ["undoChange", () => undoChange("DL-SEL-001", "12"), db.undoLatestChange, ["DL-SEL-001", "12"]],
   ["revertParcel", () => revertParcel("DL-SEL-001", 2), db.revertToOriginal, ["DL-SEL-001", 2]],
 ] as const;

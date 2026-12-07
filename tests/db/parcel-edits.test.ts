@@ -67,7 +67,7 @@ function form(changes: Partial<FactsEditInput> = {}, id = ID): FactsEditInput {
 async function logEntries(id = ID) {
   const { rows } = await owner.query(
     `SELECT id::text AS id, entity, entity_id, event, before, after, summary, undoes::text AS undoes, changed_by
-       FROM change_log WHERE entity_id = $1 ORDER BY id`,
+       FROM change_log WHERE entity_id = $1 ORDER BY change_log.id`,
     [id],
   );
   return rows as {
@@ -213,6 +213,18 @@ describe("undoLatestChange", () => {
 
   it("refuses when the parcel has no changes", async () => {
     expect(await undoLatestChange(ID, "1", admin)).toEqual({ ok: false, reason: "conflict", message: UNDO_NOT_LATEST_MESSAGE });
+  });
+
+  it("finds the latest entry by number, not as text, when its ID has more digits (9, then 10)", async () => {
+    await owner.query("ALTER TABLE change_log ALTER COLUMN id RESTART WITH 9");
+    await saveParcelFacts(ID, form({ district: "Klang" }), admin);
+    await saveParcelFacts(ID, form({ district: "Klang", areaHa: "6", version: 1 }), admin);
+    const [first, second] = await logEntries();
+    expect([first!.id, second!.id]).toEqual(["9", "10"]);
+
+    expect(await undoLatestChange(ID, first!.id, admin)).toEqual({ ok: false, reason: "conflict", message: UNDO_NOT_LATEST_MESSAGE });
+    expect(await undoLatestChange(ID, second!.id, admin)).toMatchObject({ ok: true, version: 3 });
+    expect((await getParcel(ID))!.areaHa).toBe(original(ID).areaHa);
   });
 });
 

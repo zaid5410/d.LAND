@@ -38,7 +38,13 @@ export default defineConfig({
       // projects below, because its tests change shared data.
       name: "desktop-1280",
       use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 }, ...SIGNED_IN },
-      testIgnore: ["actions.spec.ts", "admin-users.spec.ts", "admin-ministries.spec.ts", "parcel-edit.spec.ts"],
+      testIgnore: [
+        "actions.spec.ts",
+        "admin-users.spec.ts",
+        "admin-ministries.spec.ts",
+        "parcel-edit.spec.ts",
+        "parcel-options-edit.spec.ts",
+      ],
       dependencies: ["setup"],
     },
     {
@@ -95,6 +101,23 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"], viewport: { width: 360, height: 800 }, ...SIGNED_IN_ADMIN },
       testMatch: ["parcel-edit.spec.ts"],
       dependencies: ["setup"],
+    },
+    // Editing options, checks, ratings and evidence (ticket 38) at 1280 px and
+    // 360 px, signed in as the test admin. A saved check change moves the
+    // parcel's outcome, so these run after every journey that counts outcomes,
+    // and one width after the other. Each width edits its own parcel and puts
+    // it back.
+    {
+      name: "admin-options-1280",
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 }, ...SIGNED_IN_ADMIN },
+      testMatch: ["parcel-options-edit.spec.ts"],
+      dependencies: ["setup", "desktop-1280", "mobile-360", "admin-1280", "admin-360", "admin-edit-1280", "admin-edit-360", "actions-360"],
+    },
+    {
+      name: "admin-options-360",
+      use: { ...devices["Desktop Chrome"], viewport: { width: 360, height: 800 }, ...SIGNED_IN_ADMIN },
+      testMatch: ["parcel-options-edit.spec.ts"],
+      dependencies: ["setup", "admin-options-1280"],
     },
     // The action tracker runs at 1280 px and 360 px (§12.3). Its tests save and
     // reset the shared action rows, so the two widths must not run at the
