@@ -38,7 +38,7 @@ export default defineConfig({
       // projects below, because its tests change shared data.
       name: "desktop-1280",
       use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 }, ...SIGNED_IN },
-      testIgnore: ["actions.spec.ts", "admin-users.spec.ts", "admin-ministries.spec.ts"],
+      testIgnore: ["actions.spec.ts", "admin-users.spec.ts", "admin-ministries.spec.ts", "parcel-edit.spec.ts"],
       dependencies: ["setup"],
     },
     {
@@ -79,6 +79,21 @@ export default defineConfig({
       name: "admin-360",
       use: { ...devices["Desktop Chrome"], viewport: { width: 360, height: 800 }, ...SIGNED_IN_ADMIN },
       testMatch: ["admin-users.spec.ts", "admin-ministries.spec.ts", "navigation.spec.ts"],
+      dependencies: ["setup"],
+    },
+    // Editing a parcel's facts (ticket 37) runs at 1280 px and 360 px, signed
+    // in as the test admin. Each width edits its own parcel, which no other
+    // journey test reads, and puts it back, so the two can run at the same time.
+    {
+      name: "admin-edit-1280",
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 }, ...SIGNED_IN_ADMIN },
+      testMatch: ["parcel-edit.spec.ts"],
+      dependencies: ["setup"],
+    },
+    {
+      name: "admin-edit-360",
+      use: { ...devices["Desktop Chrome"], viewport: { width: 360, height: 800 }, ...SIGNED_IN_ADMIN },
+      testMatch: ["parcel-edit.spec.ts"],
       dependencies: ["setup"],
     },
     // The action tracker runs at 1280 px and 360 px (§12.3). Its tests save and

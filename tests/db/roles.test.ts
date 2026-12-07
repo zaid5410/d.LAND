@@ -7,7 +7,10 @@ import { createMigratedDatabase, type TestDatabase } from "./helpers";
 // change parcel data or rewrite the change log. From ticket 21 it can also
 // create pending accounts, record sign-in attempts and manage sessions, and
 // (ticket 22) change an account's status, role and password, but cannot
-// change an email, name or ID, or delete users.
+// change an email, name or ID, or delete users. From ticket 37 it can correct
+// a parcel's facts and append to the parcel change log, but cannot change a
+// parcel's ID, state or estimate marker, add or delete parcels, write the
+// originals, or rewrite the change log.
 
 let db: TestDatabase;
 let owner: Client;
@@ -67,6 +70,27 @@ describe("the dland_app role", () => {
     ]);
   });
 
+  it("corrects a parcel's facts, reads its original and appends to the parcel change log (ticket 37)", async () => {
+    await owner.query(`INSERT INTO parcel_originals (parcel_id, data) VALUES ('P1', '{"id":"P1"}')`);
+    await app.query("SELECT version FROM parcels WHERE id = 'P1' FOR UPDATE");
+    await app.query(
+      `UPDATE parcels SET district = 'Klang', ministry = 'KKM', area_ha = 5, utilisation = 'underutilised',
+              title_status = 'Registered', annual_holding_cost_myr = 10, indicative_value_myr = 20, lat = 3.1, lng = 101.5,
+              version = version + 1, updated_at = now(), updated_by = NULL
+        WHERE id = 'P1'`,
+    );
+    expect((await app.query("SELECT data FROM parcel_originals")).rows).toEqual([{ data: { id: "P1" } }]);
+    await app.query(
+      `INSERT INTO change_log (entity, entity_id, event, before, after, summary)
+       VALUES ('parcel', 'P1', 'update', '{"id":"P1"}', '{"id":"P1"}', 'District: Petaling → Klang')`,
+    );
+    expect((await app.query("SELECT event, summary FROM change_log")).rows).toEqual([
+      { event: "update", summary: "District: Petaling → Klang" },
+    ]);
+    await owner.query("DELETE FROM change_log");
+    await owner.query("DELETE FROM parcel_originals");
+  });
+
   it("creates a pending user account, records sign-ins, and starts and ends sessions (ticket 21)", async () => {
     const created = await app.query<{ id: string; role: string; status: string }>(
       `INSERT INTO users (email, name, password_hash) VALUES ('roles@example.gov.my', 'Roles Test', 'scrypt$x')
@@ -119,7 +143,16 @@ describe("the dland_app role", () => {
 
   it.each([
     ["insert a parcel", "INSERT INTO parcels (id, state, district, ministry, area_ha, utilisation) VALUES ('P2', 's', 'd', 'm', 1, 'idle')"],
-    ["update a parcel", "UPDATE parcels SET area_ha = 9"],
+    ["change a parcel's state", "UPDATE parcels SET state = 'Johor'"],
+    ["change a parcel's ID", "UPDATE parcels SET id = 'P9'"],
+    ["mark a parcel as an estimated lot", "UPDATE parcels SET estimate_of = 'kl_idle_figure'"],
+    ["mark a parcel as not synthetic", "UPDATE parcels SET synthetic = false"],
+    ["write an original", "INSERT INTO parcel_originals (parcel_id, data) VALUES ('P1', '{\"id\":\"P1\"}')"],
+    ["change an original", "UPDATE parcel_originals SET data = '{\"id\":\"P1\"}'"],
+    ["delete an original", "DELETE FROM parcel_originals"],
+    ["rewrite the parcel change log", "UPDATE change_log SET summary = 'x'"],
+    ["delete from the parcel change log", "DELETE FROM change_log"],
+    ["truncate the parcel change log", "TRUNCATE change_log"],
     ["delete a parcel", "DELETE FROM parcels"],
     ["update evidence", "UPDATE evidence SET description = 'x'"],
     ["update an option", "UPDATE options SET pathway = 'retain'"],

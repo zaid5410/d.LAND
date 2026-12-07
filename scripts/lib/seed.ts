@@ -8,9 +8,11 @@ import { LOCK_KEY } from "./migrations";
 // Seeding (ARCHITECTURE.md §9.3): load data/parcels.json into the database.
 //
 // The fixture is validated first; if it is invalid, nothing is written and
-// every issue is reported. If it is valid, all parcel data is replaced and the
+// every issue is reported. If it is valid, all parcel data is replaced, each
+// parcel is kept as its original for "Revert to original" (ticket 37), and the
 // saved action tracker edits are cleared, in ONE transaction, so a failure at
-// any point leaves the previous data untouched.
+// any point leaves the previous data untouched. A seed refuses to replace
+// edits administrators saved in the app unless told to discard them.
 
 export const PARCELS_FILE = path.join(process.cwd(), "data", "parcels.json");
 
@@ -24,6 +26,21 @@ export class SeedValidationError extends Error {
 
 export class SeedError extends Error {
   override name = "SeedError";
+}
+
+/**
+ * The database holds administrators' saved edits (ticket 37), which a seed
+ * would replace. Nothing was changed.
+ */
+export class SeedEditsError extends SeedError {
+  override name = "SeedEditsError";
+  constructor(readonly entries: number) {
+    super(
+      `the database holds ${entries} saved ${entries === 1 ? "change" : "changes"} made in the app (the change log), ` +
+        "which seeding would discard. Revert the parcels in the app instead, or run again with --discard-edits " +
+        "to discard them and clear the change log. Nothing was changed.",
+    );
+  }
 }
 
 /** Reads and parses the fixture. Validation is separate (`validateFixture`). */
@@ -288,39 +305,74 @@ export interface SeedSummary {
   evidence: number;
   /** Saved action tracker edits that were cleared. */
   clearedActionRows: number;
+  /** Change log entries that were cleared (only with `discardEdits`; ticket 37). */
+  discardedEdits: number;
+}
+
+export interface WriteOptions {
+  /**
+   * Replace the data even if administrators have saved edits in the app, and
+   * clear the change log (`--discard-edits`, ticket 37). Without it, a
+   * database with change log entries is left untouched.
+   */
+  discardEdits?: boolean;
 }
 
 /**
- * Replaces all parcel data with `parcels` and clears `action_rows`, in one
+ * Replaces all parcel data with `parcels`, records each parcel as its
+ * original (`parcel_originals`, ticket 37) and clears `action_rows`, in one
  * transaction on `client`. On any error the transaction is rolled back and
  * the error rethrown, so the previous data is untouched.
+ *
+ * If administrators have saved edits in the app (`change_log` has entries),
+ * it throws SeedEditsError and changes nothing, unless `discardEdits` is set;
+ * then it clears the change log too.
  *
  * `parcels` must already be validated (`validateFixture`); the database
  * constraints are a second check. Deleting the parcels also deletes, by
  * cascade, their `update` entries in `action_history`; `reset` entries have
  * no parcel and are kept (§9.2).
  */
-export async function writeParcels(client: ClientBase, parcels: readonly Parcel[]): Promise<SeedSummary> {
+export async function writeParcels(
+  client: ClientBase,
+  parcels: readonly Parcel[],
+  { discardEdits = false }: WriteOptions = {},
+): Promise<SeedSummary> {
   const rows = toRows(parcels);
   await client.query("BEGIN");
   try {
     // Waits for a migration or another seed on the same database to finish.
     await client.query("SELECT pg_advisory_xact_lock($1)", [LOCK_KEY]);
+    // Locks the change log against new entries until the seed commits, so an
+    // edit saved in the app at this moment cannot slip in unseen.
+    await client.query("LOCK TABLE change_log IN SHARE MODE");
+    const edits = await client.query<{ n: number }>("SELECT count(*)::int AS n FROM change_log");
+    const entries = edits.rows[0]?.n ?? 0;
+    if (entries > 0 && !discardEdits) throw new SeedEditsError(entries);
+    if (entries > 0) await client.query("DELETE FROM change_log");
     const cleared = await client.query("DELETE FROM action_rows");
     await client.query("DELETE FROM parcels");
     for (const { table, columns } of TABLES) await insertTable(client, table, columns, rows[table]);
+    // Each parcel exactly as validated, for "Revert to original" (ticket 37).
+    await client.query(
+      `INSERT INTO parcel_originals (parcel_id, data)
+       SELECT p ->> 'id', p FROM jsonb_array_elements($1::jsonb) AS p`,
+      [JSON.stringify(parcels)],
+    );
     await client.query("COMMIT");
     return {
       parcels: rows.parcels.length,
       options: rows.options.length,
       evidence: rows.evidence.length,
       clearedActionRows: cleared.rowCount ?? 0,
+      discardedEdits: entries,
     };
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {
       // The original error matters more; a failed rollback ends the session,
       // which rolls the transaction back anyway.
     });
+    if (error instanceof SeedEditsError) throw error;
     throw new SeedError(`seeding failed and was rolled back, so the previous data is untouched: ${(error as Error).message}`, {
       cause: error,
     });
@@ -338,10 +390,14 @@ export async function assertMigrated(client: ClientBase): Promise<void> {
 }
 
 /** Validates `input`, then writes it. Nothing touches the database if validation fails. */
-export async function seed(client: ClientBase, input: unknown): Promise<SeedSummary & { warnings: ValidationIssue[] }> {
+export async function seed(
+  client: ClientBase,
+  input: unknown,
+  options: WriteOptions = {},
+): Promise<SeedSummary & { warnings: ValidationIssue[] }> {
   const { parcels, warnings } = validateFixture(input);
   await assertMigrated(client);
-  return { ...(await writeParcels(client, parcels)), warnings };
+  return { ...(await writeParcels(client, parcels, options)), warnings };
 }
 
 /** One line per issue, for the terminal. */

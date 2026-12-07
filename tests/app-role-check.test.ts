@@ -21,12 +21,19 @@ const USERS_COLUMNS = [
   "id", "email", "name", "password_hash", "role", "status", "must_change_password", "failed_logins",
   "locked_until", "created_at", "activated_at", "activated_by", "last_sign_in_at",
 ];
-function columnRows(grant: (column: string, privilege: string) => boolean): ColumnPrivilegeRow[] {
-  return ["INSERT", "UPDATE"].flatMap((privilege) =>
-    USERS_COLUMNS.map((column) => ({ table: "users", column, privilege, granted: grant(column, privilege) })),
+const PARCELS_COLUMNS = [
+  "id", "state", "district", "ministry", "area_ha", "utilisation", "title_status", "annual_holding_cost_myr",
+  "indicative_value_myr", "lat", "lng", "synthetic", "estimate_of", "version", "updated_at", "updated_by",
+];
+const COLUMNS: Readonly<Record<string, readonly string[]>> = { parcels: PARCELS_COLUMNS, users: USERS_COLUMNS };
+function columnRows(grant: (column: string, privilege: string, table: string) => boolean): ColumnPrivilegeRow[] {
+  return Object.entries(COLUMNS).flatMap(([table, columns]) =>
+    ["INSERT", "UPDATE"].flatMap((privilege) =>
+      columns.map((column) => ({ table, column, privilege, granted: grant(column, privilege, table) })),
+    ),
   );
 }
-const exactColumns = columnRows((column, privilege) => EXPECTED_COLUMN_PRIVILEGES.users![privilege]!.includes(column));
+const exactColumns = columnRows((column, privilege, table) => EXPECTED_COLUMN_PRIVILEGES[table]![privilege]!.includes(column));
 
 describe("appRoleProblems", () => {
   it("accepts a role with exactly the dland_app rights", () => {
@@ -92,7 +99,8 @@ describe("appRoleProblems", () => {
       "owner",
       exact,
       exactColumns.map((r) =>
-        (r.column === "email" && r.privilege === "UPDATE") || (r.column === "failed_logins" && r.privilege === "UPDATE")
+        r.table === "users" &&
+        ((r.column === "email" && r.privilege === "UPDATE") || (r.column === "failed_logins" && r.privilege === "UPDATE"))
           ? { ...r, granted: !r.granted }
           : r,
       ),
@@ -106,6 +114,26 @@ describe("appRoleProblems", () => {
   it("reports expected columns that were never checked, so a renamed column cannot pass", () => {
     const problems = appRoleProblems("web", "owner", exact, exactColumns.filter((r) => r.column !== "locked_until"));
     expect(problems).toEqual(["users.locked_until was not checked for UPDATE: run `npm run db:migrate` first"]);
+  });
+
+  it("expects updates to a parcel's facts, never its identity, and no inserts (ticket 37)", () => {
+    expect(EXPECTED_PRIVILEGES.parcels).toEqual(["SELECT"]);
+    expect(EXPECTED_PRIVILEGES.parcel_originals).toEqual(["SELECT"]);
+    expect(EXPECTED_PRIVILEGES.change_log).toEqual(["SELECT", "INSERT"]);
+    expect(EXPECTED_COLUMN_PRIVILEGES.parcels!.INSERT).toEqual([]);
+    for (const column of ["id", "state", "estimate_of", "synthetic"]) {
+      expect(EXPECTED_COLUMN_PRIVILEGES.parcels!.UPDATE).not.toContain(column);
+    }
+  });
+
+  it("reports a parcel column the app could change but must not (ticket 37)", () => {
+    const problems = appRoleProblems(
+      "web",
+      "owner",
+      exact,
+      exactColumns.map((r) => (r.table === "parcels" && r.column === "state" && r.privilege === "UPDATE" ? { ...r, granted: true } : r)),
+    );
+    expect(problems).toEqual(["it can UPDATE parcels.state, which the app role must not"]);
   });
 
   it("says to migrate first when the tables are missing", () => {

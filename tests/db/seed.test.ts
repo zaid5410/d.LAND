@@ -33,6 +33,8 @@ function byJson(a: unknown, b: unknown): number {
 /** What `dump` should return after seeding `parcels`. */
 function expected(parcels: readonly Parcel[]): Record<string, unknown[]> {
   const rows = toRows(parcels);
+  // A freshly seeded parcel has never been edited in the app (ticket 37).
+  rows.parcels = rows.parcels.map((row) => ({ ...row, version: 0, updated_at: null, updated_by: null }));
   return Object.fromEntries(TABLES.map((table) => [table, [...rows[table]].sort(byJson)]));
 }
 

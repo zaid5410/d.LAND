@@ -1036,3 +1036,96 @@ Added 6 December 2026 at the product owner's request. The owner wants every lot 
 - [ ] README and ARCHITECTURE.md match what was built.
 
 **Architecture:** §1, §9, §10.2, §14 (D24, D25), §16.
+
+---
+
+# Phase 6 — admin editing, documents and a mock MyLAND connection
+
+Added 7 December 2026 at the product owner's request. Administrators keep the data current in the app (tickets 37–41), parcels gain sample documents and land reports (42–43), and the assessment page shows a land record from a mock MyLAND source (44). Decisions D27–D30 in `ARCHITECTURE.md` §14 record them, and `BRIEF.md` lists them as approved amendments. The same definition of done and review loop apply.
+
+**Nothing real goes in.** Decision D26 (real data, hosting and access) is still open (§18, item 9). Until the owner approves it, every edit, upload and report holds synthetic, estimated or invented sample content only, and the synthetic-data banner stays on every page.
+
+**Order.** 37 first; then 38 (it reuses 37's write path); 39, 40 and 41 in any order after 38; 42 before 43; 44 last. Each ticket's full text is added here before it is built, as ticket 37's is below.
+
+| # | Ticket | Depends on |
+|---|---|---|
+| 37 | Admins edit a parcel's facts in place, with history, undo and revert to original | 36 |
+| 38 | Admins edit options, checks, ratings and evidence, with an outcome preview | 37 |
+| 39 | Admins add and archive parcels | 38 |
+| 40 | Admins edit the figures, banner and method wording, with wording checks | 37 |
+| 41 | A "Recent changes" page for admins, covering all edits | 38 |
+| 42 | Documents and reports on each parcel: admin upload, private storage, versions, sample documents only | 38 |
+| 43 | Land report form that updates the checks, citing documents as evidence | 42 |
+| 44 | MyLAND connection with a mock data source, read-only, by reference | 37 |
+
+---
+
+## 37. Admins edit a parcel's facts in place, with history, undo and revert to original
+
+*Added 7 Dec 2026 at the owner's request.* **Design:** no artboard; uses the existing design system (`PageHeader`, `Card`, `Field`, `Select`, `Button`, `Callout`). **Routes:** `/admin/parcels/[id]/edit` (new), `/assessment/[id]` (an Edit link for admins).
+
+**Goal.** An administrator corrects a parcel's facts in the app, without a code change or a re-seed. Every change is kept with who made it and when, the latest one can be undone, and the parcel can be put back to its original (seeded) version. Every other screen shows the change on its next load.
+
+**Scope**
+- **Database** (`0007_parcel_edits.sql`):
+  - `parcels` gains `version integer NOT NULL DEFAULT 0` (≥ 0), `updated_at timestamptz NULL` and `updated_by uuid NULL` (`REFERENCES users ON DELETE SET NULL`).
+  - `parcel_originals (parcel_id PRIMARY KEY REFERENCES parcels ON DELETE CASCADE, data jsonb NOT NULL)`: each parcel as `data/parcels.json` held it at the last seed.
+  - `change_log` (§9.2): `id` identity, `entity` (only `parcel` in this ticket), `entity_id text`, `event` (`update`, `undo` or `revert` in this ticket), `before jsonb`, `after jsonb`, `summary text` (non-empty), `undoes bigint NULL REFERENCES change_log`, `changed_by uuid NULL REFERENCES users ON DELETE SET NULL`, `changed_at timestamptz DEFAULT now()`. Not linked to `parcels`, so it survives an archive later (ticket 39).
+  - Grants to `dland_app`: `UPDATE` on the fact columns of `parcels` and on `version`, `updated_at`, `updated_by` only; `SELECT` on `parcel_originals`; `SELECT, INSERT` on `change_log` and its sequence. No `UPDATE` or `DELETE` on `change_log`, and no new rights on the other parcel tables (ticket 38 adds those).
+- **Seed** (§9.3): `db:seed` writes `parcel_originals` in the same transaction as the parcels. It **refuses**, changing nothing, when `change_log` has any entry, saying how many and naming `--discard-edits`; with `--discard-edits` it also clears `change_log`. `db:reset` is unchanged (it drops everything).
+- **What can be edited** (the Facts form): district, ministry, area (ha), utilisation, title status, annual holding cost, indicative value and location.
+  - **State is shown but not editable**, because the parcel ID carries the state's code.
+  - Blank title status, cost, value or location means **not recorded** (`null`), never `0` or empty text.
+  - Location: latitude and longitude both blank, or both set, each **rounded to at most one decimal place** (about 11 km, as §9.1 requires of illustrative coordinates), inside Malaysia's bounding box and **inside the parcel's own state outline** on the state map (`lib/geo/malaysia-states.json`).
+  - Area: greater than 0, at most six decimal places. Costs and value: 0 or more, at most two decimal places. District and title status: at most 200 characters, no control characters.
+  - **Estimated lots (D25)** cannot have their facts edited: the page says so and shows no form. Their history, if any, is still shown.
+  - Options, checks, ratings and evidence are not edited in this ticket (ticket 38).
+- **Pure functions** (`lib/parcel-edit.ts`):
+  - `validateFactsEdit(input, state)` turns untrusted form input into typed facts, or field-level error messages. It takes the parcel's state, which is fixed, to check that the location falls inside it.
+  - `validateParcelEdit(current, draft)` runs `validateParcels([draft])` and the edit rules (§9.4): the ID, state, `estimateOf`, evidence and options are unchanged; an estimated lot's facts are unchanged.
+  - `describeFactChanges(before, after)` builds the history summary, such as "Title status: Not recorded → Registered; Area: 2.4 ha → 2.5 ha". An edit that changes nothing is refused ("Nothing to save: no fact was changed.").
+- **One write path** (`lib/db/parcel-edits.ts`, §10.7). Each function runs in one transaction that locks the parcel row first:
+  - `saveParcelFacts(id, input, userId)` validates (both functions above), writes the facts with `version = version + 1 … WHERE version = $n` (the check is part of the statement), and appends an `update` entry with the whole parcel before and after.
+  - `undoLatestChange(id, entryId, userId)` applies the entry's `before` as a new `undo` entry (`undoes` set), only if that entry is still the parcel's latest; otherwise it is refused, because later changes were made on top of it.
+  - `revertToOriginal(id, version, userId)` applies `parcel_originals` as a `revert` entry. It is refused when the parcel already matches its original.
+  - Each returns `ok`, `invalid` (field errors), `conflict` ("This parcel was changed by someone else. Reload to see the latest version.") or `not_found`. Nothing is ever written partly. `getParcelForEdit(id)` reads, in one snapshot, the parcel, its version, who last changed it, its original (to tell whether it differs), and its history entries, newest first, with editors' names ("editor not recorded" when the account is gone).
+- **Screens**
+  - `/assessment/[id]`: administrators see an **Edit parcel** link in the page header; other users do not.
+  - `/admin/parcels/[id]/edit` (`requireAdmin()`; anyone else gets the not-found page, and so does an unknown ID). It holds:
+    - a page header with the parcel ID, and a reminder that values must be synthetic or invented, never real land records, until D26;
+    - the **Facts** form, which shows its errors beside each field and keeps the typed values;
+    - **Revert to original**, which asks for confirmation first;
+    - **History**, newest first: when, who, what changed, and an **Undo** button on the latest entry only.
+  - Each Server Action (`app/admin/parcels/[id]/edit/actions.ts`) calls `requireAdmin()` first, outside its `try`, and refreshes the page after a change. A database failure shows a short message and saves nothing.
+  - The form works at 360 px and 1280 px and by keyboard. After a save, undo or revert, a status message is announced and focus moves to it.
+- **Docs:** ARCHITECTURE.md §9.2, §9.3, §10.2 and §10.7 (what ticket 37 built: the Facts form only, and why state is fixed); README (the new route, and `db:seed --discard-edits`); `docs/demo-check.md` (the edit, undo and revert check).
+
+**Acceptance criteria**
+- [ ] Unit tests check that:
+  - `validateFactsEdit` accepts a full set of facts and blanks as `null`;
+  - it rejects each bad input with its field's message: a zero or negative area; more than six decimal places; a negative cost; a non-number; one coordinate without the other; a coordinate with two decimal places; a point outside Malaysia or outside the parcel's state; an unknown ministry or utilisation; text with a control character; text over 200 characters; and a missing or bad version;
+  - `validateParcelEdit` rejects a changed ID, state, `estimateOf`, evidence or option, and any fact change on an estimated lot;
+  - `describeFactChanges` names each changed fact and shows "Not recorded" for `null`.
+- [ ] Database tests (`npm run test:db`) check that:
+  - a save updates the facts, adds 1 to `version` and appends one `update` entry with the right before, after, summary and editor;
+  - two saves from the same version: exactly one succeeds;
+  - an invalid save, a save to an estimated lot and a save to an unknown parcel write nothing;
+  - undo of the latest entry restores the facts and records `undoes`; undo of an older entry is refused;
+  - revert restores the seeded facts, and is refused when nothing differs;
+  - the seed writes `parcel_originals`, refuses when `change_log` has entries, and clears it with `--discard-edits`;
+  - the app role can update fact columns and insert into `change_log`, but cannot update or delete `change_log`, insert or delete parcels, change `id`, `state` or `estimate_of`, or write `parcel_originals`;
+  - the round-trip test still deep-equals `data/parcels.json` after a seed.
+- [ ] Playwright, at 1280 px and 360 px, signed in as the test admin, on one synthetic parcel no other journey test uses, ending with that parcel back at its original:
+  - the parcel's assessment page has an Edit parcel link, which opens the form;
+  - changing the title status saves, and shows in the land register's parcel details and as the latest history entry, with the admin's name;
+  - Undo puts the old value back;
+  - after another save, Revert to original puts the seeded value back;
+  - an invalid area shows the error beside the field, and nothing is saved;
+  - an estimated lot's edit page shows no Facts form;
+  - signed in as the test user, there is no Edit link, and the edit URL gives the not-found page;
+  - no banned word appears on the edit page.
+- [ ] The accessibility check (axe) reports no issues on the edit page, including with its errors shown.
+- [ ] `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:db` and `npm run check:files` pass.
+- [ ] README and ARCHITECTURE.md match what was built.
+
+**Architecture:** §9.2, §9.3, §9.4, §10.7, §14 (D27), §16.

@@ -55,7 +55,10 @@ afterAll(async () => {
 
 beforeEach(async () => {
   jar.cookies.clear();
-  await owner.query("TRUNCATE users, sessions, action_rows, action_history");
+  // users is cleared with DELETE, not TRUNCATE: parcels.updated_by and
+  // change_log.changed_by refer to it (ticket 37) and are set to null.
+  await owner.query("TRUNCATE sessions, action_rows, action_history, change_log");
+  await owner.query("DELETE FROM users");
 });
 
 /** Adds an account directly, as the owner. */

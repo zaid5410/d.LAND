@@ -1,0 +1,377 @@
+"use client";
+
+import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
+import { revertParcel, saveFacts, undoChange, type EditActionResult } from "@/app/admin/parcels/[id]/edit/actions";
+import { TextField } from "@/components/auth/form-parts";
+import { Button, Card, Field, inputClass, Pill } from "@/components/ui";
+import { EDIT_FAILED, FACT_LABELS, PARCEL_GONE, type FactsEditErrors, type FactsForm, type FactsFormField } from "@/lib/parcel-edit";
+
+// The parcel edit page's client island (ticket 37; ARCHITECTURE.md §10.7).
+// Three parts share one status message: the Facts form, Revert to original
+// and the History, whose latest entry has Undo. Each calls a Server Action;
+// the server validates again, writes, and refreshes the page, so after a
+// change the form starts again from the stored facts.
+
+export interface HistoryRow {
+  id: string;
+  /** "Edit", "Undo" or "Revert to original". */
+  label: string;
+  summary: string;
+  /** "Changed by Aisha Rahman, 7 Dec 2026, 10:42", or "… editor not recorded". */
+  meta: string;
+}
+
+export interface Choice {
+  value: string;
+  label: string;
+}
+
+export interface ParcelEditorProps {
+  parcelId: string;
+  state: string;
+  version: number;
+  /** An estimated lot (D25): its facts cannot be edited. */
+  estimated: boolean;
+  form: FactsForm;
+  ministries: readonly Choice[];
+  utilisations: readonly Choice[];
+  /** Why Revert is unavailable, or null when it is available. */
+  revertUnavailable: string | null;
+  history: readonly HistoryRow[];
+  moreHistory: boolean;
+}
+
+interface Notice {
+  ok: boolean;
+  text: string;
+}
+
+const FIELD_ORDER: readonly (FactsFormField | "location")[] = [
+  "district",
+  "ministry",
+  "areaHa",
+  "utilisation",
+  "titleStatus",
+  "annualHoldingCostMyr",
+  "indicativeValueMyr",
+  "lat",
+  "lng",
+  "location",
+];
+
+/** The message for a refused or failed change. */
+function failureText(result: Exclude<EditActionResult, { ok: true }>): string {
+  switch (result.reason) {
+    case "invalid":
+      return result.errors.form ?? result.errors.version ?? "Nothing was saved. Correct the facts marked below.";
+    case "not_found":
+      return PARCEL_GONE;
+    default:
+      return result.message;
+  }
+}
+
+export function ParcelEditor(props: ParcelEditorProps) {
+  const [pending, startTransition] = useTransition();
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [errors, setErrors] = useState<FactsEditErrors>({});
+  const [confirmingRevert, setConfirmingRevert] = useState(false);
+  const noticeRef = useRef<HTMLDivElement>(null);
+  const focusNotice = useRef(false);
+
+  // After a change the page refreshes; move focus to the message once the new
+  // render is in place, so keyboard and screen reader users hear the outcome.
+  useEffect(() => {
+    if (!pending && focusNotice.current && notice) {
+      focusNotice.current = false;
+      noticeRef.current?.focus();
+    }
+  });
+
+  function finish(result: EditActionResult, done: string) {
+    if (result.ok) {
+      setErrors({});
+      setNotice({ ok: true, text: done });
+    } else {
+      if (result.reason === "invalid") setErrors(result.errors);
+      setNotice({ ok: false, text: failureText(result) });
+      // Field errors take focus to the first marked field instead (FactsFormFields).
+      if (result.reason === "invalid" && FIELD_ORDER.some((field) => result.errors[field] !== undefined)) return;
+    }
+    focusNotice.current = true;
+  }
+
+  function call(action: () => Promise<EditActionResult>, done: string) {
+    setConfirmingRevert(false);
+    startTransition(async () => {
+      let result: EditActionResult;
+      try {
+        result = await action();
+      } catch {
+        result = { ok: false, reason: "error", message: EDIT_FAILED };
+      }
+      finish(result, done);
+    });
+  }
+
+  function onSave(values: FactsForm) {
+    call(() => saveFacts(props.parcelId, { ...values, version: props.version }), "Saved. The parcel's facts are updated, and the change is at the top of its history.");
+  }
+
+  const latest = props.history[0];
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div
+        ref={noticeRef}
+        tabIndex={-1}
+        role="status"
+        data-testid="edit-notice"
+        className={`empty:hidden rounded-control px-3 py-2.5 text-sm font-semibold outline-offset-2 ${
+          notice?.ok === false ? "border border-red-line bg-red-wash text-red-ink" : "bg-teal-soft text-teal-ink"
+        }`}
+      >
+        {notice?.text}
+      </div>
+
+      <Card aria-labelledby="facts-heading" className="flex flex-col gap-4 p-5">
+        <h2 id="facts-heading" className="text-h3 font-semibold text-navy">
+          Facts
+        </h2>
+        {props.estimated ? (
+          <p className="text-[15px] text-body" data-testid="facts-locked">
+            This is an estimated lot, for learning only. Its facts are a share of a learning figure&apos;s totals (D25), so they
+            cannot be edited here.
+          </p>
+        ) : (
+          <FactsFormFields
+            // A new version means the stored facts changed: start again from them.
+            key={props.version}
+            {...props}
+            errors={errors}
+            pending={pending}
+            onSave={onSave}
+          />
+        )}
+      </Card>
+
+      <Card aria-labelledby="revert-heading" className="flex flex-col gap-3 p-5">
+        <h2 id="revert-heading" className="text-h3 font-semibold text-navy">
+          Revert to original
+        </h2>
+        {props.revertUnavailable !== null ? (
+          <p className="text-[15px] text-body" data-testid="revert-unavailable">
+            {props.revertUnavailable}
+          </p>
+        ) : (
+          <>
+            <p className="text-[15px] text-body">
+              Puts every fact back as the seeded data recorded it. The change is added to the history, and can be undone.
+            </p>
+            {confirmingRevert ? (
+              <div className="flex flex-wrap items-center gap-3" role="group" aria-label="Confirm revert to original">
+                <span className="text-sm font-semibold text-body">Revert {props.parcelId} to its original facts?</span>
+                <Button
+                  variant="danger"
+                  disabled={pending}
+                  onClick={() => call(() => revertParcel(props.parcelId, props.version), "Reverted. The parcel's facts are back to its original version.")}
+                >
+                  Confirm revert
+                </Button>
+                <Button variant="secondary" disabled={pending} onClick={() => setConfirmingRevert(false)}>
+                  Cancel
+                </Button>
+              </div>
+            ) : (
+              <div>
+                <Button variant="danger-secondary" disabled={pending} onClick={() => setConfirmingRevert(true)}>
+                  Revert to original
+                </Button>
+              </div>
+            )}
+          </>
+        )}
+      </Card>
+
+      <Card aria-labelledby="history-heading" className="flex flex-col gap-3 p-5">
+        <h2 id="history-heading" className="text-h3 font-semibold text-navy">
+          History
+        </h2>
+        <p className="text-[13px] text-muted">
+          Newest first. Only the latest change can be undone. This is a change log for the demonstration, not an official record.
+        </p>
+        {props.history.length === 0 ? (
+          <p className="text-[15px] text-body" data-testid="history-empty">
+            No changes yet: this parcel is as the seeded data recorded it.
+          </p>
+        ) : (
+          <ol className="flex flex-col divide-y divide-line" aria-label="Changes, newest first" data-testid="history">
+            {props.history.map((row) => (
+              <li key={row.id} className="flex flex-wrap items-start justify-between gap-3 py-3" data-testid="history-entry">
+                <div className="flex min-w-0 flex-[1_1_260px] flex-col gap-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Pill tone="neutral">{row.label}</Pill>
+                    <span className="text-[13px] text-muted">{row.meta}</span>
+                  </div>
+                  <p className="break-words text-[15px] text-body">{row.summary}</p>
+                </div>
+                {row === latest && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={pending}
+                    aria-label={`Undo the latest change: ${row.summary}`}
+                    onClick={() => call(() => undoChange(props.parcelId, row.id), "Undone. The parcel's facts are as they were before that change.")}
+                  >
+                    Undo
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ol>
+        )}
+        {props.moreHistory && <p className="text-[13px] text-muted">Showing the latest {props.history.length} changes.</p>}
+      </Card>
+    </div>
+  );
+}
+
+function FactsFormFields({
+  parcelId,
+  state,
+  form,
+  ministries,
+  utilisations,
+  errors,
+  pending,
+  onSave,
+}: ParcelEditorProps & { errors: FactsEditErrors; pending: boolean; onSave: (values: FactsForm) => void }) {
+  const [values, setValues] = useState<FactsForm>(form);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  // Move focus to the first field with an error after a refused save.
+  const firstError = FIELD_ORDER.find((field) => errors[field] !== undefined);
+  useEffect(() => {
+    if (!firstError || pending) return;
+    const id = firstError === "location" ? "fact-lat" : `fact-${firstError}`;
+    formRef.current?.querySelector<HTMLElement>(`#${id}`)?.focus();
+  }, [errors, firstError, pending]);
+
+  function set(field: FactsFormField) {
+    return (event: { target: { value: string } }) => setValues((v) => ({ ...v, [field]: event.target.value }));
+  }
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    onSave(values);
+  }
+
+  const text = (field: Exclude<FactsFormField, "lat" | "lng">, hint?: string, inputMode?: "decimal" | "text") => (
+    <TextField
+      id={`fact-${field}`}
+      name={field}
+      label={FACT_LABELS[field]}
+      value={values[field]}
+      onChange={set(field)}
+      error={errors[field]}
+      hint={hint}
+      inputMode={inputMode}
+      autoComplete="off"
+    />
+  );
+
+  const select = (field: "ministry" | "utilisation", choices: readonly Choice[]) => {
+    const id = `fact-${field}`;
+    const error = errors[field];
+    return (
+      <Field id={id} label={FACT_LABELS[field]}>
+        <select
+          id={id}
+          name={field}
+          value={values[field]}
+          onChange={set(field)}
+          className={inputClass({ invalid: Boolean(error) })}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
+        >
+          {choices.map((c) => (
+            <option key={c.value} value={c.value}>
+              {c.label}
+            </option>
+          ))}
+        </select>
+        {error && (
+          <p id={`${id}-error`} className="text-[13px] font-semibold text-red-ink">
+            {error}
+          </p>
+        )}
+      </Field>
+    );
+  };
+
+  const locationError = errors.location;
+  return (
+    <form ref={formRef} onSubmit={submit} noValidate aria-label={`Facts of ${parcelId}`} className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1.5">
+        <span className="text-[13px] font-semibold text-body">State</span>
+        <p className="text-[15px] text-ink" data-testid="fact-state">
+          {state} <span className="text-[13px] text-muted">(fixed: the parcel ID carries the state&apos;s code)</span>
+        </p>
+      </div>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {text("district")}
+        {select("ministry", ministries)}
+        {text("areaHa", "Greater than 0, up to six decimal places.", "decimal")}
+        {select("utilisation", utilisations)}
+        {text("titleStatus", "Leave blank if it is not recorded.")}
+        <div aria-hidden="true" className="hidden md:block" />
+        {text("annualHoldingCostMyr", "In ringgit. Leave blank if it is not recorded.", "decimal")}
+        {text("indicativeValueMyr", "In ringgit. Leave blank if it is not recorded.", "decimal")}
+      </div>
+      <fieldset
+        className="flex flex-col gap-3 rounded-control border border-line p-4"
+        aria-describedby={`location-hint${locationError ? " location-error" : ""}`}
+      >
+        <legend className="px-1 text-[13px] font-semibold text-body">{FACT_LABELS.location}</legend>
+        <p id="location-hint" className="text-[13px] text-muted">
+          Illustrative only: one decimal place (about 11 km), inside {state} on the state map. Leave both blank if the location is not
+          recorded.
+        </p>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <TextField
+            id="fact-lat"
+            name="lat"
+            label="Latitude (° N)"
+            value={values.lat}
+            onChange={set("lat")}
+            error={errors.lat}
+            inputMode="decimal"
+            autoComplete="off"
+            aria-invalid={errors.lat || locationError ? true : undefined}
+          />
+          <TextField
+            id="fact-lng"
+            name="lng"
+            label="Longitude (° E)"
+            value={values.lng}
+            onChange={set("lng")}
+            error={errors.lng}
+            inputMode="decimal"
+            autoComplete="off"
+            aria-invalid={errors.lng || locationError ? true : undefined}
+          />
+        </div>
+        {locationError && (
+          <p id="location-error" className="text-[13px] font-semibold text-red-ink">
+            {locationError}
+          </p>
+        )}
+      </fieldset>
+      <div>
+        <Button type="submit" disabled={pending}>
+          {pending ? "Saving…" : "Save facts"}
+        </Button>
+      </div>
+    </form>
+  );
+}

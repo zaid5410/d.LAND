@@ -25,6 +25,7 @@ A working prototype of the d.LAND MVP described in [`BRIEF.md`](./BRIEF.md) and 
 | `/account/password` | Change your own password (select your name in the top bar). After an administrator resets a password, the user must choose a new one here before seeing anything else |
 | `/admin/users` | Administrators only: activate, disable, re-enable, make or remove administrators, and reset passwords (a temporary password shown once). Others get the not-found page |
 | `/admin/ministries` | Administrators only: land by ministry, with each ministry's parcels and hectares split by utilisation, its share of the total, and a state filter. Others get the not-found page |
+| `/admin/parcels/[id]/edit` | Administrators only, from **Edit parcel** on the assessment page: correct a parcel's facts, see its history with who made each change, undo the latest change, or revert to the original. Synthetic or invented values only (D26). An estimated lot's facts cannot be edited. Others get the not-found page |
 
 Every other page, and every save, needs a signed-in, active account (ARCHITECTURE.md §10.6). A new sign-up is pending until an administrator activates it.
 
@@ -101,7 +102,7 @@ You need Node.js 22 (see `.nvmrc`; `nvm use` picks it up) and access to the Neon
 | `npm run test:db` | Integration tests against a real, disposable Postgres (below) |
 | `npm run test:e2e` | Playwright browser tests (below) |
 | `npm run db:migrate` | Applies pending migrations in `db/migrations/` |
-| `npm run db:seed` | Validates `data/parcels.json`, then replaces all parcel data and clears saved action tracker edits |
+| `npm run db:seed` | Validates `data/parcels.json`, then replaces all parcel data and clears saved action tracker edits. Refuses while any parcel edit is in the change log, unless `--discard-edits` is passed |
 | `npm run db:reset` | Drops the d.LAND tables, migrates and seeds |
 | `npm run db:check` | Connects as the app does; fails unless its role has the `dland_app` rights only |
 | `npm run check:bundle` | After a build, fails if a connection string, database password or password hash reached any file sent to browsers |
@@ -115,6 +116,8 @@ The database scripts read `.env.local` when it exists; variables already set in 
 `db:seed` never touches accounts. `user:create-admin` and `user:activate` connect with `DATABASE_URL_UNPOOLED` (the owner role). They are not blocked on production: that is where the first administrator is made. After that, administrators manage accounts at `/admin/users`.
 
 A seed also deletes the saved action tracker edits and their `update` entries in the change log (`reset` entries are kept). `db:reset` drops **every** table, view, sequence and function in the `public` schema that the connected role owns, not only d.LAND's, so point it only at a database used for d.LAND.
+
+From ticket 37 the seed file is each parcel's **original version** (what Revert goes back to). Because a seed would overwrite edits made in the app, `db:seed` refuses while the change log holds any parcel edit and changes nothing; `npm run db:seed -- --discard-edits` replaces the parcels anyway and deletes those entries. `db:reset` always starts empty.
 
 `db:seed` and `db:reset` refuse to run against production unless `--allow-production` is passed (`npm run db:seed -- --allow-production`). Production is the Neon `main` branch, recognised by its endpoint `ep-raspy-thunder-biixn2ri` (recorded in `scripts/lib/guard.ts`). Other Neon branches (`dev`, previews) and a local or CI Postgres are not production.
 
@@ -176,7 +179,7 @@ Before a demonstration, run the manual check in ARCHITECTURE.md §12.5 on the pr
 
 Deployed on Vercel (project `dland`) from the `main` branch using the Next.js preset. Every pull request gets a preview deployment. The build command, set in `vercel.json`, is `npm run db:migrate && npm run build && npm run check:bundle`: each deployment migrates its own database branch first, and the deployment fails if a connection string or database password ends up in any file sent to browsers.
 
-**Data changes reach production only by a deliberate re-seed** after merge: `npm run db:seed -- --allow-production` with the owner's go-ahead. It clears the saved action tracker edits. Ticket 36's estimated lots need one.
+**Data changes reach production only by a deliberate re-seed** after merge: `npm run db:seed -- --allow-production` with the owner's go-ahead. It clears the saved action tracker edits. Ticket 36's estimated lots need one. Ticket 37 needs one too, before Revert works on production: the migration adds the table of original versions empty, and the seed fills it; until then each edit page says there is no original version to go back to.
 
 Database: Neon project `d.LAND` (`ap-southeast-1`). Production uses the `main` branch; each preview gets its own branch copied from `main` by the Neon–Vercel integration and deleted when the PR closes; local development uses `dev`.
 
