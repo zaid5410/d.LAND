@@ -87,7 +87,9 @@ describe("validateOptionsEdit", () => {
   it("allows a negative annual net cost (a net income), but not a negative capital cost", () => {
     const data = ok(form(SELANGOR, (f) => void (f.options[0]!.annualNetCostMyr = "-12,500.50")));
     expect(data.options[0]!.annualNetCostMyr).toBe(-12500.5);
-    expect(errorsOf(form(SELANGOR, (f) => void (f.options[0]!.capitalCostMyr = "-1")))).toHaveProperty("options.0.capitalCostMyr");
+    expect(errorsOf(form(SELANGOR, (f) => void (f.options[0]!.capitalCostMyr = "-1")))["options.0.capitalCostMyr"]).toBe(
+      "A capital cost cannot be negative. Leave it blank if it is not recorded.",
+    );
   });
 
   it("reads lists one item per line, dropping blank lines", () => {
@@ -176,7 +178,7 @@ describe("validateOptionsEdit", () => {
     ["a citation listed twice", (f) => void f.options[0]!.checks[0]!.evidence.push(f.options[0]!.checks[0]!.evidence[0]!), "options.0.checks.0.evidence", /at most once/],
     ["a date that is not a calendar date", (f) => void (f.options[0]!.reviewDate = "2026-02-30"), "options.0.reviewDate", /real date/],
     ["an evidence date in another format", (f) => void (f.evidence[0]!.asOf = "12/09/2026"), "evidence.0.asOf", /YYYY-MM-DD/],
-    ["a negative capital cost", (f) => void (f.options[0]!.capitalCostMyr = "-5"), "options.0.capitalCostMyr", /digits/],
+    ["a negative capital cost", (f) => void (f.options[0]!.capitalCostMyr = "-5"), "options.0.capitalCostMyr", /cannot be negative/],
     ["more than two decimal places", (f) => void (f.options[0]!.annualNetCostMyr = "1.234"), "options.0.annualNetCostMyr", /at most 2 decimal places/],
     ["an amount that is not a number", (f) => void (f.options[0]!.capitalCostMyr = "RM 5"), "options.0.capitalCostMyr", /digits/],
     ["text over 500 characters", (f) => void (f.options[0]!.nextAction = "x".repeat(501)), "options.0.nextAction", /500 characters/],

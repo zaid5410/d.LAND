@@ -907,9 +907,11 @@ export function validateOptionsEdit(input: unknown, current: Parcel): OptionsEdi
 
     const capitalCostMyr = take(
       `${path}.capitalCostMyr`,
-      typeof item.capitalCostMyr === "string"
-        ? parseAmount(item.capitalCostMyr, { required: false, max: AMOUNT_MAX_MYR, places: AMOUNT_DECIMALS, positive: false, unit: "ringgit" })
-        : { ok: false, error: "Enter a value." },
+      typeof item.capitalCostMyr !== "string"
+        ? { ok: false, error: "Enter a value." }
+        : item.capitalCostMyr.trim().startsWith("-")
+          ? { ok: false, error: "A capital cost cannot be negative. Leave it blank if it is not recorded." }
+          : parseAmount(item.capitalCostMyr, { required: false, max: AMOUNT_MAX_MYR, places: AMOUNT_DECIMALS, positive: false, unit: "ringgit" }),
     );
     const annualNetCostMyr = take(`${path}.annualNetCostMyr`, parseSignedAmount(item.annualNetCostMyr));
     const fundingStatus = (FUNDING_STATUSES as readonly unknown[]).includes(item.fundingStatus)
