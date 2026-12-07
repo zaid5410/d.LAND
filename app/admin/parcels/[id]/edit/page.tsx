@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ParcelEditor, type Choice, type HistoryRow } from "@/components/admin/parcel-editor";
+import Link from "next/link";
+import { ParcelEditor, type Choice, type EditTab, type HistoryRow } from "@/components/admin/parcel-editor";
 import { Main, PageHeader } from "@/components/layout";
 import { EstimatePill } from "@/components/register/estimate-pill";
 import { ButtonLink, Callout } from "@/components/ui";
@@ -9,14 +10,20 @@ import { MINISTRIES } from "@/lib/config/ministries";
 import { getParcelForEdit, type ParcelChange } from "@/lib/db/parcel-edits";
 import { formatTimestamp } from "@/lib/format";
 import { UTILISATION_LABELS } from "@/lib/overview";
-import { CHANGE_EVENT_LABELS, factsToForm, sameFacts } from "@/lib/parcel-edit";
+import { CHANGE_EVENT_LABELS, factsToForm, sameParcel } from "@/lib/parcel-edit";
 import { UTILISATIONS } from "@/lib/validation";
 
-// Edit a parcel's facts (ticket 37; ARCHITECTURE.md §10.7, D27).
+// Edit a parcel: its facts (ticket 37) and, on a second tab, its options,
+// checks, ratings and evidence with an outcome preview (ticket 38;
+// ARCHITECTURE.md §10.7, D27). The tab is in the URL (`?tab=options`), and the
+// tabs are links, so they work by keyboard and can be bookmarked.
 // Administrators only: a signed-in non-admin gets the not-found page
 // (requireAdmin()), and so does an unknown parcel ID. Changes go through the
 // Server Actions in ./actions.ts, which check again, write in one
 // transaction with the version check, and refresh this page.
+
+/** URL parameter for the open tab. */
+const TAB_PARAM = "tab";
 
 export async function generateMetadata({ params }: PageProps<"/admin/parcels/[id]/edit">): Promise<Metadata> {
   const { id } = await params;
@@ -36,7 +43,42 @@ function historyRow(change: ParcelChange): HistoryRow {
   };
 }
 
-export default async function EditParcelPage({ params }: PageProps<"/admin/parcels/[id]/edit">) {
+/** The tab to open: `?tab=options` or `?tab=facts`, else Facts, except an estimated lot opens on Options (its facts are fixed). */
+function tabFrom(value: string | string[] | undefined, estimated: boolean): EditTab {
+  if (value === "options" || value === "facts") return value;
+  return estimated ? "options" : "facts";
+}
+
+function TabLinks({ parcelId, tab }: { parcelId: string; tab: EditTab }) {
+  const tabs: readonly { value: EditTab; label: string; href: string }[] = [
+    { value: "facts", label: "Facts", href: `/admin/parcels/${parcelId}/edit?${TAB_PARAM}=facts` },
+    { value: "options", label: "Options and evidence", href: `/admin/parcels/${parcelId}/edit?${TAB_PARAM}=options` },
+  ];
+  return (
+    <nav aria-label="Parts of the parcel to edit" data-testid="edit-tabs">
+      <ul className="flex flex-wrap gap-1 border-b border-line">
+        {tabs.map((t) => {
+          const current = t.value === tab;
+          return (
+            <li key={t.value}>
+              <Link
+                href={t.href}
+                aria-current={current ? "page" : undefined}
+                className={`-mb-px inline-flex min-h-11 items-center border-b-[3px] px-4 text-[15px] font-semibold no-underline ${
+                  current ? "border-teal text-navy" : "border-transparent text-body hover:border-line hover:text-navy"
+                }`}
+              >
+                {t.label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
+export default async function EditParcelPage({ params, searchParams }: PageProps<"/admin/parcels/[id]/edit">) {
   // Signed-in, active administrators only (§10.6). Always first.
   await requireAdmin();
   const { id } = await params;
@@ -45,12 +87,13 @@ export default async function EditParcelPage({ params }: PageProps<"/admin/parce
   if (!data) notFound();
   const { parcel, version, original } = data;
   const estimated = parcel.estimateOf !== undefined;
+  const tab = tabFrom((await searchParams)[TAB_PARAM], estimated);
 
   const revertUnavailable =
     original === null
       ? "This parcel has no original version to go back to."
-      : sameFacts(parcel, original)
-        ? "This parcel's facts match its original version, so there is nothing to revert."
+      : sameParcel(parcel, original)
+        ? "This parcel matches its original version, so there is nothing to revert."
         : null;
 
   const lastChange =
@@ -69,7 +112,7 @@ export default async function EditParcelPage({ params }: PageProps<"/admin/parce
         ]}
         title={`Edit parcel · ${parcel.id}`}
         badge={estimated ? <EstimatePill /> : undefined}
-        intro="Correct this parcel's facts. Every change is kept in its history with who made it, the latest change can be undone, and the parcel can go back to its original version."
+        intro="Correct this parcel's facts, options, checks, ratings and evidence. Every change is kept in its history with who made it, the latest change can be undone, and the parcel can go back to its original version."
         meta={
           <>
             Version <span data-testid="parcel-version">{version}</span> · {lastChange}
@@ -85,8 +128,11 @@ export default async function EditParcelPage({ params }: PageProps<"/admin/parce
         Until the owner decides how real data may be held (decision D26), never enter real land records, title details, valuations or
         coordinates here. Everyone signed in sees a saved change straight away.
       </Callout>
+      <TabLinks parcelId={parcel.id} tab={tab} />
       <ParcelEditor
         parcelId={parcel.id}
+        tab={tab}
+        parcel={parcel}
         state={parcel.state}
         version={version}
         estimated={estimated}

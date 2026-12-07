@@ -25,7 +25,7 @@ A working prototype of the d.LAND MVP described in [`BRIEF.md`](./BRIEF.md) and 
 | `/account/password` | Change your own password (select your name in the top bar). After an administrator resets a password, the user must choose a new one here before seeing anything else |
 | `/admin/users` | Administrators only: activate, disable, re-enable, make or remove administrators, and reset passwords (a temporary password shown once). Others get the not-found page |
 | `/admin/ministries` | Administrators only: land by ministry, with each ministry's parcels and hectares split by utilisation, its share of the total, and a state filter. Others get the not-found page |
-| `/admin/parcels/[id]/edit` | Administrators only, from **Edit parcel** on the assessment page: correct a parcel's facts, see its history with who made each change, undo the latest change, or revert to the original. Synthetic or invented values only (D26). An estimated lot's facts cannot be edited. Others get the not-found page |
+| `/admin/parcels/[id]/edit` | Administrators only, from **Edit parcel** on the assessment page. Two tabs: **Facts**, and **Options and evidence** (`?tab=options`: each option's pathway, Gate 1 checks, ratings, costs and next steps, and the evidence list, with an outcome preview that shows how the draft changes the outcome before saving). Below both: the history with who made each change, undo of the latest change, and revert to the original. Synthetic or invented values only (D26). An estimated lot's facts cannot be edited; its options can. Others get the not-found page |
 
 Every other page, and every save, needs a signed-in, active account (ARCHITECTURE.md §10.6). A new sign-up is pending until an administrator activates it.
 
@@ -179,7 +179,7 @@ Before a demonstration, run the manual check in ARCHITECTURE.md §12.5 on the pr
 
 Deployed on Vercel (project `dland`) from the `main` branch using the Next.js preset. Every pull request gets a preview deployment. The build command, set in `vercel.json`, is `npm run db:migrate && npm run build && npm run check:bundle`: each deployment migrates its own database branch first, and the deployment fails if a connection string or database password ends up in any file sent to browsers.
 
-**Data changes reach production only by a deliberate re-seed** after merge: `npm run db:seed -- --allow-production` with the owner's go-ahead. It clears the saved action tracker edits. Ticket 36's estimated lots need one. Ticket 37 needs one too, before Revert works on production: the migration adds the table of original versions empty, and the seed fills it; until then each edit page says there is no original version to go back to.
+**Data changes reach production only by a deliberate re-seed** after merge: `npm run db:seed -- --allow-production` with the owner's go-ahead. It clears the saved action tracker edits. Ticket 36's estimated lots need one. Ticket 37 needs one too, before Revert works on production: the migration adds the table of original versions empty, and the seed fills it; until then each edit page says there is no original version to go back to. Ticket 38 needs no re-seed: its migration only adds the app role's rights to change options and evidence.
 
 Database: Neon project `d.LAND` (`ap-southeast-1`). Production uses the `main` branch; each preview gets its own branch copied from `main` by the Neon–Vercel integration and deleted when the PR closes; local development uses `dev`.
 

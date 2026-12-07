@@ -162,7 +162,8 @@ test("the edit page passes the accessibility check, and has no banned word", asy
 });
 
 test("an estimated lot's edit page shows no Facts form", async ({ page }) => {
-  await page.goto(`/admin/parcels/${ESTIMATED_ID}/edit`);
+  // An estimated lot opens on Options and evidence (ticket 38); its Facts tab is locked.
+  await page.goto(`/admin/parcels/${ESTIMATED_ID}/edit?tab=facts`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Edit parcel · ${ESTIMATED_ID}`);
   await expect(page.getByTestId("facts-locked")).toBeVisible();
   await expect(page.getByRole("button", { name: "Save facts" })).toHaveCount(0);

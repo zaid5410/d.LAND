@@ -167,12 +167,7 @@ describe("validateParcelEdit", () => {
     ["the ID", { id: "DL-SEL-099" }, /parcel ID cannot change/],
     ["the state", { state: "Johor" }, /state cannot change/],
     ["the estimate marker", { estimateOf: "kl_idle_figure" as const }, /estimated lot cannot change|must be/],
-    [
-      "the evidence",
-      { evidence: SELANGOR.evidence.map((e, i) => (i === 0 ? { ...e, description: "Changed (synthetic)" } : e)) },
-      /Evidence cannot be changed here/,
-    ],
-    ["an option", { options: SELANGOR.options.slice(1) }, /Options, checks and ratings cannot be changed here/],
+    // Evidence and options may change from ticket 38: tests/parcel-options-edit.test.ts.
   ])("rejects a change to %s", (_label, changes, message) => {
     const result = validateParcelEdit(SELANGOR, edited(changes as Partial<Parcel>));
     expect(result.ok).toBe(false);
