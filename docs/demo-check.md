@@ -17,10 +17,24 @@ Run locally against a freshly migrated and seeded Postgres 16 (109 parcels, 18 l
 
 ### 2. Production
 
-Not yet run: after merge (no migration, no re-seed), an administrator opens Administration → Recent changes and checks that:
-- ticket 40's production check shows as its banner save and undo, and its two figure saves and two undos, each of those four figure entries with its 4 KPM lot entries listed under it (16 in all);
-- the Wording and Figures filters each narrow the list, and the person filter names the temporary administrator;
-- the user has no link and gets the not-found page.
+**Passed.** Run on 8 Dec 2026 (about 13:50 UTC) on https://dland-sooty.vercel.app, serving `main` at commit `61efc5d` (this ticket, merged). No migration and no re-seed were needed: production already had all 10 migrations.
+
+Before the check, production's logs held 22 `change_log` entries: ticket 40's check left 4 figure entries, 16 lot entries and 2 wording entries. They also held 13 `action_history` entries.
+
+The check used Playwright, signed in through the login form as the temporary administrator and user from ticket 32 (`@example.test`). Both accounts were re-enabled with new passwords for the check, in separate browser contexts, and disabled again afterwards. The check only read: it changed no data.
+
+- [x] At 1280 px and 360 px, the administrator signs in and lands on Administration → Recent changes, with no sideways page scroll at 360 px.
+- [x] The page lists **19 entries in all**: 4 figure, 2 wording and 13 action tracker.
+- [x] Ticket 40's two Kuala Lumpur figure saves and two undos are **four entries**. Each one reads "and 4 estimated lots re-shared", and the list opens to the KPM lots `DL-WPK-043` to `DL-WPK-046`, each with its own change.
+- [x] The filters:
+  - Wording lists the banner's save and undo (2 entries);
+  - Figures lists the 4 figure entries;
+  - Parcels lists the 16 lot entries on their own;
+  - the Person list names the temporary administrator, the temporary user, the owner's account and "Editor not recorded", for the resets from before ticket 22.
+- [x] No banned word appears on the page.
+- [x] At both widths, the user has no Recent changes link, and `/admin/changes` is not found (404).
+
+**Afterwards:** the two temporary accounts are disabled again, and their sessions are deleted. Production data is unchanged.
 
 ## Ticket 40: editing the figures, banner and method wording
 
