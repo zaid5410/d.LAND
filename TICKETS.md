@@ -1279,7 +1279,7 @@ Added 7 December 2026 at the product owner's request. Administrators keep the da
 
 **Goal.** An administrator changes the two learning figures' areas, the banner's second sentence, the two figure notes and the Method page's prose in the app, without a code change or a deployment. Every save passes the wording checks first, so the safeguards of D7, D24 and §11 still hold: no banned words, and the figures and banner stay marked for learning only, not for official use. Each change is kept in a history with who and when, and the latest one can be undone (ARCHITECTURE.md §10.8, D28).
 
-**Proposed decisions (to confirm with the owner before building)**
+**Decisions taken with the owner (8 Dec 2026)**
 - **A figure's lots are shown but not editable, and rows cannot be added or removed.** Changing a row's number of lots would add or remove estimated parcels (D25), so §10.8 refuses it; the form therefore shows lots as read-only text instead of a field that always fails. Only each row's **area** is editable. The figure's source (publisher, title, dates) stays in code.
 - **The editable texts are a fixed list of five keys** in `lib/config/site-text.ts`:
   - `banner.learning`: the banner's second sentence;

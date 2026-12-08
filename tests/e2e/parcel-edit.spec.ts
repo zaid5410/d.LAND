@@ -3,13 +3,14 @@ import { expect, test, type Page } from "@playwright/test";
 import { PARCELS } from "./fixture";
 import { STORAGE, withOwner } from "./support/accounts";
 import { hydrated } from "./support/hydration";
+// The one banned-word list (ARCHITECTURE.md §11, ticket 40).
+import { BANNED_PATTERN as BANNED } from "@/lib/config/wording";
 
 // Editing a parcel's facts (ticket 37; ARCHITECTURE.md §10.7, D27). Runs at
 // 1280 px and 360 px, signed in as the test admin (playwright.config.ts).
 // Each width edits its own synthetic parcel, which no other journey test
 // uses, and leaves it back at its original facts.
 
-const BANNED = /\b(approved|recommended action|savings|live)\b/i;
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"];
 const ESTIMATED_ID = "DL-WPK-041";
 

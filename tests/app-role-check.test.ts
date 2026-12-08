@@ -26,7 +26,12 @@ const PARCELS_COLUMNS = [
   "indicative_value_myr", "lat", "lng", "synthetic", "estimate_of", "version", "updated_at", "updated_by",
   "archived_at", "archived_by", "created_by",
 ];
-const COLUMNS: Readonly<Record<string, readonly string[]>> = { parcels: PARCELS_COLUMNS, users: USERS_COLUMNS };
+const FIGURE_COLUMNS = ["figure", "key", "lots", "area", "version"];
+const COLUMNS: Readonly<Record<string, readonly string[]>> = {
+  parcels: PARCELS_COLUMNS,
+  users: USERS_COLUMNS,
+  learning_figure_rows: FIGURE_COLUMNS,
+};
 function columnRows(grant: (column: string, privilege: string, table: string) => boolean): ColumnPrivilegeRow[] {
   return Object.entries(COLUMNS).flatMap(([table, columns]) =>
     ["INSERT", "UPDATE"].flatMap((privilege) =>
@@ -34,7 +39,7 @@ function columnRows(grant: (column: string, privilege: string, table: string) =>
     ),
   );
 }
-const exactColumns = columnRows((column, privilege, table) => EXPECTED_COLUMN_PRIVILEGES[table]![privilege]!.includes(column));
+const exactColumns = columnRows((column, privilege, table) => EXPECTED_COLUMN_PRIVILEGES[table]?.[privilege]?.includes(column) ?? false);
 
 describe("appRoleProblems", () => {
   it("accepts a role with exactly the dland_app rights", () => {
@@ -143,6 +148,21 @@ describe("appRoleProblems", () => {
       exactColumns.map((r) => (r.table === "parcels" && r.column === "state" && r.privilege === "UPDATE" ? { ...r, granted: true } : r)),
     );
     expect(problems).toEqual(["it can UPDATE parcels.state, which the app role must not"]);
+  });
+
+  it("expects a figure row's area to be changed, never its lots, and no insert or delete; text read, inserted and updated (ticket 40)", () => {
+    expect(EXPECTED_PRIVILEGES.learning_figure_rows).toEqual(["SELECT"]);
+    expect(EXPECTED_COLUMN_PRIVILEGES.learning_figure_rows).toEqual({ UPDATE: ["area", "version"] });
+    expect(EXPECTED_PRIVILEGES.site_text).toEqual(["SELECT", "INSERT", "UPDATE"]);
+    const problems = appRoleProblems(
+      "web",
+      "owner",
+      exact,
+      exactColumns.map((r) =>
+        r.table === "learning_figure_rows" && r.column === "lots" && r.privilege === "UPDATE" ? { ...r, granted: true } : r,
+      ),
+    );
+    expect(problems).toEqual(["it can UPDATE learning_figure_rows.lots, which the app role must not"]);
   });
 
   it("says to migrate first when the tables are missing", () => {

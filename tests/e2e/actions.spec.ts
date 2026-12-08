@@ -1,5 +1,7 @@
 import { expect, test, type Browser, type Page, type TestInfo } from "@playwright/test";
 import { PARCEL_COUNT, PARCEL_IDS_BY_ID } from "./fixture";
+// The one banned-word list (ARCHITECTURE.md §11, ticket 40).
+import { BANNED_PATTERN as BANNED } from "@/lib/config/wording";
 
 // Action tracker journey (ticket 18; ARCHITECTURE.md §10.4, §12.3). Runs
 // against the seeded synthetic data at 1280 px and 360 px. The tests save and
@@ -8,7 +10,6 @@ import { PARCEL_COUNT, PARCEL_IDS_BY_ID } from "./fixture";
 
 test.describe.configure({ mode: "serial" });
 
-const BANNED = /\b(approved|recommended action|savings|live)\b/i;
 const BANNER = "Synthetic demonstration data — not for official decisions.";
 const CONFLICT = "This row was changed by someone else. Reload to see the latest version.";
 

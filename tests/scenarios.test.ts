@@ -14,6 +14,8 @@ import {
 import type { Parcel } from "@/lib/types";
 import { validateParcels } from "@/lib/validation";
 import { makeCheck, makeOption, makeParcel, makeRating, makeRatings } from "./helpers/builders";
+// The one banned-word list (ARCHITECTURE.md §11, ticket 40).
+import { BANNED_PATTERN as BANNED } from "@/lib/config/wording";
 
 // Ticket 17: scenarios screen data (ARCHITECTURE.md §8.4, §10.2).
 
@@ -24,7 +26,6 @@ const parcel = (id: string) => parcels.find((p) => p.id === id)!;
 const view = (id: string) => buildScenariosView(parcel(id));
 const column = (v: ScenariosView, id: string): ScenarioColumn => v.columns.find((c) => c.id === id)!;
 
-const BANNED = /\b(approved|recommended action|savings|live)\b/i;
 
 describe("buildScenariosView: DL-SEL-001 (Scenarios artboard)", () => {
   const v = view("DL-SEL-001");

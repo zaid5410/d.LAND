@@ -2,13 +2,14 @@ import { expect, test, type Page } from "@playwright/test";
 import { BANNER_LEARNING_NOTE } from "@/components/layout/synthetic-banner";
 import { ESTIMATE_LABEL, estimateNote } from "@/lib/estimates";
 import { ESTIMATED_COUNT, PARCEL_COUNT, REGISTER, registerStatus } from "./fixture";
+// The one banned-word list (ARCHITECTURE.md §11, ticket 40).
+import { BANNED_PATTERN as BANNED } from "@/lib/config/wording";
 
 // The estimated lots (ticket 36, D25; ARCHITECTURE.md §10.2): the idle lots
 // behind the two learning figures, listed as parcels built from the figures'
 // totals. Runs at 1280 px and 360 px, signed in as the test user. Expected
 // counts come from data/parcels.json through the page's own functions.
 
-const BANNED = /\b(approved|recommended action|savings|live)\b/i;
 const KL = "W.P. Kuala Lumpur";
 const KL_SHOWN = REGISTER.filter((p) => p.state === KL);
 const KL_ESTIMATED = KL_SHOWN.filter((p) => p.estimateOf !== null);

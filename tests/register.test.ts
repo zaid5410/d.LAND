@@ -28,6 +28,8 @@ import {
 import type { Parcel } from "@/lib/types";
 import { validateParcels } from "@/lib/validation";
 import { makeCheck, makeEvidence, makeOption, makeParcel } from "./helpers/builders";
+// The one banned-word list (ARCHITECTURE.md §11, ticket 40).
+import { BANNED_PATTERN as BANNED } from "@/lib/config/wording";
 
 // Ticket 15: land register data (ARCHITECTURE.md §10.1, §10.2).
 
@@ -37,7 +39,6 @@ const parcels: Parcel[] = validation.data;
 const register = buildRegisterParcels(parcels);
 const byId = (id: string) => register.find((p) => p.id === id)!;
 
-const BANNED = /\b(approved|recommended action|savings|live)\b/i;
 
 describe("buildRegisterParcels", () => {
   it("has one row per parcel, in the data's order", () => {

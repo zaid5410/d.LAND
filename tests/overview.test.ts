@@ -23,6 +23,8 @@ import { summariseIdleByState } from "@/lib/states";
 import type { ActionRow, Parcel } from "@/lib/types";
 import { validateParcels } from "@/lib/validation";
 import { makeCheck, makeOption, makeParcel, makeRating, makeRatings } from "./helpers/builders";
+// The one banned-word list (ARCHITECTURE.md §11, ticket 40).
+import { BANNED_PATTERN as BANNED } from "@/lib/config/wording";
 
 // Tickets 14 and 29: Overview data (ARCHITECTURE.md §10.2, §10.3).
 
@@ -37,7 +39,6 @@ const originalValidation = validateParcels(originalParcelsJson);
 if (!originalValidation.ok) throw new Error("tests/data/original-parcels.json is invalid");
 const originals: Parcel[] = originalValidation.data;
 
-const BANNED = /\b(approved|recommended action|savings|live)\b/i;
 
 function risksOf(parcel: Parcel): RiskItem[] {
   return riskItems(parcel, recommendParcel(parcel));

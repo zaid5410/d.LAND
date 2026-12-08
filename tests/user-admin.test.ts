@@ -17,6 +17,7 @@ import {
   type AccountAction,
   type AccountState,
 } from "@/lib/user-admin";
+import { BANNED_PATTERN } from "@/lib/config/wording";
 
 // Ticket 22: the account administration rules and labels (ARCHITECTURE.md
 // §10.6). The same rules decide which buttons /admin/users shows and are
@@ -168,7 +169,11 @@ describe("wording", () => {
   ];
 
   it("never says approved (§11): accounts are activated and active", () => {
-    for (const text of everything) expect(text).not.toMatch(/\b(approved?|recommended action|savings|live)\b/i);
+    for (const text of everything) {
+      expect(text).not.toMatch(BANNED_PATTERN);
+      // Accounts are activated, never "approved" or "approve"d (Phase 2 wording).
+      expect(text).not.toMatch(/\bapprove\b/i);
+    }
     expect(actionDoneMessage("activate", "Aisha")).toBe("Aisha's account is now active. They can sign in.");
   });
 });

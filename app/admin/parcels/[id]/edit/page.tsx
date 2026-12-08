@@ -35,14 +35,19 @@ export async function generateMetadata({ params }: PageProps<"/admin/parcels/[id
 const MINISTRY_CHOICES: readonly Choice[] = MINISTRIES.map((m) => ({ value: m.code, label: `${m.code} — ${m.nameEn}` }));
 const UTILISATION_CHOICES: readonly Choice[] = UTILISATIONS.map((u) => ({ value: u, label: UTILISATION_LABELS[u] }));
 
-function historyRow(change: ParcelChange): HistoryRow {
+/**
+ * A history entry for the page. On an estimated lot, an entry that changed
+ * its area came from a learning figure edit (ticket 40): it is undone on the
+ * figure, under Administration → Content, so it has no Undo here.
+ */
+function historyRow(change: ParcelChange, estimated: boolean): HistoryRow {
   const when = formatTimestamp(change.changedAt, true);
   return {
     id: change.id,
     label: CHANGE_EVENT_LABELS[change.event],
     summary: change.summary,
     meta: change.changedBy === null ? `Changed ${when}, editor not recorded` : `Changed by ${change.changedBy}, ${when}`,
-    undoable: canUndo(change.event),
+    undoable: canUndo(change.event) && !(estimated && change.areaChanged),
   };
 }
 
@@ -99,7 +104,8 @@ export default async function EditParcelPage({ params, searchParams }: PageProps
       ? data.addedInApp
         ? "This parcel was added in the app, so it has no original version to go back to. Archive it below if it is not wanted."
         : "This parcel has no original version to go back to."
-      : sameParcel(parcel, original)
+      : // An estimated lot's area follows its figure (ticket 40), so revert leaves it as it is.
+        sameParcel(parcel, estimated ? { ...original, areaHa: parcel.areaHa } : original)
         ? "This parcel matches its original version, so there is nothing to revert."
         : null;
 
@@ -156,7 +162,7 @@ export default async function EditParcelPage({ params, searchParams }: PageProps
         utilisations={UTILISATION_CHOICES}
         revertUnavailable={revertUnavailable}
         hasSavedAction={data.hasSavedAction}
-        history={data.history.map(historyRow)}
+        history={data.history.map((change) => historyRow(change, estimated))}
         moreHistory={data.moreHistory}
       />
     </Main>

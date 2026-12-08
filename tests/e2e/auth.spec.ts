@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { deleteAccounts, uniqueAccount, upsertAccount, withOwner, type TestAccount } from "./support/accounts";
 import { clickSignOut } from "./support/nav";
+// The one banned-word list (ARCHITECTURE.md §11, ticket 40).
+import { BANNED_PATTERN as BANNED } from "@/lib/config/wording";
 
 // Sign-up, sign-in, sign-out and route protection (ticket 21; ARCHITECTURE.md
 // §10.6, §12.3). Runs at 1280 px and 360 px. Every test starts signed out and
@@ -9,7 +11,6 @@ import { clickSignOut } from "./support/nav";
 test.use({ storageState: { cookies: [], origins: [] } });
 
 const BANNER = "Synthetic demonstration data — not for official decisions.";
-const BANNED = /\b(approved|recommended action|savings|live)\b/i;
 const REFUSED = "Email or password is incorrect.";
 
 const PROTECTED = ["/", "/land", "/assessment/DL-SEL-001", "/scenarios/DL-SEL-001", "/states", "/actions", "/method", "/admin/users", "/admin/ministries", "/no-such-page"];

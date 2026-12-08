@@ -18,6 +18,8 @@ import { countMatching, FILTER_STATES, PARCEL_COUNT, PARCELS, registerStatus } f
 import { STORAGE } from "./support/accounts";
 import { hydrated } from "./support/hydration";
 import { mainNav } from "./support/nav";
+// The one banned-word list (ARCHITECTURE.md §11, ticket 40).
+import { BANNED_PATTERN as BANNED } from "@/lib/config/wording";
 
 // Land summary by ministry (tickets 24 and 31; artboard 6; ARCHITECTURE.md
 // §10.2, D20). Runs at 1280 px and 360 px, signed in as the test admin
@@ -27,7 +29,6 @@ import { mainNav } from "./support/nav";
 // functions themselves.
 
 const BANNER = "Synthetic demonstration data — not for official decisions.";
-const BANNED = /\b(approved|recommended action|savings|live)\b/i;
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"];
 
 function expected(state: string | null = null): MinistrySummary & { shown: number } {

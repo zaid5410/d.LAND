@@ -3,12 +3,13 @@ import { BANNER_LEARNING_NOTE, BANNER_TEXT } from "@/components/layout/synthetic
 import { KL_IDLE_FIGURE, figureRows, figureTotals } from "@/lib/config/kl-idle-figure";
 import { formatHectares, formatPercent } from "@/lib/format";
 import { hydrated } from "./support/hydration";
+// The one banned-word list (ARCHITECTURE.md §11, ticket 40).
+import { BANNED_PATTERN as BANNED } from "@/lib/config/wording";
 
 // The idle-land figure for Kuala Lumpur, for learning only (ticket 33, D24;
 // ARCHITECTURE.md §10.2). Runs at 1280 px and 360 px, signed in as the test
 // user. Expected figures come from lib/config/kl-idle-figure.ts.
 
-const BANNED = /\b(approved|recommended action|savings|live)\b/i;
 const TOTALS = figureTotals(KL_IDLE_FIGURE);
 const ROWS = figureRows(KL_IDLE_FIGURE);
 const TITLE = KL_IDLE_FIGURE.source.title;

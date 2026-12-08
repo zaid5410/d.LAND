@@ -12,6 +12,7 @@ const TABLES = [
   "change_log",
   "check_evidence",
   "evidence",
+  "learning_figure_rows",
   "option_checks",
   "option_ratings",
   "options",
@@ -20,6 +21,7 @@ const TABLES = [
   "rating_evidence",
   "schema_migrations",
   "sessions",
+  "site_text",
   "users",
 ];
 

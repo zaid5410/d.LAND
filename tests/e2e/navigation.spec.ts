@@ -4,6 +4,8 @@ import { findParcelHref, findParcels } from "@/lib/find-parcel";
 import { PARCEL_COUNT, PARCELS, registerStatus } from "./fixture";
 import { STORAGE } from "./support/accounts";
 import { isNarrow, mainNav } from "./support/nav";
+// The one banned-word list (ARCHITECTURE.md §11, ticket 40).
+import { BANNED_PATTERN as BANNED } from "@/lib/config/wording";
 
 // Ticket 27: the app shell (D23; the Navigation artboard). The sidebar at
 // 1280 px, the icon-only sidebar at 1024 px, the menu drawer at 360 px, the
@@ -11,7 +13,6 @@ import { isNarrow, mainNav } from "./support/nav";
 // 1280 px and 360 px as the test user, and at 1280 px and 360 px as the test
 // admin (the admin-* projects), for the Administration group.
 
-const BANNED = /\b(approved|recommended action|savings|live)\b/i;
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"];
 
 const ADMIN_PROJECT = /^admin-/;

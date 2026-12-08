@@ -6,6 +6,8 @@ import type { Parcel } from "@/lib/types";
 import { PARCELS } from "./fixture";
 import { STORAGE, withOwner } from "./support/accounts";
 import { hydrated } from "./support/hydration";
+// The one banned-word list (ARCHITECTURE.md §11, ticket 40).
+import { BANNED_PATTERN as BANNED } from "@/lib/config/wording";
 
 // Editing a parcel's options, checks, ratings and evidence, with the outcome
 // preview (ticket 38; ARCHITECTURE.md §10.7, D27). Runs at 1280 px and 360 px,
@@ -14,7 +16,6 @@ import { hydrated } from "./support/hydration";
 // leaves them back as seeded. A saved check change moves a parcel's outcome,
 // so these projects run after the journeys that count outcomes.
 
-const BANNED = /\b(approved|recommended action|savings|live)\b/i;
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"];
 
 const narrow = () => test.info().project.name.endsWith("360");

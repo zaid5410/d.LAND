@@ -4,6 +4,8 @@ import { formatHectaresNumber, formatPercent } from "@/lib/format";
 import { MAP_CAPTION } from "@/lib/map";
 import { OUTCOMES } from "@/lib/portfolio";
 import { FILTER_STATES, countMatching, ESTIMATED_COUNT, overviewExpected, PARCEL_COUNT, registerStatus } from "./fixture";
+// The one banned-word list (ARCHITECTURE.md §11, ticket 40).
+import { BANNED_PATTERN as BANNED } from "@/lib/config/wording";
 
 // Overview journey (tickets 14 and 29; ARCHITECTURE.md §10.2, §10.3, §10.5,
 // §12.3), at 1280 px and 360 px. Runs against the seeded synthetic data
@@ -11,7 +13,6 @@ import { FILTER_STATES, countMatching, ESTIMATED_COUNT, overviewExpected, PARCEL
 // pure functions the page uses (./fixture.ts); their exact values are pinned
 // by the unit tests (tests/overview.test.ts).
 
-const BANNED = /\b(approved|recommended action|savings|live)\b/i;
 
 /** Below 640 px the Overview shows artboard 2: short labels, filters behind a button. */
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1280) < 640;

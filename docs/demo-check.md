@@ -2,6 +2,23 @@
 
 Repeat the ARCHITECTURE.md §12.5 check on production before each demonstration. The latest check comes first.
 
+## Ticket 40: editing the figures, banner and method wording
+
+Ticket 40 (D27) lets administrators edit the areas of the KL and PTP idle land figures, the banner's learning note, the two figure notes and the method page's sources and limits, from Administration → Content, with the wording checks of §11 run in the browser and again on the server. Record of its checks on 8 Dec 2026.
+
+### 1. Automated, on the branch
+
+Run locally against a freshly migrated and seeded Postgres 16 (109 parcels, 18 learning figure rows):
+
+- `npm run check:files`, lint, typecheck, `npm run build`, `npm run db:check` (as the app role, with the new grants) and `npm run check:bundle` pass.
+- Unit tests: 1,859 passed, including the wording checks and the one list of words d.LAND never uses, now shared by every test (`tests/wording.test.ts`); the figure rules, the area re-share and the migration's rows matching the seed (`tests/figures.test.ts`); the banner, figure cards and method page showing edited text (`tests/content-rendering.test.tsx`); the Content link for administrators only; and the four new Server Actions refusing anyone who is not an administrator and hiding database errors (`tests/content-server-actions.test.ts`).
+- Integration tests (`npm run test:db`): 414 passed. They include a text saved, read back and undone; a refused text (a banned word, markup, a missing learning note) writing nothing; two saves from the same version, of which exactly one succeeds; a figure area changed, its estimated lots re-shared (archived ones included) to add up exactly to the new area, with one history entry per lot and Undo putting the areas back; lots that no longer match their row refused with nothing written; Undo on a lot's re-share refused; Undo finding the latest change by number; and the app role able to change only a figure row's area and version and to write the five texts, and still unable to add or delete a figure row.
+- Browser tests: BROWSER_COUNT. At 1280 px and 360 px, signed in as the test admin, after every other journey: the Content page lists the five texts and the two figures; the banner's second sentence is checked in the browser, saved, shown on every page and undone; a Method limits point is added and shows on /method, then undone, and nothing on the content pages edits the weights, gates or bands; a bad KPM area is refused beside its field, then 100,000 m² moves the KL card to 42.63 ha and a KPM lot to 2.5 ha, and Undo restores 41.65 ha and 2.3 ha; and the axe scans report no issues, errors showing. Signed in as a user, there is no Content link and both routes are not found.
+
+### 2. Production
+
+Not yet run: after merge (no re-seed needed, the migration adds the figure rows), an administrator edits the banner note, checks it on two pages and undoes it, then changes one KL area, checks the overview and the method page, and undoes it.
+
 ## Ticket 39: adding, archiving and restoring parcels
 
 Ticket 39 (D27) lets administrators add a synthetic parcel, and archive and restore any parcel, from Administration → Parcels and the edit page. Record of its checks on 7 Dec 2026.

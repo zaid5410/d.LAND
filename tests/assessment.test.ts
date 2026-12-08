@@ -13,6 +13,8 @@ import { ADVISORY_NOTICE, recommendParcel } from "@/lib/decision-engine";
 import type { Parcel } from "@/lib/types";
 import { validateParcels } from "@/lib/validation";
 import { makeCheck, makeEvidence, makeOption, makeParcel, makeRating, makeRatings } from "./helpers/builders";
+// The one banned-word list (ARCHITECTURE.md §11, ticket 40).
+import { BANNED_PATTERN as BANNED } from "@/lib/config/wording";
 
 // Ticket 16: assessment screen data (ARCHITECTURE.md §8, §10.2, D8).
 
@@ -23,7 +25,6 @@ const parcel = (id: string) => parcels.find((p) => p.id === id)!;
 const view = (id: string) => buildAssessmentView(parcel(id));
 const option = (v: AssessmentView, id: string): OptionView => v.options.find((o) => o.id === id)!;
 
-const BANNED = /\b(approved|recommended action|savings|live)\b/i;
 
 describe("buildAssessmentView: DL-SEL-001 (Assessment artboard)", () => {
   const v = view("DL-SEL-001");

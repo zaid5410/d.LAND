@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { ClientBase } from "pg";
+import { FIGURE_IDS, seedFigureRows } from "../../lib/figures";
 import { insertTable, TABLES, toRows } from "../../lib/parcel-rows";
 import type { Parcel } from "../../lib/types";
 import { validateParcels, type ValidationIssue } from "../../lib/validation";
@@ -12,8 +13,11 @@ import { LOCK_KEY } from "./migrations";
 // every issue is reported. If it is valid, all parcel data is replaced, each
 // parcel is kept as its original for "Revert to original" (ticket 37), and the
 // saved action tracker edits are cleared, in ONE transaction, so a failure at
-// any point leaves the previous data untouched. A seed refuses to replace
-// edits administrators saved in the app unless told to discard them.
+// any point leaves the previous data untouched. The same transaction writes
+// the two learning figures' rows from the code constants (ticket 40), and
+// clears the edited wording (`site_text`), so every text shows its default.
+// A seed refuses to replace edits administrators saved in the app unless told
+// to discard them.
 
 // The row helpers moved to lib/parcel-rows.ts (ticket 38); re-exported for the seed tests.
 export { toRows, type SeedRows } from "../../lib/parcel-rows";
@@ -77,6 +81,8 @@ export interface SeedSummary {
   clearedActionRows: number;
   /** Change log entries that were cleared (only with `discardEdits`; ticket 37). */
   discardedEdits: number;
+  /** Learning figure rows written (ticket 40). */
+  figureRows: number;
 }
 
 export interface WriteOptions {
@@ -123,6 +129,23 @@ export async function writeParcels(
     const cleared = await client.query("DELETE FROM action_rows");
     await client.query("DELETE FROM parcels");
     for (const { table, columns } of TABLES) await insertTable(client, table, columns, rows[table]);
+    // The learning figures, from the code constants (ticket 40, D24), and the
+    // wording back to its defaults. Edits to either are in the change log,
+    // so they are only discarded with `discardEdits`.
+    await client.query("DELETE FROM learning_figure_rows");
+    await client.query("DELETE FROM site_text");
+    let figureRows = 0;
+    for (const figure of FIGURE_IDS) {
+      for (const row of seedFigureRows(figure)) {
+        await client.query("INSERT INTO learning_figure_rows (figure, key, lots, area) VALUES ($1, $2, $3, $4)", [
+          figure,
+          row.key,
+          row.lots,
+          row.area,
+        ]);
+        figureRows += 1;
+      }
+    }
     // Each parcel exactly as validated, for "Revert to original" (ticket 37).
     await client.query(
       `INSERT INTO parcel_originals (parcel_id, data)
@@ -136,6 +159,7 @@ export async function writeParcels(
       evidence: rows.evidence.length,
       clearedActionRows: cleared.rowCount ?? 0,
       discardedEdits: entries,
+      figureRows,
     };
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {

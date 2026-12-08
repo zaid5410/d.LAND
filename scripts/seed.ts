@@ -7,6 +7,8 @@
 // 4. Replaces all parcel data, keeps each parcel as its original, and clears
 //    saved action tracker edits (and, with --discard-edits, the change log)
 //    in one transaction, so a failure leaves the previous data untouched.
+//    The same transaction writes the learning figures' rows and puts the
+//    editable wording back to its defaults (ticket 40).
 //
 // Connects with DATABASE_URL_UNPOOLED (the owner role). Never prints it.
 
@@ -32,7 +34,8 @@ async function main(): Promise<void> {
   try {
     const summary = await seed(client, fixture, { discardEdits: options.discardEdits });
     console.log(
-      `Seeded ${summary.parcels} parcels (${summary.options} options, ${summary.evidence} evidence records); ` +
+      `Seeded ${summary.parcels} parcels (${summary.options} options, ${summary.evidence} evidence records) and ` +
+        `${summary.figureRows} learning figure rows; ` +
         `cleared ${summary.clearedActionRows} saved action tracker ${summary.clearedActionRows === 1 ? "edit" : "edits"}` +
         (summary.discardedEdits > 0
           ? ` and discarded ${summary.discardedEdits} saved ${summary.discardedEdits === 1 ? "change" : "changes"} made in the app.`
