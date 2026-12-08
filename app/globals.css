@@ -126,4 +126,11 @@
   .on-dark :focus-visible {
     outline-color: var(--color-teal-mist);
   }
+  /* A date field's focus sits in its day, month and year parts, inside the
+     browser's own control, so :focus-visible never matches the field itself
+     (ticket 41). Draw the same ring whenever it has focus. */
+  input[type="date"]:focus {
+    outline: 3px solid var(--color-teal);
+    outline-offset: 2px;
+  }
 }

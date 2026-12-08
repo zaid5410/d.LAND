@@ -46,6 +46,7 @@ export default defineConfig({
         "parcel-options-edit.spec.ts",
         "parcel-add-archive.spec.ts",
         "content-edit.spec.ts",
+        "recent-changes.spec.ts",
       ],
       dependencies: ["setup"],
     },
@@ -137,6 +138,22 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"], viewport: { width: 360, height: 800 }, ...SIGNED_IN_ADMIN },
       testMatch: ["parcel-add-archive.spec.ts"],
       dependencies: ["setup", "admin-parcels-1280"],
+    },
+    // The Recent changes page (ticket 41) at 1280 px and 360 px, signed in as
+    // the test admin. Each width edits its own parcel, which no other journey
+    // uses, and writes tracker log entries for that parcel only; both are
+    // removed afterwards, so the two widths can run beside everything else.
+    {
+      name: "admin-changes-1280",
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 }, ...SIGNED_IN_ADMIN },
+      testMatch: ["recent-changes.spec.ts"],
+      dependencies: ["setup"],
+    },
+    {
+      name: "admin-changes-360",
+      use: { ...devices["Desktop Chrome"], viewport: { width: 360, height: 800 }, ...SIGNED_IN_ADMIN },
+      testMatch: ["recent-changes.spec.ts"],
+      dependencies: ["setup"],
     },
     // Editing the figures, banner and method wording (ticket 40) at 1280 px
     // and 360 px, signed in as the test admin. The banner is on every page and

@@ -14,6 +14,8 @@ const PATHS: Readonly<Record<NavKey, string>> = {
   parcels: "M4 4h16v16H4zM4 12h16M12 4v16M15 15.5h2.5",
   ministries: "M3 21h18M5 21V10M19 21V10M9 21v-7M15 21v-7M2 10l10-6 10 6",
   // A page with a pen: the editable wording and figures (ticket 40).
+  // A clock with a back arrow: the log of changes (ticket 41).
+  changes: "M3 12a9 9 0 1 0 3-6.7M3 4v4h4M12 7v5l3 2",
   content: "M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h5M8 17h3M15.5 17.5l4-4 1.5 1.5-4 4H15.5z",
 };
 

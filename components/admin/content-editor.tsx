@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import {
   saveFigureRows,
@@ -183,6 +184,11 @@ export function ContentEditor({ target, version, history, moreHistory }: Content
         </h2>
         <p className="text-[13px] text-muted">
           Newest first. Only the latest change can be undone. This is a change log for the demonstration, not an official record.
+        </p>
+        <p className="text-[13px]">
+          <Link href="/admin/changes" className="text-teal underline underline-offset-2 hover:text-teal-hover">
+            See all recent changes
+          </Link>
         </p>
         {history.length === 0 ? (
           <p className="text-[15px] text-body" data-testid="history-empty">

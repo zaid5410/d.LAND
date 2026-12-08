@@ -303,7 +303,7 @@ test.describe("on a phone", () => {
   }
 });
 
-// The administrators' pages (tickets 22, 24, 31 and 39), signed in as the test admin.
+// The administrators' pages (tickets 22, 24, 31, 39 and 41), signed in as the test admin.
 test.describe("signed in as an administrator", () => {
   test.use({ storageState: "playwright/.auth/admin.json" });
 
@@ -327,6 +327,18 @@ test.describe("signed in as an administrator", () => {
     { name: "Parcels", path: "/admin/parcels", shows: (page) => expect(page.getByTestId("parcel-list")).toBeVisible() },
     { name: "Parcels, archived", path: "/admin/parcels?show=archived" },
     { name: "Add parcel", path: "/admin/parcels/new", shows: (page) => expect(page.getByRole("form", { name: "New parcel" })).toBeVisible() },
+    // Ticket 41: Recent changes, unfiltered, with a filter applied, and with nothing matching. These only read.
+    { name: "Recent changes", path: "/admin/changes" },
+    {
+      name: "Recent changes, tracker entries only",
+      path: "/admin/changes?kind=action",
+      shows: (page) => expect(page.getByLabel("Kind")).toHaveValue("action"),
+    },
+    {
+      name: "Recent changes, nothing matching",
+      path: "/admin/changes?from=2000-01-01&to=2000-01-01",
+      shows: (page) => expect(page.getByRole("heading", { name: "No change matches" })).toBeVisible(),
+    },
   ];
 
   for (const screen of ADMIN_SCREENS) {

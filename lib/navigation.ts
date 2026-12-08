@@ -39,7 +39,7 @@ export interface NavGroup {
   items: NavItem[];
 }
 
-export type NavKey = "overview" | "states" | "register" | "actions" | "method" | "accounts" | "parcels" | "ministries" | "content";
+export type NavKey = "overview" | "states" | "register" | "actions" | "method" | "accounts" | "parcels" | "ministries" | "content" | "changes";
 
 /** The counts the sidebar shows. `pendingAccounts` is null for anyone who is not an administrator. */
 export interface NavCounts {
@@ -92,6 +92,8 @@ export function buildNavGroups(isAdmin: boolean, counts: NavCounts = { parcels: 
         item("ministries", "Land by ministry", "/admin/ministries", ["/admin/ministries"]),
         // The banner's second sentence, the figure notes and areas, and the Method points (ticket 40).
         item("content", "Content", "/admin/content", ["/admin/content"]),
+        // Every change made in the app, newest first, with filters (ticket 41).
+        item("changes", "Recent changes", "/admin/changes", ["/admin/changes"]),
       ],
     });
   }
