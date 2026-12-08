@@ -1270,3 +1270,71 @@ Added 7 December 2026 at the product owner's request. Administrators keep the da
 - [ ] README and ARCHITECTURE.md match what was built.
 
 **Architecture:** §9.2, §9.3, §9.5, §10.2, §10.7, §14 (D27), §16.
+
+---
+
+## 40. Admins edit the figures, banner and method wording, with wording checks
+
+*Added 8 Dec 2026 at the owner's request.* **Design:** no artboard; uses the existing design system (`PageHeader`, `Card`, `Field`, `Button`, `Callout`) and the history and Undo pattern from tickets 37–38. **Routes:** `/admin/content` (new), `/admin/content/[key]` (new: one form per text or figure), and every page that shows the banner, the two learning figures or the Method prose.
+
+**Goal.** An administrator changes the two learning figures' areas, the banner's second sentence, the two figure notes and the Method page's prose in the app, without a code change or a deployment. Every save passes the wording checks first, so the safeguards of D7, D24 and §11 still hold: no banned words, and the figures and banner stay marked for learning only, not for official use. Each change is kept in a history with who and when, and the latest one can be undone (ARCHITECTURE.md §10.8, D28).
+
+**Proposed decisions (to confirm with the owner before building)**
+- **A figure's lots are shown but not editable, and rows cannot be added or removed.** Changing a row's number of lots would add or remove estimated parcels (D25), so §10.8 refuses it; the form therefore shows lots as read-only text instead of a field that always fails. Only each row's **area** is editable. The figure's source (publisher, title, dates) stays in code.
+- **The editable texts are a fixed list of five keys** in `lib/config/site-text.ts`:
+  - `banner.learning`: the banner's second sentence;
+  - `figure.kl.note` and `figure.ptp.note`: the long note under each figure's table on By state;
+  - `method.sources` and `method.limits`: the hand-written points under "Data and provenance" and "Human oversight and limits", one point per line.
+  Everything else stays in code: the banner's first sentence; the two figure source lines on Method and the short Overview notes (built from the figure, so they follow its numbers); the lessons table and SDG note; and everything rendered from `SCORING_CONFIG`.
+- **Re-sharing a figure's area includes archived estimated lots,** so a row's lots always add up to the row, whether or not some are archived (ticket 39). Their archive mark is kept.
+- **Undo works as for parcels:** only on a key's or figure's latest entry. Undoing a figure edit restores the earlier areas and re-shares them again, logging the lots it changes.
+
+**Scope**
+- **Database** (`0010_content_edits.sql`):
+  - `learning_figure_rows` (`figure`, `key`, `lots integer > 0`, `area numeric > 0`, `version`), primary key `(figure, key)`, `figure` one of `kl_idle_figure` and `ptp_idle_figure`. **No other columns**, so the table cannot hold a lot-level fact (D24).
+  - `site_text` (`key` primary key, `value text NOT NULL`, `version`, `updated_by` `REFERENCES users ON DELETE SET NULL`, `updated_at`). A key with no row shows its default from `lib/config/site-text.ts`.
+  - `change_log`: entities `figure` and `site_text` are allowed. A figure entry's `entity_id` is the figure; `before` and `after` are its whole rows. A text entry's `entity_id` is the key; `before` and `after` are `{ value }` (`before` is the default when the key had no row).
+  - Grants to `dland_app`: `SELECT`, `INSERT` and `UPDATE` on `site_text`; `SELECT` and `UPDATE (area, version)` on `learning_figure_rows` (no insert or delete, so rows and lots cannot change from the app); `UPDATE (area_ha, version, updated_at, updated_by)` on `parcels` is already held from ticket 37. Still no `UPDATE` or `DELETE` on `change_log`.
+- **Seed** (§9.3): writes `learning_figure_rows` from `lib/config/kl-idle-figure.ts` and `ptp-idle-figure.ts` (KL areas in m², PTP in ha) in the same transaction as the parcels. Content edits write `change_log`, so `db:seed` refuses after one until `--discard-edits` is passed; with it, the seed also clears `site_text`. The parcels round trip still deep-equals `data/parcels.json` after a seed.
+- **One banned-word list.** `lib/config/wording.ts` holds the banned words ("approved", "recommended action", "savings", "live"). Every unit test and Playwright spec that checks banned words imports it instead of its own copy.
+- **Pure functions** (browser-safe):
+  - `checkWording(key, text)` in `lib/wording.ts` returns `{ ok: true, value }` (trimmed, line endings made `\n`) or `{ ok: false, reason }` with one exact reason in words. Refused: an empty text; NUL or other control characters except line breaks; HTML or Markdown (`<`, `>`, `` ` ``, `*`, `_`, `#`, `[`, `]`); longer than the key's limit (banner 300 characters; figure notes 800; Method blocks 12 lines of at most 400 characters); any banned word, matched as a whole word, in any letter case. For `banner.learning`, `figure.kl.note` and `figure.ptp.note` only: the text must contain "for learning purposes only" or "for learning only" (any case), and "official" may appear only inside "not for official use".
+  - `checkFigureEdit(figure, rows, input)` turns untrusted form input into new areas, or field-level errors: every row of the figure exactly once, no others; each area a number greater than 0 with at most 2 decimal places (KL, m²) or 5 (PTP, ha), as the source figures are given; a submitted `lots` that differs from the stored one is refused ("The number of lots cannot be changed here: it would add or remove estimated lots. That needs a reviewed data change."). A save that changes nothing is refused.
+  - `shareArea(totalHa, lotIds)` in `lib/estimates.ts`: the ticket 36 rule (equal shares in hectares, six decimal places, remainder on the last lot by ID), used by the seed data test and the write path alike.
+- **Write path** (`lib/db/content-edits.ts`), each in one transaction, returning `ok`, `invalid` (with the reason or field errors), `conflict` ("This was changed by someone else. Reload to see the latest version.") or `refused`:
+  - `saveSiteText(key, text, version, userId)`: an unknown key is refused; runs `checkWording`; locks the row (or inserts it for a key with no row yet, using version 0); checks `version`; writes the value with 1 added to `version`; appends an `update` entry. A text equal to the current one is refused ("Nothing to save").
+  - `saveFigure(figure, input, versions, userId)`: runs `checkFigureEdit`; locks the figure's rows; checks each row's `version`; writes the new areas; for each changed row, re-shares its area in hectares among that row's estimated lots (by `estimate_of` and ministry for KL, state for PTP, archived included) with `shareArea`, updates each lot whose area changes (1 added to its `version`) and appends a parcel `update` entry for it; then appends one `figure` `update` entry. Refused if a row's lot count no longer matches its estimated lots.
+  - `undoContentChange(entryId, userId)`: only the latest entry for that key or figure, and only while it still matches the entry's `after`; saves the `before` through the same function as an `undo` entry (`undoes` set).
+  - `getSiteText()` and `getFigure(figure)` read the current values, falling back to the defaults for keys with no row. They are read per request (`cache` per request, as `getParcels()`).
+- **Screens and components**
+  - The banner (`app/layout.tsx`) reads `banner.learning`; the first sentence stays in code. The KL and PTP figure components, Overview, By state and the Method source lines read the figure rows from the database (with the source from code) and the notes from `site_text`. `/method` reads its two prose blocks from `site_text`, renders per request and calls `requireUser()`. Every text is rendered as plain text, never as HTML.
+  - **Administration → Content** in the sidebar (admins only), opening `/admin/content` (`requireAdmin()`; anyone else gets the not-found page): the five texts and two figures, each with its current value (shortened), version, who last changed it and when, linking to its form.
+  - `/admin/content/[key]` (`requireAdmin()`; an unknown key gives the not-found page): for a text, a labelled text area with its limit and required phrase stated, a live character count, and **Save**; for a figure, a table with each row's name, lots (read-only) and an area field with its unit, plus a note that saving re-shares each changed area among the row's estimated lots. A failed save shows the exact reason beside the field, keeps the typed value and saves nothing. Below the form, **History** (newest first, with the before and after) and **Undo** on the latest entry, as on the parcel edit page. The same reminder as the parcel pages that content must be synthetic, estimated or invented until D26.
+  - Server Actions call `requireAdmin()` first, outside the `try`; a database failure shows a short message and saves nothing. Works at 360 px and 1280 px and by keyboard; save results are announced.
+- **Docs:** ARCHITECTURE.md §9.2, §9.3, §10.2, §10.8 (what was built), §11, §16 (the grants); README (the routes); `docs/demo-check.md` (the content edit check).
+
+**Acceptance criteria**
+- [ ] Unit tests check that:
+  - `checkWording` accepts every default text; and refuses an empty text, a control character, each HTML or Markdown character, a text over each key's limit, each banned word (any case, whole word only: "deliver" and "olive" pass), a banner or figure note without the learning phrase, and "official" outside "not for official use"; and that the Method blocks may use "official" (as "future official sources");
+  - `checkFigureEdit` accepts a changed area, and refuses a missing, extra or repeated row, a zero, negative or non-numeric area, too many decimals, a changed lot count, and no change;
+  - `shareArea` gives the same areas as `data/parcels.json` for every figure row, and its shares add up to the total to within 0.000001 ha;
+  - every site text key has a default, the defaults match what the pages showed before this ticket, and no test keeps its own banned-word list;
+  - the figure tables still hold only the allowed fields (the ticket 33 and 34 tests).
+- [ ] Integration tests (`npm run test:db`) check that:
+  - the seed writes the figure rows equal to the code constants, and the round trip still deep-equals `data/parcels.json`;
+  - `saveSiteText` saves, refuses a failed wording check and an unknown key with nothing written, refuses a stale version, and logs one entry; undo restores the earlier text and is itself logged;
+  - `saveFigure` changes a KL row's area, and that ministry's estimated lots (an archived one included) now add up to the new area, with one parcel entry per changed lot and one figure entry; a changed lot count is refused with nothing written; undo restores the earlier areas and lots;
+  - `dland_app` cannot insert or delete `learning_figure_rows`, nor update its `lots`, nor update or delete `change_log`;
+  - `db:seed` refuses after a content edit without `--discard-edits`, and with it clears `site_text` and restores the figures.
+- [ ] Playwright, at 1280 px and 360 px, signed in as the test admin:
+  - Administration → Content lists the five texts and two figures;
+  - editing the banner's second sentence shows the new sentence on every page; a text with "savings", or without "for learning only", is refused with its reason beside the field and the banner unchanged; Undo restores the original;
+  - editing a Method block changes `/method`; the weights, gates and bands are not editable anywhere;
+  - changing a KL figure row's area changes the KL card and the hectares of that ministry's estimated lots in the register; Undo restores both;
+  - signed in as the test user, there is no Content link, and `/admin/content` and `/admin/content/banner.learning` give the not-found page;
+  - no banned word appears on the content pages, and "official" appears in the banner and figure notes only in "not for official use".
+- [ ] The accessibility check (axe) reports no issues on `/admin/content`, a text form and a figure form, including with their errors shown.
+- [ ] `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:db` and `npm run check:files` pass.
+- [ ] README and ARCHITECTURE.md match what was built.
+
+**Architecture:** §9.2, §9.3, §10.2, §10.8, §11, §14 (D24, D25, D28), §16.
