@@ -13,6 +13,8 @@ import {
 import { countMatching, PARCEL_COUNT, PARCELS, registerStatus } from "./fixture";
 import { hydrated } from "./support/hydration";
 import { isNarrow, mainNav } from "./support/nav";
+// The one banned-word list (ARCHITECTURE.md §11, ticket 40).
+import { BANNED_PATTERN as BANNED } from "@/lib/config/wording";
 
 // Idle and underutilised land by state (tickets 25 and 31; artboard 5;
 // ARCHITECTURE.md §10.2, D20). Runs at 1280 px and 360 px, signed in as the
@@ -20,7 +22,6 @@ import { isNarrow, mainNav } from "./support/nav";
 // through the same pure functions the page uses; tests/states.test.ts and
 // tests/states-table.test.ts pin the functions themselves.
 
-const BANNED = /\b(approved|recommended action|savings|live)\b/i;
 
 function expected(ministry: string | null = null): StateTable & { shown: number } {
   const shown = applyFilters(PARCELS, { ...EMPTY_FILTERS, ministry });

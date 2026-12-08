@@ -6,12 +6,14 @@ import {
   ptpFigureTotals,
   type PtpIdleFigure,
 } from "@/lib/config/ptp-idle-figure";
+import { SITE_TEXT } from "@/lib/config/site-text";
 import { formatDate, formatHectares, formatPercent } from "@/lib/format";
 
 // The idle-land figure for Pesuruhjaya Tanah Persekutuan (PTP), by state, for
 // learning only (ticket 34, D24; ARCHITECTURE.md §10.2).
-// Server components: the figure is a constant, so nothing is sent to the
-// browser but HTML. Always labelled "For learning only", and always says it is
+// Server components: from ticket 40 the page reads the figure's rows and its
+// note from the database and passes them in; nothing is sent to the browser
+// but HTML. Always labelled "For learning only", and always says it is
 // not added to the synthetic figures or to the Kuala Lumpur figure.
 
 const lotsText = (n: number) => `${n} ${n === 1 ? "lot" : "lots"}`;
@@ -42,7 +44,14 @@ function CountingRule({ figure }: { figure: PtpIdleFigure }) {
 }
 
 /** The full figure, with its table by state, for /states. */
-export function PtpIdleFigureCard({ figure = PTP_IDLE_FIGURE }: { figure?: PtpIdleFigure }) {
+export function PtpIdleFigureCard({
+  figure = PTP_IDLE_FIGURE,
+  note = SITE_TEXT["figure.ptp.note"].defaultValue,
+}: {
+  figure?: PtpIdleFigure;
+  /** The note under the table: stored in `site_text` from ticket 40, rendered as plain text. */
+  note?: string;
+}) {
   const totals = ptpFigureTotals(figure);
   const rows = ptpFigureRows(figure);
   return (
@@ -112,13 +121,7 @@ export function PtpIdleFigureCard({ figure = PTP_IDLE_FIGURE }: { figure?: PtpId
         <p data-testid="ptp-figure-rule">
           <CountingRule figure={figure} />
         </p>
-        <p>
-          For learning purposes only, not for official use. Totals by state only: no lot numbers, titles, file numbers
-          or locations are held in d.LAND. Its lots are also listed in the land register as estimated lots, each an
-          equal share of its state&apos;s area, and are counted in the totals above. This table does not change with the
-          page&apos;s filters. Its lots in W.P. Kuala Lumpur are different lots from the Kuala Lumpur figure&apos;s, so
-          both are listed.
-        </p>
+        <p data-testid="ptp-figure-note">{note}</p>
       </div>
     </Card>
   );

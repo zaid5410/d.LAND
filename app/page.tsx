@@ -6,8 +6,10 @@ import { PtpIdleFigureSummary } from "@/components/ptp-figure/ptp-idle-figure";
 import { OverviewDashboard } from "@/components/portfolio/overview-dashboard";
 import { OverviewFilters } from "@/components/portfolio/overview-filters";
 import { requireUser } from "@/lib/auth/session";
+import { figuresFrom } from "@/lib/figures";
 import { SCORING_CONFIG } from "@/lib/config/scoring";
 import { getActionRows } from "@/lib/db/actions";
+import { getFigureRows } from "@/lib/db/content-edits";
 import { getParcels } from "@/lib/db/parcels";
 import { describeParcels } from "@/lib/estimates";
 import { buildOverviewParcels, distinctValues } from "@/lib/overview";
@@ -21,7 +23,9 @@ export default async function OverviewPage() {
   await requireUser();
   // Read the database per request, never at build time (§10.1).
   await connection();
-  const [parcels, savedActions] = await Promise.all([getParcels(), getActionRows()]);
+  const [parcels, savedActions, figureRows] = await Promise.all([getParcels(), getActionRows(), getFigureRows()]);
+  // The learning figures' rows are edited in the app from ticket 40.
+  const figures = figuresFrom(figureRows);
   const overview = buildOverviewParcels(parcels, SCORING_CONFIG, savedActions);
   const states = distinctValues(parcels, "state");
   const ministries = distinctValues(parcels, "ministry");
@@ -58,9 +62,9 @@ export default async function OverviewPage() {
         <OverviewDashboard parcels={overview} />
       </Suspense>
       {/* Ticket 33 (D24): the Kuala Lumpur idle-land figure, for learning only, apart from the synthetic dashboard. */}
-      <KlIdleFigureSummary />
+      <KlIdleFigureSummary figure={figures.kl} />
       {/* Ticket 34 (D24): the PTP idle-land figure by state, for learning only. */}
-      <PtpIdleFigureSummary />
+      <PtpIdleFigureSummary figure={figures.ptp} />
     </Main>
   );
 }

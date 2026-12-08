@@ -2,12 +2,13 @@ import { expect, test } from "@playwright/test";
 import { SCORING_CONFIG } from "@/lib/config/scoring";
 import { DIMENSION_LONG_LABELS } from "@/lib/method";
 import { DIMENSIONS } from "@/lib/types";
+// The one banned-word list (ARCHITECTURE.md §11, ticket 40).
+import { BANNED_PATTERN as BANNED } from "@/lib/config/wording";
 
 // Method & limits journey (ticket 19; ARCHITECTURE.md §8.1, §10.1, §12.3).
 // Runs at 1280 px and 360 px. Expected weights and version are read from
 // SCORING_CONFIG, so the test checks the page renders the config itself.
 
-const BANNED = /\b(approved|recommended action|savings|live)\b/i;
 const BANNER = "Synthetic demonstration data — not for official decisions.";
 
 test("Method page renders the scoring configuration and the limits", async ({ page }) => {

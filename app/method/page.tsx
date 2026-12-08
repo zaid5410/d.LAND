@@ -1,15 +1,21 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Main, PageHeader } from "@/components/layout";
 import { Card, Pill, TableScroll } from "@/components/ui";
 import { requireUser } from "@/lib/auth/session";
+import { SCORING_CONFIG } from "@/lib/config/scoring";
+import { getFigureRows, getSiteText } from "@/lib/db/content-edits";
+import { figuresFrom } from "@/lib/figures";
 import { buildMethodView, type Term } from "@/lib/method";
 
 export const metadata: Metadata = { title: "Method and limits" };
 
-// No parcel data is read (ARCHITECTURE.md §10.1): every number comes from
-// SCORING_CONFIG through buildMethodView, so the page follows the code. The
-// page still checks the session (§10.6): the header shows the signed-in user,
-// so it is rendered per request anyway.
+// No parcel data is read (ARCHITECTURE.md §10.1): every number about scoring
+// comes from SCORING_CONFIG through buildMethodView, so the page follows the
+// code and cannot be edited. From ticket 40 (D28) the "Data and provenance"
+// and "Human oversight and limits" points, and the learning figures behind
+// two of them, are read from the database per request, so the page checks the
+// session first (§10.6). Every text is rendered as plain text.
 
 const BAND_TONES = { high: "navy", moderate: "info", low: "neutral" } as const;
 
@@ -31,7 +37,10 @@ function Terms({ title, items }: { title: string; items: Term[] }) {
 function Bullets({ items }: { items: readonly string[] }) {
   return (
     <ul className="list-disc pl-[18px] text-sm leading-relaxed text-body">
-      {items.map((x) => <li key={x}>{x}</li>)}
+      {/* Points are edited in the app, so two may be the same: key by position. */}
+      {items.map((x, i) => (
+        <li key={i}>{x}</li>
+      ))}
     </ul>
   );
 }
@@ -39,7 +48,16 @@ function Bullets({ items }: { items: readonly string[] }) {
 export default async function MethodPage() {
   // Signed-in, active accounts only (§10.6).
   await requireUser();
-  const view = buildMethodView();
+  // Read the database per request, never at build time (§10.1).
+  await connection();
+  const [text, figureRows] = await Promise.all([getSiteText(), getFigureRows()]);
+  const figures = figuresFrom(figureRows);
+  const view = buildMethodView(SCORING_CONFIG, {
+    sources: text["method.sources"],
+    limits: text["method.limits"],
+    klFigure: figures.kl,
+    ptpFigure: figures.ptp,
+  });
   return (
     <Main>
       <PageHeader

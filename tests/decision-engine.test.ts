@@ -1,5 +1,6 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { SCORING_CONFIG, type ScoringConfig } from "@/lib/config/scoring";
+import { BANNED_PATTERN } from "@/lib/config/wording";
 import {
   ADVISORY_NOTICE,
   assessOption,
@@ -277,7 +278,7 @@ describe("evaluateGate3", () => {
   });
 
   it("uses no wording that implies approval or savings (§11)", () => {
-    expect(ADVISORY_NOTICE).not.toMatch(/\bapproved\b|recommended action|savings|\blive\b/i);
+    expect(ADVISORY_NOTICE).not.toMatch(BANNED_PATTERN);
     expect(ADVISORY_NOTICE.length).toBeGreaterThan(0);
   });
 });
@@ -708,7 +709,7 @@ describe("recommendParcel", () => {
       const result = recommendParcel(parcel);
       expect([...PATHWAYS, "further_review"]).toContain(result.outcome);
       for (const line of result.rationale) {
-        expect(line).not.toMatch(/\bapproved\b|recommended action|savings|\blive\b/i);
+        expect(line).not.toMatch(BANNED_PATTERN);
       }
     }
   });

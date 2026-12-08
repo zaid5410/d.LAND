@@ -4,11 +4,12 @@ import { BANNER_LEARNING_NOTE, SyntheticBanner } from "@/components/layout/synth
 import { PtpIdleFigureCard, PtpIdleFigureSummary } from "@/components/ptp-figure/ptp-idle-figure";
 import { PTP_IDLE_FIGURE, type PtpIdleFigure } from "@/lib/config/ptp-idle-figure";
 import { buildMethodView } from "@/lib/method";
+// The one banned-word list (ARCHITECTURE.md §11, ticket 40).
+import { BANNED_PATTERN as BANNED } from "@/lib/config/wording";
 
 // Ticket 34 (D24): the PTP idle-land figure's components, the banner and the
 // Method page's source line, rendered to HTML.
 
-const BANNED = /\b(approved|recommended action|savings|live)\b/i;
 /** The text with the one allowed use of the word, the disclaimer, taken out. */
 const withoutDisclaimer = (t: string) => t.replace(/not for official use/g, "");
 const text = (html: string) => html.replace(/<[^>]+>/g, "").replace(/&#x27;/g, "'").replace(/&amp;/g, "&");

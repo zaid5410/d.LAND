@@ -1,6 +1,7 @@
-import { KL_IDLE_FIGURE, figureTotals } from "./config/kl-idle-figure";
-import { PTP_IDLE_FIGURE, ptpFigureRows, ptpFigureTotals } from "./config/ptp-idle-figure";
+import { KL_IDLE_FIGURE, figureTotals, type IdleLandFigure } from "./config/kl-idle-figure";
+import { PTP_IDLE_FIGURE, ptpFigureRows, ptpFigureTotals, type PtpIdleFigure } from "./config/ptp-idle-figure";
 import { SCORING_CONFIG, type ScoringConfig } from "./config/scoring";
+import { SITE_TEXT, textLines } from "./config/site-text";
 import { formatDate, formatHectares, formatPercent } from "./format";
 import { OUTCOME_LABELS, UTILISATION_LABELS } from "./overview";
 import { DIMENSIONS, type Dimension, type Outcome, type Utilisation } from "./types";
@@ -8,11 +9,14 @@ import { DIMENSIONS, type Dimension, type Outcome, type Utilisation } from "./ty
 // Content for the Method & limits screen (ticket 19; ARCHITECTURE.md §8.1,
 // §10.1, §16).
 //
-// /method does not read the database. Every number on the page (weights,
-// bands, rating scale, trade-off rule, version and status) comes from the
-// scoring configuration passed in, so the documentation cannot drift from the
-// code: change SCORING_CONFIG and the page changes with no other edit. The
-// rest is fixed explanatory text. Taxonomy descriptions are keyed by the
+// Every number on the page (weights, bands, rating scale, trade-off rule,
+// version and status) comes from the scoring configuration passed in, so the
+// documentation cannot drift from the code: change SCORING_CONFIG and the page
+// changes with no other edit. From ticket 40 (D28) the "Data and provenance"
+// and "Human oversight and limits" points are edited in the app (`site_text`)
+// and passed in, as are the two learning figures, whose source lines are
+// built from their rows; none of that can change the scoring. The rest is
+// fixed explanatory text. Taxonomy descriptions are keyed by the
 // domain types, so adding a utilisation or pathway without describing it here
 // is a type error.
 
@@ -107,55 +111,31 @@ const gates = (ratingMax: number): Gate[] => [
 ];
 
 /** The estimated lots' line (ticket 36, D25). */
-const ESTIMATED_LOTS_LINE =
-  "The estimated lots are the idle lots behind the two figures below, one parcel per lot, for learning only. Each " +
-  "area is an equal share of a figure's total for its ministry or state; district, title, costs and location are " +
-  "not recorded, and every check is unknown, so each lot is suggested for further review.";
-
-const DATA_SOURCES: readonly string[] = [
-  "The demonstration parcels, their valuations and coordinates are synthetic, and are held in a demonstration database.",
-  ESTIMATED_LOTS_LINE,
-  "Every check and rating links to an evidence record with source and date.",
-  "Missing facts show as “not recorded”, never as zero.",
-  "Possible future official sources: JKPTG and JUPEM land records, satellite land-use layers, JPPH valuation benchmarks. Access is not assumed.",
-  "The 3,483.05 ha figure from a 2025 parliamentary reply is context only and is not shown as a statistic.",
-  klFigureSourceLine(),
-  ptpFigureSourceLine(),
-];
-
 /** The Kuala Lumpur idle-land figure's line (ticket 33, D24), built from the figure so it follows it. */
-function klFigureSourceLine(): string {
-  const { lots, ha } = figureTotals(KL_IDLE_FIGURE);
-  const { publisher, title, asOf } = KL_IDLE_FIGURE.source;
+function klFigureSourceLine(figure: IdleLandFigure): string {
+  const { lots, ha } = figureTotals(figure);
+  const { publisher, title, asOf } = figure.source;
   return (
     `One figure for learning only: ${lots} idle federal lots (${formatHectares(ha, 2)}) in ` +
-    `${KL_IDLE_FIGURE.state}, by ministry, from ${publisher}, “${title}” (${asOf === null ? "undated" : formatDate(asOf)}). ` +
+    `${figure.state}, by ministry, from ${publisher}, “${title}” (${asOf === null ? "undated" : formatDate(asOf)}). ` +
     "Totals only, with no lot numbers or locations, and not for official use. Its lots are listed in the register as " +
     "estimated lots (ticket 36)."
   );
 }
 
 /** The PTP idle-land figure's line (ticket 34, D24), built from the figure so it follows it. */
-function ptpFigureSourceLine(): string {
-  const { lots, ha } = ptpFigureTotals(PTP_IDLE_FIGURE);
-  const states = ptpFigureRows(PTP_IDLE_FIGURE).length;
-  const { system, title, asOf } = PTP_IDLE_FIGURE.source;
+function ptpFigureSourceLine(figure: PtpIdleFigure): string {
+  const { lots, ha } = ptpFigureTotals(figure);
+  const states = ptpFigureRows(figure).length;
+  const { system, title, asOf } = figure.source;
   return (
     `A second figure for learning only: ${lots} idle federal lots (${formatHectares(ha, 2)}) held by ` +
-    `${PTP_IDLE_FIGURE.holder} in ${states} states and federal territories, by state, from ${system}, “${title}” ` +
+    `${figure.holder} in ${states} states and federal territories, by state, from ${system}, “${title}” ` +
     `(status as at ${formatDate(asOf)}). A lot counts as idle when the list notes no federal development plan for it; ` +
     "rented lots are left out. Totals by state only, and not for official use. Its lots are listed in the register " +
     "as estimated lots, apart from the Kuala Lumpur figure's, which are different lots."
   );
 }
-
-const LIMITATIONS: readonly string[] = [
-  "Coded rules represent a proposed process; they are not legal authority.",
-  "Roles shown are indicative, not a delegation of legal powers.",
-  "Action tracker edits are shared with everyone signed in and show who last changed each row; they are not audited, and the change log is not an official record.",
-  "No real cadastre, boundaries, AI, sign-in or real authorisations.",
-  "Jurisdiction and approvals must be confirmed for each real case.",
-];
 
 const LESSONS: readonly Lesson[] = [
   { lesson: "Common objectives and coordinated mandates (Mumford)", whereItAppears: "Shared gates and named agency responsibilities" },
@@ -171,8 +151,27 @@ const SDG_NOTE = "Intended SDG contributions: 11, 12, 13, 16 and 17. These are a
 const terms = <K extends string>(labels: Readonly<Record<K, string>>, descriptions: Readonly<Record<K, string>>): Term[] =>
   (Object.keys(descriptions) as K[]).map((k) => ({ term: labels[k], description: descriptions[k] }));
 
-/** Everything the Method page shows, built from the given scoring configuration. */
-export function buildMethodView(config: ScoringConfig = SCORING_CONFIG): MethodView {
+/** The parts of the Method page edited in the app or read from the database (ticket 40, D28). */
+export interface MethodContent {
+  /** The `method.sources` text: the hand-written "Data and provenance" points, one per line. */
+  sources: string;
+  /** The `method.limits` text: the "Human oversight and limits" points, one per line. */
+  limits: string;
+  /** The two learning figures, whose source lines follow the hand-written points. */
+  klFigure: IdleLandFigure;
+  ptpFigure: PtpIdleFigure;
+}
+
+/** The defaults: what the page showed before ticket 40. */
+export const DEFAULT_METHOD_CONTENT: MethodContent = {
+  sources: SITE_TEXT["method.sources"].defaultValue,
+  limits: SITE_TEXT["method.limits"].defaultValue,
+  klFigure: KL_IDLE_FIGURE,
+  ptpFigure: PTP_IDLE_FIGURE,
+};
+
+/** Everything the Method page shows, built from the given scoring configuration and content. */
+export function buildMethodView(config: ScoringConfig = SCORING_CONFIG, content: MethodContent = DEFAULT_METHOD_CONTENT): MethodView {
   const { high, moderate } = config.bands;
   const { topMax, baselineMin } = config.materialTradeOff;
   return {
@@ -199,8 +198,8 @@ export function buildMethodView(config: ScoringConfig = SCORING_CONFIG): MethodV
       "Strategic retention is kept where justified.",
       "No irreversible action is based on scores alone.",
     ],
-    dataSources: [...DATA_SOURCES],
-    limitations: [...LIMITATIONS],
+    dataSources: [...textLines(content.sources), klFigureSourceLine(content.klFigure), ptpFigureSourceLine(content.ptpFigure)],
+    limitations: textLines(content.limits),
     lessons: LESSONS.map((l) => ({ ...l })),
     sdgNote: SDG_NOTE,
   };

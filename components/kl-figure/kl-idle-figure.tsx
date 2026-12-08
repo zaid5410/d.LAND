@@ -6,12 +6,14 @@ import {
   figureTotals,
   type IdleLandFigure,
 } from "@/lib/config/kl-idle-figure";
+import { SITE_TEXT } from "@/lib/config/site-text";
 import { formatDate, formatHectares, formatPercent } from "@/lib/format";
 
 // The Kuala Lumpur idle-land figure, for learning only (ticket 33, D24;
 // ARCHITECTURE.md §10.2).
-// Server components: the figure is a constant, so nothing is sent to the
-// browser but HTML. Always labelled "For learning only", and always says it is
+// Server components: from ticket 40 the page reads the figure's rows and its
+// note from the database and passes them in; nothing is sent to the browser
+// but HTML. Always labelled "For learning only", and always says it is
 // not added to the synthetic figures.
 
 const lotsText = (n: number) => `${n} ${n === 1 ? "lot" : "lots"}`;
@@ -34,7 +36,14 @@ function SourceLine({ figure }: { figure: IdleLandFigure }) {
 }
 
 /** The full figure, with its table by ministry, for /states. */
-export function KlIdleFigureCard({ figure = KL_IDLE_FIGURE }: { figure?: IdleLandFigure }) {
+export function KlIdleFigureCard({
+  figure = KL_IDLE_FIGURE,
+  note = SITE_TEXT["figure.kl.note"].defaultValue,
+}: {
+  figure?: IdleLandFigure;
+  /** The note under the table: stored in `site_text` from ticket 40, rendered as plain text. */
+  note?: string;
+}) {
   const totals = figureTotals(figure);
   const rows = figureRows(figure);
   return (
@@ -101,12 +110,7 @@ export function KlIdleFigureCard({ figure = KL_IDLE_FIGURE }: { figure?: IdleLan
         <p data-testid="kl-figure-source">
           <SourceLine figure={figure} />
         </p>
-        <p>
-          For learning purposes only, not for official use. Totals only: no lot numbers, titles or locations are held in
-          d.LAND. Its lots are also listed in the land register as estimated lots, each an equal share of its
-          ministry&apos;s area, and are counted in the totals above. This table does not change with the page&apos;s
-          filters.
-        </p>
+        <p data-testid="kl-figure-note">{note}</p>
       </div>
     </Card>
   );

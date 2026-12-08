@@ -315,8 +315,11 @@ export async function revertToOriginal(id: unknown, version: unknown, userId: st
     if (!locked) return { ok: false, reason: "not_found" };
     const { parcel } = locked;
     if (typeof version !== "number" || version !== locked.version) return conflict;
-    const original = await readOriginal(client, id);
-    if (!original) return { ok: false, reason: "refused", message: NO_ORIGINAL_MESSAGE };
+    const seeded = await readOriginal(client, id);
+    if (!seeded) return { ok: false, reason: "refused", message: NO_ORIGINAL_MESSAGE };
+    // An estimated lot's area follows its learning figure (ticket 40, D25):
+    // reverting puts back its options and evidence, never an old share.
+    const original = parcel.estimateOf !== undefined ? { ...seeded, areaHa: parcel.areaHa } : seeded;
     if (sameParcel(parcel, original)) return { ok: false, reason: "refused", message: ALREADY_ORIGINAL_MESSAGE };
     const target = validateParcelEdit(parcel, original);
     if (!target.ok) {
@@ -508,6 +511,11 @@ export interface ParcelChange {
   changedAt: string;
   /** For an `undo`, the entry it reversed. */
   undoes: string | null;
+  /**
+   * Whether it changed the parcel's area. On an estimated lot only a figure
+   * edit does that (ticket 40), and it is undone on the figure, not here.
+   */
+  areaChanged: boolean;
 }
 
 /** How many history entries the edit page shows. */
@@ -555,14 +563,25 @@ export async function getParcelForEdit(id: string): Promise<ParcelForEdit | null
     if (!parcel) return null;
     const original = await readOriginal(client, id);
     const entries = await client.query(
-      `SELECT c.id::text AS id, c.event, c.summary, u.name AS changed_by, c.changed_at, c.undoes::text AS undoes
+      `SELECT c.id::text AS id, c.event, c.summary, u.name AS changed_by, c.changed_at, c.undoes::text AS undoes,
+              (c.before -> 'areaHa') IS DISTINCT FROM (c.after -> 'areaHa') AS area_changed
          FROM change_log c LEFT JOIN users u ON u.id = c.changed_by
         WHERE c.entity = 'parcel' AND c.entity_id = $1
         ORDER BY c.id DESC
         LIMIT $2`,
       [id, HISTORY_LIMIT + 1],
     );
-    const history = (entries.rows as { id: string; event: ChangeEvent; summary: string; changed_by: string | null; changed_at: Date; undoes: string | null }[]).map(
+    const history = (
+      entries.rows as {
+        id: string;
+        event: ChangeEvent;
+        summary: string;
+        changed_by: string | null;
+        changed_at: Date;
+        undoes: string | null;
+        area_changed: boolean;
+      }[]
+    ).map(
       (e): ParcelChange => ({
         id: e.id,
         event: e.event,
@@ -570,6 +589,7 @@ export async function getParcelForEdit(id: string): Promise<ParcelForEdit | null
         changedBy: e.changed_by,
         changedAt: e.changed_at.toISOString(),
         undoes: e.undoes,
+        areaChanged: e.area_changed,
       }),
     );
     return {

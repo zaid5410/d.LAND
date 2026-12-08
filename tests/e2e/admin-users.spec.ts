@@ -2,6 +2,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page, type TestInfo } from "@playwright/test";
 import { deleteAccounts, STORAGE, uniqueAccount, upsertAccount, withOwner, type TestAccount } from "./support/accounts";
 import { mainNav, openMenuIfNarrow } from "./support/nav";
+// The one banned-word list (ARCHITECTURE.md §11, ticket 40).
+import { BANNED_PATTERN as BANNED } from "@/lib/config/wording";
 
 // Account administration (ticket 22; ARCHITECTURE.md §10.6, §12.3). Runs at
 // 1280 px and 360 px, signed in as the test admin (playwright.config.ts).
@@ -9,7 +11,6 @@ import { mainNav, openMenuIfNarrow } from "./support/nav";
 // admin, and the two widths can run at the same time.
 
 const BANNER = "Synthetic demonstration data — not for official decisions.";
-const BANNED = /\b(approved|recommended action|savings|live)\b/i;
 const REFUSED = "Email or password is incorrect.";
 const SIGNED_OUT = { cookies: [], origins: [] };
 

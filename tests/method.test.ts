@@ -3,10 +3,11 @@ import { SCORING_CONFIG, type ScoringConfig } from "@/lib/config/scoring";
 import { buildMethodView, DIMENSION_LONG_LABELS } from "@/lib/method";
 import { OUTCOME_LABELS, UTILISATION_LABELS } from "@/lib/overview";
 import { DIMENSIONS } from "@/lib/types";
+// The one banned-word list (ARCHITECTURE.md §11, ticket 40).
+import { BANNED_PATTERN as BANNED } from "@/lib/config/wording";
 
 // Ticket 19: Method & limits screen content (ARCHITECTURE.md §8.1, §10.1, §16).
 
-const BANNED = /\b(approved|recommended action|savings|live)\b/i;
 const allText = (v: ReturnType<typeof buildMethodView>) => JSON.stringify(v);
 
 describe("buildMethodView with SCORING_CONFIG (Method artboard)", () => {

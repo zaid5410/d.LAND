@@ -2,6 +2,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { STORAGE, withOwner } from "./support/accounts";
 import { hydrated } from "./support/hydration";
+// The one banned-word list (ARCHITECTURE.md §11, ticket 40).
+import { BANNED_PATTERN as BANNED } from "@/lib/config/wording";
 
 // Adding, archiving and restoring parcels (ticket 39; ARCHITECTURE.md §10.7,
 // D27). Runs at 1280 px and then 360 px, signed in as the test admin, after
@@ -10,7 +12,6 @@ import { hydrated } from "./support/hydration";
 // parcel in its own state, and the parcels this file adds are removed again,
 // with the owner role, before and after.
 
-const BANNED = /\b(approved|recommended action|savings|live)\b/i;
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"];
 
 /** The state each width adds its parcel in. */

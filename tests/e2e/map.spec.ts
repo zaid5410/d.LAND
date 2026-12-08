@@ -5,6 +5,8 @@ import { formatHectares } from "@/lib/format";
 import { buildStateMapRows, stateAccessibleName, type StateMapRow } from "@/lib/map";
 import { buildOverviewParcels } from "@/lib/overview";
 import { PARCELS } from "./fixture";
+// The one banned-word list (ARCHITECTURE.md §11, ticket 40).
+import { BANNED_PATTERN as BANNED } from "@/lib/config/wording";
 
 // The interactive state map on the Overview (ticket 28; ARCHITECTURE.md §10.5,
 // D21). Runs at 1280 px and 360 px. Expected figures come from
@@ -12,7 +14,6 @@ import { PARCELS } from "./fixture";
 // tests/map.test.ts pins those functions against summariseIdleByState.
 
 const OVERVIEW = buildOverviewParcels(PARCELS);
-const BANNED = /\b(approved|recommended action|savings|live)\b/i;
 
 function expectedRows(filters: Partial<ParcelFilters> = {}): StateMapRow[] {
   return buildStateMapRows(applyFilters(OVERVIEW, { ...EMPTY_FILTERS, ...filters }));

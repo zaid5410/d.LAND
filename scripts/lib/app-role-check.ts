@@ -1,6 +1,7 @@
 // What the app's database role may and may not do (ARCHITECTURE.md §16;
-// db/migrations/0002_app_role.sql, 0003_accounts.sql, 0005_account_admin.sql and
-// 0007_parcel_edits.sql). Used by `npm run db:check`.
+// db/migrations/0002_app_role.sql, 0003_accounts.sql, 0005_account_admin.sql,
+// 0007_parcel_edits.sql, 0009_parcel_add_archive.sql and 0010_content_edits.sql).
+// Used by `npm run db:check`.
 
 export interface PrivilegeRow {
   table: string;
@@ -17,6 +18,12 @@ export const EXPECTED_PRIVILEGES: Readonly<Record<string, readonly string[]>> = 
   parcel_originals: ["SELECT"],
   // Append-only: the app can never rewrite or delete an entry (ticket 37).
   change_log: ["SELECT", "INSERT"],
+  // Ticket 40: the learning figures. Read only table-wide; the area and
+  // version are updated on named columns (EXPECTED_COLUMN_PRIVILEGES). Never
+  // an insert or delete, which would add or remove estimated lots (D25).
+  learning_figure_rows: ["SELECT"],
+  // Ticket 40: editable wording. Never deleted by the app.
+  site_text: ["SELECT", "INSERT", "UPDATE"],
   action_rows: ["SELECT", "INSERT", "UPDATE", "DELETE"],
   action_history: ["SELECT", "INSERT"],
   schema_migrations: [],
@@ -77,6 +84,11 @@ export const EXPECTED_COLUMN_PRIVILEGES: Readonly<Record<string, Readonly<Record
       "archived_at",
       "archived_by",
     ],
+  },
+  // Ticket 40 (0010_content_edits.sql): an administrator changes a figure
+  // row's area; never its figure, key or number of lots.
+  learning_figure_rows: {
+    UPDATE: ["area", "version"],
   },
   users: {
     INSERT: ["email", "name", "password_hash"],

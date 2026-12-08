@@ -1,15 +1,23 @@
+import { SITE_TEXT } from "@/lib/config/site-text";
+
+/** The banner's first sentence. Fixed in code: it cannot be edited in the app (ticket 40, D28). */
 export const BANNER_TEXT = "Synthetic demonstration data — not for official decisions.";
-/** Tickets 33, 34 and 36 (D24, D25): the idle-land figures and the estimated lots built from them are for learning only. */
-export const BANNER_LEARNING_NOTE =
-  "The idle-land figures and the 69 estimated lots built from them are for learning purposes only.";
+/**
+ * The default second sentence (tickets 33, 34 and 36; D24, D25): the
+ * idle-land figures and the estimated lots built from them are for learning
+ * only. From ticket 40 administrators may change it (`banner.learning`),
+ * through the wording checks, which keep it saying so.
+ */
+export const BANNER_LEARNING_NOTE = SITE_TEXT["banner.learning"].defaultValue;
 
 /**
  * The synthetic-data banner (ARCHITECTURE.md §11). Rendered once in the root
  * layout, so it appears on every page, including error and not-found pages.
  * It cannot be dismissed. Its second sentence covers the Kuala Lumpur and PTP idle-land figures and the
- * estimated lots built from them (tickets 33, 34 and 36).
+ * estimated lots built from them (tickets 33, 34 and 36); the layout passes the stored one (ticket 40),
+ * rendered as plain text.
  */
-export function SyntheticBanner() {
+export function SyntheticBanner({ learningNote = BANNER_LEARNING_NOTE }: { learningNote?: string }) {
   return (
     <div
       role="note"
@@ -22,7 +30,7 @@ export function SyntheticBanner() {
         <path d="M12 17h.01" />
       </svg>
       <strong>{BANNER_TEXT}</strong>
-      <span>{BANNER_LEARNING_NOTE}</span>
+      <span data-testid="banner-learning">{learningNote}</span>
     </div>
   );
 }

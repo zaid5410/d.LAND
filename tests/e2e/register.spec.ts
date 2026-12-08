@@ -2,6 +2,8 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { applyFilters, EMPTY_FILTERS, sortParcels, type ParcelFilters, type ParcelSort } from "@/lib/filters";
 import { OUTCOME_LABELS } from "@/lib/overview";
 import { ESTIMATED_COUNT, PARCEL_COUNT, PARCEL_IDS_BY_ID, REGISTER, registerStatus } from "./fixture";
+// The one banned-word list (ARCHITECTURE.md §11, ticket 40).
+import { BANNED_PATTERN as BANNED } from "@/lib/config/wording";
 
 // Land register journey (tickets 15 and 30; ARCHITECTURE.md §10.1, §10.2, §11,
 // §12.3). Runs against the seeded synthetic data (data/parcels.json), at
@@ -11,7 +13,6 @@ import { ESTIMATED_COUNT, PARCEL_COUNT, PARCEL_IDS_BY_ID, REGISTER, registerStat
 // sortable table; below it, cards with a "Sort by" menu and the filters behind
 // a "Filters" button.
 
-const BANNED = /\b(approved|recommended action|savings|live)\b/i;
 const BANNER = "Synthetic demonstration data — not for official decisions.";
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1280) < 640;

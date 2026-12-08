@@ -1,9 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
+// The one banned-word list (ARCHITECTURE.md §11, ticket 40).
+import { BANNED_PATTERN as BANNED } from "@/lib/config/wording";
 
 // Assessment journey (ticket 16; ARCHITECTURE.md §8, §10.2, §12.3, D8). Runs
 // against the seeded synthetic data (data/parcels.json) at 1280 px.
 
-const BANNED = /\b(approved|recommended action|savings|live)\b/i;
 const BANNER = "Synthetic demonstration data — not for official decisions.";
 const VERSION = "2026-12-demo-1";
 

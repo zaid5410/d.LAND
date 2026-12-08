@@ -40,3 +40,25 @@ export function describeParcels(parcels: readonly Pick<Parcel, "estimateOf">[]):
   if (estimated === 0) return syntheticText;
   return `${syntheticText} and ${estimated} estimated ${estimated === 1 ? "lot" : "lots"}`;
 }
+
+/** Hectares are held to six decimal places (a millionth of a hectare, 0.01 m²). */
+const MICRO = 1_000_000;
+
+/**
+ * Shares a figure row's area among its lots, by the ticket 36 rule: an equal
+ * share each, in hectares rounded to six decimal places, with the rounding
+ * remainder on the last lot, so the shares add up to the row's total. `lotIds`
+ * are put in ID order (code-point order, as the database's `COLLATE "C"`), so the same
+ * lot always takes the remainder. Returns each lot's area, in that order. Used by the data
+ * test and by the figure edit (ticket 40, D25), so the two cannot differ.
+ */
+export function shareArea(totalHa: number, lotIds: readonly string[]): { id: string; areaHa: number }[] {
+  if (lotIds.length === 0) return [];
+  const ids = [...lotIds].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  const total = Math.round(totalHa * MICRO);
+  const each = Math.round(total / ids.length);
+  return ids.map((id, i) => ({
+    id,
+    areaHa: (i === ids.length - 1 ? total - each * (ids.length - 1) : each) / MICRO,
+  }));
+}
