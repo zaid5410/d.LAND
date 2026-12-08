@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import parcelsJson from "@/data/parcels.json";
+import { BANNED_PATTERN } from "@/lib/config/wording";
 import {
   agencyToBeConfirmed,
   buildDefaultAction,
@@ -108,9 +109,7 @@ describe("buildDefaultActions with the synthetic data", () => {
 
   it("never uses banned wording", () => {
     const text = JSON.stringify([defaults, PATHWAY_REVIEW_TRIGGERS, FLAG_REVIEW_TRIGGERS]).toLowerCase();
-    for (const word of ["approved", "recommended action", "savings", "live"]) {
-      expect(text).not.toMatch(new RegExp(`\\b${word}\\b`));
-    }
+    expect(text).not.toMatch(BANNED_PATTERN);
   });
 
   it("is deterministic and does not change its input", () => {

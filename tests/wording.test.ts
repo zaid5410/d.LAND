@@ -37,7 +37,7 @@ describe("the banned-word list", () => {
     const files = execFileSync("git", ["ls-files", "tests"], { encoding: "utf8" })
       .split("\n")
       .filter((f) => /\.(ts|tsx)$/.test(f) && f !== "tests/wording.test.ts");
-    const copies = files.filter((f) => /approved\??\|recommended action/.test(readFileSync(f, "utf8")));
+    const copies = files.filter((f) => /recommended action/i.test(readFileSync(f, "utf8")));
     expect(copies).toEqual([]);
   });
 });
