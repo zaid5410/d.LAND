@@ -126,4 +126,12 @@
   .on-dark :focus-visible {
     outline-color: var(--color-teal-mist);
   }
+  /* A date field's focus moves through its day, month and year parts and its
+     calendar button, inside the browser's own control. On the calendar button
+     neither :focus nor :focus-visible matches the field (ticket 41), so draw
+     the same ring whenever focus is anywhere inside it. */
+  input[type="date"]:focus-within {
+    outline: 3px solid var(--color-teal);
+    outline-offset: 2px;
+  }
 }

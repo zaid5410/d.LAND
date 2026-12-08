@@ -2,6 +2,26 @@
 
 Repeat the ARCHITECTURE.md §12.5 check on production before each demonstration. The latest check comes first.
 
+## Ticket 41: the Recent changes page
+
+Ticket 41 (D27) adds **Administration → Recent changes** (`/admin/changes`): every change made in the app, from both logs, newest first, with filters for kind, person and dates kept in the URL. It only reads, and needs no migration. Record of its checks on 8 Dec 2026.
+
+### 1. Automated, on the branch
+
+Run locally against a freshly migrated and seeded Postgres 16 (109 parcels, 18 learning figure rows):
+
+- `npm run check:files`, lint, typecheck, `npm run build`, `npm run db:check` (as the app role, with no new grants) and `npm run check:bundle` pass.
+- Unit tests: 1,891 passed, including the URL filters (a bad kind, person, date, From after To or page is dropped and named), the filter links going back to page 1, the tracker summaries (labels for the status and due date, free text named but not quoted), each entry's link, and the folding of a figure's lot entries (`tests/recent-changes.test.ts`); and the Recent changes link for administrators only.
+- Integration tests (`npm run test:db`): 422 passed. As the app role, one change of each kind is listed once, newest first, with its editor, and a Kuala Lumpur figure edit is one entry with its four KPM lots under it (on their own under the Parcels filter); each filter and filters combined return only matching entries with the right total; the dates are Malaysian days (23:30 on 8 Dec in Malaysia is on the 8th); 120 entries at the same moment page as 50, 50 and 20 with nothing repeated or skipped; a deleted account's entry has no name and matches "editor not recorded"; an archived and a removed parcel's entries are still listed.
+- Browser tests: 406 passed (46 skipped by project, as before). At 1280 px and 360 px, signed in as the test admin, on a parcel no other journey uses: Administration → Recent changes opens the page; a title status edit is the newest entry for its parcel, with the admin's name, and its link opens the edit page, where it is undone; Kind "Action tracker" is kept in the URL, after a reload and by Next and Previous; a bad From in the URL is named as ignored; the test user has no link and gets the not-found page; no banned word appears. The accessibility check scans the page unfiltered, filtered and with nothing matching, at both widths. The keyboard walk-through found that a date field showed no focus ring on its calendar button in Chrome; a ring is now drawn whenever focus is anywhere inside a date field, which also covers the action tracker's due date.
+
+### 2. Production
+
+Not yet run: after merge (no migration, no re-seed), an administrator opens Administration → Recent changes and checks that:
+- ticket 40's production check shows as its banner save and undo, and its two figure saves and two undos, each of those four figure entries with its 4 KPM lot entries listed under it (16 in all);
+- the Wording and Figures filters each narrow the list, and the person filter names the temporary administrator;
+- the user has no link and gets the not-found page.
+
 ## Ticket 40: editing the figures, banner and method wording
 
 Ticket 40 (D27) lets administrators edit the areas of the KL and PTP idle land figures, the banner's learning note, the two figure notes and the method page's sources and limits, from Administration → Content, with the wording checks of §11 run in the browser and again on the server. Record of its checks on 8 Dec 2026.

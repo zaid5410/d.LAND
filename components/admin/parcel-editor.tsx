@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import { archive, revertParcel, saveFacts, saveOptions, undoChange, type EditActionResult } from "@/app/admin/parcels/[id]/edit/actions";
@@ -299,6 +300,11 @@ export function ParcelEditor(props: ParcelEditorProps) {
         <p className="text-[13px] text-muted">
           Newest first. Only the latest change can be undone, and adding, archiving and restoring cannot be undone here. This is a change
           log for the demonstration, not an official record.
+        </p>
+        <p className="text-[13px]">
+          <Link href="/admin/changes" className="text-teal underline underline-offset-2 hover:text-teal-hover">
+            See all recent changes
+          </Link>
         </p>
         {props.history.length === 0 ? (
           <p className="text-[15px] text-body" data-testid="history-empty">
