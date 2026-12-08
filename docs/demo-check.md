@@ -17,7 +17,34 @@ Run locally against a freshly migrated and seeded Postgres 16 (109 parcels, 18 l
 
 ### 2. Production
 
-Not yet run: after merge (no re-seed needed, the migration adds the figure rows), an administrator edits the banner note, checks it on two pages and undoes it, then changes one KL area, checks the overview and the method page, and undoes it.
+**Passed.** Run on 8 Dec 2026 (ending about 12:20 UTC) on https://dland-sooty.vercel.app, serving `main` at commit `03b69b7` (this ticket, merged). No re-seed was needed.
+
+Before the check, production already had migration `0010_content_edits.sql`, with the same checksum as the file in `main`. It had the 18 figure rows (KL 41.65 ha, PTP 234.68 ha), no stored texts and an empty change log.
+
+The check used Playwright, signed in through the login form as the temporary administrator and user from ticket 32 (`@example.test`). Both accounts were re-enabled with new passwords for the check, used in separate browser contexts, and disabled again afterwards. **All 37 checks passed.**
+
+- [x] At 1280 px and 360 px, the administrator's Administration → Content lists the five texts and two figures, with no sideways page scroll at 360 px. The PTP figure form opens at 360 px.
+- [x] The banner's second sentence:
+  - a version with a banned word is refused beside the field;
+  - a valid edit is saved and shows on `/` and `/method`;
+  - Undo puts the original back.
+- [x] The Kuala Lumpur figure: the KPM area 90,194 is changed to 100,000 m², with the history line "Area KPM: 90,194 → 100,000 m²". Then:
+  - the KL card on `/states` shows 11 lots · 42.63 ha;
+  - the Method page's source line shows "11 idle federal lots (42.63 ha)";
+  - the KPM lot `DL-WPK-043` shows 2.5 ha;
+  - Undo puts back 41.65 ha on both pages and 2.3 ha on the lot.
+- [x] No banned word appears on `/`, `/states`, `/method` or `/admin/content`.
+- [x] At both widths, the user has no Content link, and `/admin/content`, `/admin/content/banner.learning` and `/admin/content/kl_idle_figure` are not found.
+
+The first run of the check script expected the Method page to show the KPM row's 100,000 m². The page gives the figure's total instead, so that one check was repeated with the right expectation (a second save and undo of the figure), and it passed.
+
+**Afterwards:**
+- The figure rows are exactly as seeded: KPM 90,194 m², KL 41.65 ha, PTP 234.68 ha.
+- The four KPM lots are back at 2.25485 ha each.
+- One `site_text` row holds the default banner text.
+- The two temporary accounts are disabled.
+- The change log keeps the check's history: the banner save and undo, two figure saves and undos, and 16 lot entries.
+- A production re-seed would therefore now need `--discard-edits`.
 
 ## Ticket 39: adding, archiving and restoring parcels
 
