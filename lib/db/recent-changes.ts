@@ -175,13 +175,17 @@ async function lotEntries(client: Queryable, entries: readonly RecentChange[]): 
   return (rows as Row[]).map(toChange);
 }
 
-/** The people for the Person filter, and whether "editor not recorded" is needed. */
+/**
+ * The people for the Person filter, by name, and whether "editor not
+ * recorded" is needed. Two people with one name are ordered by email in byte
+ * order (COLLATE "C"), so the order does not depend on the database's collation.
+ */
 export async function getChangeEditors(): Promise<ChangeEditors> {
   const rows = await query<{ id: string; name: string; email: string }>(
     `SELECT u.id::text AS id, u.name, u.email
        FROM users u
       WHERE u.id IN (SELECT changed_by FROM change_log UNION SELECT changed_by FROM action_history)
-      ORDER BY u.name, u.email`,
+      ORDER BY u.name, u.email COLLATE "C"`,
   );
   const [unrecorded] = await query<{ any: boolean }>(
     `SELECT EXISTS (SELECT 1 FROM change_log WHERE changed_by IS NULL)
