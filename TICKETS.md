@@ -1338,3 +1338,70 @@ Added 7 December 2026 at the product owner's request. Administrators keep the da
 - [ ] README and ARCHITECTURE.md match what was built.
 
 **Architecture:** §9.2, §9.3, §10.2, §10.8, §11, §14 (D24, D25, D28), §16.
+
+---
+
+## 41. A "Recent changes" page for admins, covering all edits
+
+*Added 8 Dec 2026 at the owner's request.* **Design:** no artboard; uses the existing design system (`PageHeader`, `Card`, `Field`, `Select`, `Button`, `Callout`) and the history list from tickets 37–40. **Routes:** `/admin/changes` (new).
+
+**Goal.** An administrator sees, on one page, every change made in the app, newest first: parcel edits, adds, archives, restores, undos and reverts; figure and wording edits; and action tracker saves and resets. Each entry says who made it, when, and what changed, and links to the thing changed. Filters for kind of change, person and dates narrow the list, and they are kept in the URL (D3). The page only reads. Undo stays on each parcel's or content item's own history (ARCHITECTURE.md §10.7).
+
+**Decisions to take with the owner (proposed; to be confirmed before building)**
+- **A figure edit is one entry, not one per lot.** A figure save writes one `figure` entry and one `parcel` entry for each estimated lot it re-shares (ticket 40). A single PTP row can re-share dozens of lots, which would fill pages with near-identical entries. The page therefore shows the figure entry with "and N estimated lots re-shared", and a disclosure that lists the lots, each linking to its edit page. The lot entries are matched to their figure entry by the same transaction: the same `changed_at` (Postgres's `now()` is fixed for a transaction) and the same `changed_by`. Only `parcel` entries for estimated lots are folded in. Every other entry is shown on its own.
+- **Action tracker entries get their summary on read.** `action_history` has no `summary` column. The page writes one from `before` and `after` with a pure function. There is no migration and the stored history is unchanged. Free text (next action, responsible agency, review trigger) is named but not quoted, for example "Next action changed". The status and due date are shown with their labels, for example "Status: Not started → In consultation; Due date: Not recorded → 15 Jan 2027". A first save (no `before`) names what was saved. A reset reads "Action tracker reset: every saved row back to its default".
+- **Kinds of change** are four: Parcels, Figures, Wording and Action tracker, plus All. Events (edit, undo, revert, added, archived, restored) are shown on each entry but are not a separate filter.
+
+**Scope**
+- **Database:** no migration. `dland_app` already has `SELECT` on `change_log`, `action_history` and `users`. No write of any kind is added.
+- **Pure functions** (`lib/recent-changes.ts`, browser-safe):
+  - `parseChangesFilters(searchParams)` turns untrusted URL parameters into typed filters: `kind` (`parcel`, `figure`, `site_text`, `action`, or all), `by` (a user ID, `none` for "editor not recorded", or all), `from` and `to` (real `YYYY-MM-DD` dates, `from` not after `to`), and `page` (a whole number from 1). A value it does not understand is dropped and reported, and the page says which filter was ignored. It never errors.
+  - `changesFilterHref(filters, change)` builds the URL for a filter change. Any filter change goes back to page 1.
+  - `describeActionChange(event, before, after)` builds an action tracker summary as above.
+  - `changeLink(entry)` gives the link for an entry. A parcel goes to its edit page (`/admin/parcels/<id>/edit`). An archived parcel goes to the Archived view (`/admin/parcels?show=archived`). A parcel that no longer exists gets no link, and its ID is shown as text. A figure or text goes to `/admin/content/<key>`. An action tracker entry goes to `/actions`.
+  - `foldFigureLots(entries)` folds lot entries into their figure entry by the rule above. It never moves an entry that does not match.
+  - `CHANGE_KIND_LABELS`, and labels for the events (reusing `CHANGE_EVENT_LABELS`, plus "Saved" and "Reset" for the tracker).
+- **Read path** (`lib/db/recent-changes.ts`, `server-only`):
+  - `getRecentChanges(filters)` reads one page of 50 from `change_log` and `action_history` together (a `UNION ALL`), newest first (`changed_at DESC`, then source and `id DESC`, so the order is stable). It also returns the total number of matching entries and the folded lot entries for the figure entries on the page. Dates are days in Malaysian time (`Asia/Kuala_Lumpur`): `from` is that day's start, and `to` takes in the whole of that day. Each entry has the editor's name, or `null` when the account is gone or the entry predates ticket 22. It also says whether a parcel still exists and is archived, for the link. It reads in one snapshot.
+  - `getChangeEditors()` lists the people who appear in either log (ID and name, sorted by name) for the person filter, and whether any entry has no editor recorded.
+  - Lot entries folded into a figure entry count once, with that entry, toward the page size and total. With the Parcels kind filter on, they are shown on their own as parcel entries.
+- **Screens**
+  - **Administration → Recent changes** in the sidebar (admins only), opening `/admin/changes`. The page calls `requireAdmin()`, and anyone else gets the not-found page.
+  - The page holds:
+    - a page header saying that the page lists every change made in the app, newest first, and that account changes are not listed (§17);
+    - the **filters**: a form using GET, so it works without JavaScript and every view can be bookmarked, with Kind, Person and From/To dates, **Apply**, and **Clear filters**;
+    - a line saying how many entries match, and which ones are shown ("Showing 51–100 of 132");
+    - the **list**: each entry shows when (Malaysian date and time), who ("editor not recorded" when unknown), the kind and event, what it changed (its ID or key, with the link), and the summary;
+    - **Previous** and **Next** page links, which keep the filters;
+    - a message when nothing matches, with a link that clears the filters.
+  - At 1280 px the list is a table. At 360 px each entry is a card. It works by keyboard, and the filter labels and the page's position are announced.
+  - The parcel edit page's History and the content pages' History each gain a link, "See all recent changes".
+- **Docs:** ARCHITECTURE.md §10.2 (the route) and §10.7 (what ticket 41 built: the folding rule, the generated tracker summaries, no migration); README (the route); `docs/demo-check.md` (the Recent changes check).
+
+**Acceptance criteria**
+- [ ] Unit tests check that:
+  - `parseChangesFilters` accepts each valid filter and drops and reports a bad kind, a bad user ID, a non-date or impossible date (`2026-02-30`), `from` after `to`, and a page that is not a whole number of 1 or more;
+  - `changesFilterHref` keeps the other filters and goes back to page 1;
+  - `describeActionChange` names each changed field, shows "Not recorded" for no due date, does not quote free text, handles a first save and a reset, and says "No change recorded" when before and after are equal;
+  - `changeLink` gives the right link for an active, archived and missing parcel, each content key, each figure and a tracker entry;
+  - `foldFigureLots` folds only estimated-lot parcel entries with the same time and editor as a figure entry, keeps every other entry, and keeps the order;
+  - the Administration group has a Recent changes link for administrators only.
+- [ ] Integration tests (`npm run test:db`) check that:
+  - after a parcel edit, a figure edit, a text edit and a tracker save and reset, every entry appears once, newest first, with its editor's name, and the figure's lot entries are folded under it;
+  - each filter, and the filters combined, return only matching entries, with the right total. The date filter uses Malaysian days: an entry at 23:30 on 8 Dec in Malaysia (15:30 UTC) is in `to=2026-12-08` and not in `from=2026-12-09`;
+  - page 2 starts where page 1 ended, with nothing repeated or skipped when two entries share the same time;
+  - an entry whose editor's account was deleted shows no name, and matches `by=none`;
+  - an archived parcel's and a removed parcel's entries are still listed, with the right link or none;
+  - the page's reads need no new grant: the tests run as `dland_app`.
+- [ ] Playwright, at 1280 px and 360 px, signed in as the test admin:
+  - Administration → Recent changes opens the page. After a parcel facts edit on a parcel no other test uses, that edit is the first entry, with the admin's name and a link that opens the parcel's edit page. The test then undoes the edit, so the parcel is back at its original;
+  - choosing Kind "Action tracker" shows only tracker entries, the URL holds the filter, and reloading keeps it;
+  - Next and Previous keep the filters;
+  - a bad `from` in the URL shows the note that the filter was ignored;
+  - signed in as the test user, there is no Recent changes link, and `/admin/changes` gives the not-found page;
+  - no banned word appears on the page.
+- [ ] The accessibility check (axe) reports no issues on `/admin/changes` with entries, with the filters applied, and with no entries matching.
+- [ ] `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:db` and `npm run check:files` pass.
+- [ ] README and ARCHITECTURE.md match what was built.
+
+**Architecture:** §9.2, §10.2, §10.4, §10.7, §14 (D3, D27), §16, §17.
