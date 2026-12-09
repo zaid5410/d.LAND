@@ -192,7 +192,7 @@ export function validateLandReport(input: unknown, parcel: Parcel, citable: read
       errors[`${path}.citations`] = `Cite at most ${CITATIONS_MAX} document versions for one finding.`;
     } else {
       for (const key of raw.citations) {
-        const match = /^([0-9a-f-]{36}):([1-9]\d?)$/.exec(key);
+        const match = /^([0-9a-f-]{36}):(10|[1-9])$/.exec(key);
         const doc = match ? documents.get(match[1]!) : undefined;
         const v = match ? Number(match[2]) : NaN;
         if (!doc || !doc.versions.includes(v)) {
