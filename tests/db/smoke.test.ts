@@ -19,6 +19,8 @@ const TABLES = [
   "action_rows",
   "change_log",
   "check_evidence",
+  "document_versions",
+  "documents",
   "evidence",
   "option_checks",
   "option_ratings",

@@ -16,7 +16,9 @@ import { LOCK_KEY } from "./migrations";
 // any point leaves the previous data untouched. The same transaction writes
 // the two learning figures' rows from the code constants (ticket 40), and
 // clears the edited wording (`site_text`), so every text shows its default.
-// A seed refuses to replace edits administrators saved in the app unless told
+// Documents and their versions (ticket 42) go with their parcels, by cascade;
+// every upload is in the change log, so they too are only discarded with
+// `discardEdits`. A seed refuses to replace edits administrators saved in the app unless told
 // to discard them.
 
 // The row helpers moved to lib/parcel-rows.ts (ticket 38); re-exported for the seed tests.
@@ -127,6 +129,8 @@ export async function writeParcels(
     if (entries > 0 && !discardEdits) throw new SeedEditsError(entries);
     if (entries > 0) await client.query("DELETE FROM change_log");
     const cleared = await client.query("DELETE FROM action_rows");
+    // Cascades to every table under `parcels`, documents and their versions
+    // included (ticket 42).
     await client.query("DELETE FROM parcels");
     for (const { table, columns } of TABLES) await insertTable(client, table, columns, rows[table]);
     // The learning figures, from the code constants (ticket 40, D24), and the

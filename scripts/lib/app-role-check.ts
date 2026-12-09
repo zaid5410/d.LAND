@@ -1,6 +1,7 @@
 // What the app's database role may and may not do (ARCHITECTURE.md §16;
 // db/migrations/0002_app_role.sql, 0003_accounts.sql, 0005_account_admin.sql,
-// 0007_parcel_edits.sql, 0009_parcel_add_archive.sql and 0010_content_edits.sql).
+// 0007_parcel_edits.sql, 0009_parcel_add_archive.sql, 0010_content_edits.sql
+// and 0011_documents.sql).
 // Used by `npm run db:check`.
 
 export interface PrivilegeRow {
@@ -24,6 +25,13 @@ export const EXPECTED_PRIVILEGES: Readonly<Record<string, readonly string[]>> = 
   learning_figure_rows: ["SELECT"],
   // Ticket 40: editable wording. Never deleted by the app.
   site_text: ["SELECT", "INSERT", "UPDATE"],
+  // Ticket 42: documents. Read only table-wide; a new document and its
+  // archive mark are granted on named columns (EXPECTED_COLUMN_PRIVILEGES).
+  // Never deleted by the app.
+  documents: ["SELECT"],
+  // Ticket 42: every uploaded file, kept for good. The app adds a version and
+  // can never change or delete one.
+  document_versions: ["SELECT", "INSERT"],
   action_rows: ["SELECT", "INSERT", "UPDATE", "DELETE"],
   action_history: ["SELECT", "INSERT"],
   schema_migrations: [],
@@ -89,6 +97,12 @@ export const EXPECTED_COLUMN_PRIVILEGES: Readonly<Record<string, Readonly<Record
   // row's area; never its figure, key or number of lots.
   learning_figure_rows: {
     UPDATE: ["area", "version"],
+  },
+  // Ticket 42 (0011_documents.sql): an administrator adds a document, without
+  // choosing its ID or adding it archived, and archives or restores it.
+  documents: {
+    INSERT: ["parcel_id", "title", "kind", "created_by"],
+    UPDATE: ["archived_at", "archived_by"],
   },
   users: {
     INSERT: ["email", "name", "password_hash"],

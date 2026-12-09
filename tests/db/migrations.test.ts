@@ -11,6 +11,8 @@ const TABLES = [
   "action_rows",
   "change_log",
   "check_evidence",
+  "document_versions",
+  "documents",
   "evidence",
   "learning_figure_rows",
   "option_checks",

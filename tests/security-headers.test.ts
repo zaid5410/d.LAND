@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DOWNLOAD_CSP, UPLOAD_BODY_LIMIT_BYTES } from "../lib/documents";
 import nextConfig from "../next.config";
 
 // ARCHITECTURE.md §16: a Content Security Policy based on default-src 'self'
@@ -57,5 +58,24 @@ describe("security headers", () => {
     const policy = (await headersFor("/"))["Content-Security-Policy"] ?? "";
     expect(process.env.NODE_ENV).not.toBe("development");
     expect(policy).not.toContain("'unsafe-eval'");
+  });
+});
+
+describe("document downloads (ticket 42)", () => {
+  it("get a sandbox CSP that allows nothing, listed after the site-wide rule so it wins", async () => {
+    const rules = (await nextConfig.headers?.()) ?? [];
+    const site = rules.findIndex((r) => r.source === "/:path*");
+    const downloads = rules.findIndex((r) => r.source === "/documents/:path*");
+    expect(downloads).toBeGreaterThan(site);
+    const headers = Object.fromEntries(rules[downloads]!.headers.map((h) => [h.key, h.value]));
+    expect(headers["Content-Security-Policy"]).toBe(DOWNLOAD_CSP);
+    expect(headers["Cache-Control"]).toBe("private, no-store");
+    const policy = directives(DOWNLOAD_CSP);
+    expect(policy.get("sandbox")).toEqual([]);
+    expect(policy.get("default-src")).toEqual(["'none'"]);
+  });
+
+  it("raise the Server Action body limit to one 4 MB file and its form, under Vercel's 4.5 MB", () => {
+    expect(nextConfig.experimental?.serverActions?.bodySizeLimit).toBe(UPLOAD_BODY_LIMIT_BYTES);
   });
 });

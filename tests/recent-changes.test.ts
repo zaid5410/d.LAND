@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  CHANGE_KIND_LABELS,
   ACTION_RESET_SUMMARY,
   BY_NONE,
   changeEventLabel,
@@ -29,8 +30,9 @@ describe("parseChangesFilters", () => {
   });
 
   it("accepts each valid filter", () => {
-    for (const kind of ["parcel", "figure", "site_text", "action"] as const) {
+    for (const kind of ["parcel", "figure", "site_text", "document", "action"] as const) {
       expect(parseChangesFilters({ kind }).filters.kind).toBe(kind);
+      expect(CHANGE_KIND_LABELS[kind]).toBeTruthy();
     }
     expect(parseChangesFilters({ by: USER }).filters.by).toBe(USER);
     expect(parseChangesFilters({ by: USER.toUpperCase() }).filters.by).toBe(USER);
@@ -204,6 +206,28 @@ describe("changeTarget", () => {
     expect(changeTarget({ kind: "site_text", entityId: "other", parcelStatus: null }).href).toBeNull();
   });
 
+  it("labels the documents kind (ticket 42)", () => {
+    expect(CHANGE_KIND_LABELS.document).toBe("Documents");
+  });
+
+  it("links a document to its parcel's Documents section, the Archived view or nowhere (ticket 42)", () => {
+    const document = { parcelId: "DL-SEL-001", title: "Title search" };
+    const id = "0b8f0a8e-3a8e-4d5c-9c48-2f8f0e6b1d11";
+    expect(changeTarget({ kind: "document", entityId: id, parcelStatus: "active", document })).toEqual({
+      label: "“Title search” on DL-SEL-001",
+      href: "/assessment/DL-SEL-001#documents",
+    });
+    expect(changeTarget({ kind: "document", entityId: id, parcelStatus: "archived", document })).toEqual({
+      label: "“Title search” on DL-SEL-001 (archived)",
+      href: "/admin/parcels?show=archived",
+    });
+    expect(changeTarget({ kind: "document", entityId: id, parcelStatus: "missing", document })).toEqual({
+      label: "“Title search” on DL-SEL-001 (no longer exists)",
+      href: null,
+    });
+    expect(changeTarget({ kind: "document", entityId: id, parcelStatus: null, document: null })).toEqual({ label: "Document", href: null });
+  });
+
   it("links a tracker save and a reset to the action tracker", () => {
     expect(changeTarget({ kind: "action", entityId: "DL-SEL-001", parcelStatus: null })).toEqual({
       label: "DL-SEL-001, action tracker row",
@@ -224,6 +248,7 @@ describe("changeEventLabel", () => {
       "Restored",
     ]);
     expect([changeEventLabel("action", "update"), changeEventLabel("action", "reset")]).toEqual(["Saved", "Reset"]);
+    expect(["upload", "archive", "restore"].map((e) => changeEventLabel("document", e))).toEqual(["Uploaded", "Archived", "Restored"]);
   });
 });
 
@@ -242,6 +267,7 @@ describe("foldFigureLots", () => {
       changedAt: "2026-12-08T02:00:00.000Z",
       changedAtExact: "1796695200000000",
       parcelStatus: "active",
+      document: null,
       estimatedLot: false,
       lots: [],
       ...over,
