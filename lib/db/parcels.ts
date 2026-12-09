@@ -108,6 +108,8 @@ interface EvidenceRow {
   source: string;
   as_of: string | null;
   synthetic: boolean;
+  document_id: string | null;
+  document_version: number | null;
 }
 
 interface OptionRow {
@@ -180,7 +182,8 @@ async function loadParcels(client: Queryable, parcelId: string | null, includeAr
 
   const evidence = await rows<EvidenceRow>(
     client,
-    `SELECT parcel_id, id, description, source, to_char(as_of, 'YYYY-MM-DD') AS as_of, synthetic
+    `SELECT parcel_id, id, description, source, to_char(as_of, 'YYYY-MM-DD') AS as_of, synthetic,
+            document_id::text AS document_id, document_version
        FROM evidence WHERE ${WHERE_PARCEL}
       ORDER BY parcel_id COLLATE "C", sort_order`,
     parcelId,
@@ -273,6 +276,10 @@ function assemble(t: Tables): Parcel[] {
       asOf: row.as_of,
       // The column is constrained to true; a false value would fail validation.
       synthetic: row.synthetic as true,
+      // Only an item made by a land report has a document (ticket 43).
+      ...(row.document_id !== null && row.document_version !== null
+        ? { documentId: row.document_id, documentVersion: row.document_version }
+        : {}),
     });
   }
 

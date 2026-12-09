@@ -48,6 +48,7 @@ export default defineConfig({
         "content-edit.spec.ts",
         "recent-changes.spec.ts",
         "documents.spec.ts",
+        "land-reports.spec.ts",
       ],
       dependencies: ["setup"],
     },
@@ -123,6 +124,23 @@ export default defineConfig({
       testMatch: ["parcel-options-edit.spec.ts"],
       dependencies: ["setup", "admin-options-1280"],
     },
+    // Land reports (ticket 43) at 1280 px and 360 px, signed in as the test
+    // admin (and, for one test, as the test user). A submitted report moves
+    // its parcel's outcome, so these run after the options journeys, which
+    // run after every journey that counts outcomes, and one width after the
+    // other. Each width uses its own parcel and puts it back as seeded.
+    {
+      name: "admin-reports-1280",
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 }, ...SIGNED_IN_ADMIN },
+      testMatch: ["land-reports.spec.ts"],
+      dependencies: ["setup", "admin-options-360"],
+    },
+    {
+      name: "admin-reports-360",
+      use: { ...devices["Desktop Chrome"], viewport: { width: 360, height: 800 }, ...SIGNED_IN_ADMIN },
+      testMatch: ["land-reports.spec.ts"],
+      dependencies: ["setup", "admin-reports-1280"],
+    },
     // Adding, archiving and restoring parcels (ticket 39) at 1280 px and 360
     // px, signed in as the test admin. An added or archived parcel changes the
     // parcel counts other journeys check, so these run after every other
@@ -132,7 +150,7 @@ export default defineConfig({
       name: "admin-parcels-1280",
       use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 }, ...SIGNED_IN_ADMIN },
       testMatch: ["parcel-add-archive.spec.ts"],
-      dependencies: ["setup", "admin-options-360"],
+      dependencies: ["setup", "admin-reports-360"],
     },
     {
       name: "admin-parcels-360",

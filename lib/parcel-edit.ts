@@ -100,7 +100,7 @@ export const EDIT_FAILED = "The change could not be saved, and nothing was chang
 export const PARCEL_GONE = "This parcel no longer exists. Go back to the land register to see the current list.";
 
 /** The kinds of entry in a parcel's history, as the page names them. */
-export type ChangeEventName = "update" | "undo" | "revert" | "create" | "archive" | "restore";
+export type ChangeEventName = "update" | "undo" | "revert" | "create" | "archive" | "restore" | "report";
 export const CHANGE_EVENT_LABELS: Readonly<Record<ChangeEventName, string>> = {
   update: "Edit",
   undo: "Undo",
@@ -108,15 +108,17 @@ export const CHANGE_EVENT_LABELS: Readonly<Record<ChangeEventName, string>> = {
   create: "Added",
   archive: "Archived",
   restore: "Restored",
+  report: "Land report",
 };
 
 /**
  * Whether a history entry of this kind can be undone (ticket 39). Adding,
  * archiving and restoring cannot: Archive and Restore undo each other, and a
- * parcel added by mistake is archived.
+ * parcel added by mistake is archived. A land report (ticket 43) is undone like
+ * an edit.
  */
 export function canUndo(event: ChangeEventName): boolean {
-  return event === "update" || event === "undo" || event === "revert";
+  return event === "update" || event === "undo" || event === "revert" || event === "report";
 }
 
 // ---------------------------------------------------------------------------
@@ -859,7 +861,14 @@ export function validateOptionsEdit(input: unknown, current: Parcel): OptionsEdi
     const source = take(`${path}.source`, parseLongText(item.source, { required: true }));
     const asOf = take(`${path}.asOf`, parseDate(item.asOf));
     if (description != null && source != null && asOf !== undefined) {
-      evidence.push({ id, description, source, asOf, synthetic: true });
+      // A kept item keeps the document a land report linked it to (ticket 43);
+      // the form never changes or adds a link.
+      const stored = item.id === null ? undefined : current.evidence.find((e) => e.id === id);
+      const link =
+        stored?.documentId !== undefined && stored.documentVersion !== undefined
+          ? { documentId: stored.documentId, documentVersion: stored.documentVersion }
+          : {};
+      evidence.push({ id, description, source, asOf, synthetic: true, ...link });
     }
   }
 

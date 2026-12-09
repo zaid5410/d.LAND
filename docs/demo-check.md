@@ -2,6 +2,23 @@
 
 Repeat the ARCHITECTURE.md §12.5 check on production before each demonstration. The latest check comes first.
 
+## Ticket 43: land reports that update the checks
+
+Ticket 43 (D29) adds a **land report** page for administrators (`/admin/parcels/[id]/report`): an inspection date, findings on some of the six Gate 1 criteria citing the parcel's sample documents, and the options they apply to, with an outcome preview. A report updates those checks and adds the cited document versions to the evidence, as one parcel change that Undo reverses; the report stays listed, marked Undone. Reports are stored in `land_reports` (`0013_land_reports.sql`).
+
+### 1. Automated, on the branch
+
+Run locally against a freshly migrated and seeded Postgres 16 (109 parcels, 18 learning figure rows):
+
+- `npm run check:files`, lint, typecheck, `npm run build`, `npm run db:check` (as the app role, with the new grants) and `npm run check:bundle` pass.
+- Unit tests: 2,016 passed, including the report rules (no finding, no option, unknown or repeated options, bad, future and too-early dates, reasons, a Pass or Fail with no citation, another parcel's or an archived document, repeated and too many citations, the 30-evidence limit), applying a report (only the chosen options' checks for the criteria with findings; reused and new evidence items with their document link; ratings, costs and facts untouched), the evidence document fields in `validateParcels`, the change log line, the undone status through a chain of undos, the Land reports kind on Recent changes, the new grants in `db:check`, and the Server Action refusing anyone who is not an administrator and hiding database errors (`tests/land-report*.test.ts`).
+- Integration tests (`npm run test:db`): 459 passed. As the app role, a report updates the check, adds linked evidence, adds 1 to the version and writes one `report` entry and one `land_reports` row naming it; a second report reuses the evidence item; an estimated lot takes a report; a stale version is a conflict; an invalid report, another parcel's document, a report that changes nothing, one past 30 evidence items and an archived document's citation write nothing; an archived or missing parcel is not found; Undo restores the parcel exactly and the report reads as undone, and undoing that undo puts it back in effect; the database refuses the app role updating, deleting or choosing the ID of a report, and evidence citing another parcel's document or half a link; a seed with `--discard-edits` clears reports.
+- Browser tests: 438 passed (46 skipped by project, as before), 14 of them in `tests/e2e/land-reports.spec.ts`, which runs after the options journeys and before the add-and-archive ones. At 1280 px and 360 px, each on a parcel no other journey uses, as the test admin: the page opens from the edit page and says the parcel has no documents; a PNG is uploaded and the Documents section's link opens the report; a Pass citing it on one option shows "Gate 1: Verification required → Eligible" in the preview before submitting; the report is listed In effect, the assessment page shows the check passed with a download link on its evidence, Recent changes lists it under Land reports and the History as Land report; a Fail with no document and no option are refused beside the fields; Undo marks it Undone and puts the check back to Unknown. As the test user, the report page is not found and there is no report link. The axe scans report no issues, with and without errors and with a report listed.
+
+### 2. Production
+
+To be done after the merge, on the deployed `main`.
+
 ## Ticket 42: documents on each parcel
 
 Ticket 42 (D29) adds a **Documents** section to each parcel's assessment page: invented sample documents (PDF, PNG or JPEG, at most 4 MB), every version kept, downloaded by any signed-in user and never opened in the app; administrators upload, add versions, archive and restore. Files are stored in Postgres (`0011_documents.sql`). Record of its checks on 9 Dec 2026.

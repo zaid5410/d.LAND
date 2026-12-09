@@ -77,7 +77,7 @@ type ChangeEvent = ChangeEventName;
 
 const conflict: Refusal = { ok: false, reason: "conflict", message: EDIT_CONFLICT_MESSAGE };
 
-interface Locked {
+export interface Locked {
   version: number;
   parcel: Parcel;
   archived: boolean;
@@ -86,9 +86,10 @@ interface Locked {
 /**
  * Locks the parcel row until the transaction ends, and reads the parcel. Null
  * if there is none, or if it is archived unless `includeArchived` (ticket 39:
- * only archive and restore act on an archived parcel).
+ * only archive and restore act on an archived parcel). Also used by the land
+ * report write path (ticket 43, lib/db/land-reports.ts).
  */
-async function lockParcel(client: Queryable, id: string, includeArchived = false): Promise<Locked | null> {
+export async function lockParcel(client: Queryable, id: string, includeArchived = false): Promise<Locked | null> {
   const { rows } = await client.query("SELECT version, archived_at IS NOT NULL AS archived FROM parcels WHERE id = $1 FOR UPDATE", [id]);
   const row = rows[0] as { version: number; archived: boolean } | undefined;
   if (!row || (row.archived && !includeArchived)) return null;
@@ -105,8 +106,9 @@ const CHILD_TABLES = TABLES.filter(({ table }) => table !== "parcels");
  * replaced. Then appends a change log entry with the whole parcel before and
  * after. Returns null, having written nothing, if the stored version is no
  * longer `fromVersion`. `after` must already be validated (validateParcelEdit).
+ * A land report (ticket 43) writes through it too, as a `report` entry.
  */
-async function writeParcel(
+export async function writeParcel(
   client: Queryable,
   before: Parcel,
   after: Parcel,

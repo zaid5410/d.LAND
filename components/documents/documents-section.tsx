@@ -114,6 +114,15 @@ export function DocumentsSection({ parcelId, isAdmin, active, archived, total }:
           Every document here is an <strong>invented sample</strong>, not a real record: no real title, plan, valuation or report may be
           stored until the owner decides on real data (D26). Documents always download to your device; they never open in the app.
         </p>
+        {isAdmin && (
+          // Ticket 43: a land report cites these documents as Gate 1 evidence.
+          <p className="text-[15px] text-body">
+            <a href={`/admin/parcels/${encodeURIComponent(parcelId)}/report`} className="font-semibold text-teal-ink underline" data-testid="documents-report-link">
+              Write a land report
+            </a>{" "}
+            to update this parcel&apos;s Gate 1 checks, citing these documents as evidence.
+          </p>
+        )}
       </div>
 
       <div

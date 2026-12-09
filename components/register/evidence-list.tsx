@@ -1,4 +1,5 @@
 import { Pill } from "@/components/ui";
+import { documentHref } from "@/lib/documents";
 import { formatDate } from "@/lib/format";
 import type { Evidence } from "@/lib/types";
 
@@ -28,6 +29,13 @@ export function EvidenceList({ evidence, headingId }: { evidence: readonly Evide
               <span className="text-[13px] text-muted">
                 {e.source} · {e.asOf ? `as of ${formatDate(e.asOf)}` : "date not recorded"}
               </span>
+              {e.documentId !== undefined && e.documentVersion !== undefined && (
+                // Ticket 43: an item a land report added links to the document version it cites.
+                <a href={documentHref(e.documentId, e.documentVersion)} download className="text-[13px] font-semibold text-teal-ink underline">
+                  Download version {e.documentVersion}
+                  <span className="sr-only"> of the document {e.id} cites</span>
+                </a>
+              )}
             </li>
           ))}
         </ul>

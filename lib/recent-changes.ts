@@ -20,23 +20,27 @@ import { APPROVAL_STATUS_LABELS, isIsoDate } from "./validation";
 
 /**
  * What an entry is about. `action` is the action tracker (`action_history`);
- * the rest are `change_log` entities. `document` is ticket 42's.
+ * the rest are `change_log` entries. `document` is ticket 42's. `report` is
+ * ticket 43's: a parcel entry with the event `report`, listed apart from the
+ * parcel's other entries.
  */
-export type ChangeKind = "parcel" | "figure" | "site_text" | "document" | "action";
+export type ChangeKind = "parcel" | "report" | "figure" | "site_text" | "document" | "action";
 
-export const CHANGE_KINDS: readonly ChangeKind[] = Object.freeze(["parcel", "figure", "site_text", "document", "action"] as const);
+export const CHANGE_KINDS: readonly ChangeKind[] = Object.freeze(["parcel", "report", "figure", "site_text", "document", "action"] as const);
 
 export const CHANGE_KIND_LABELS: Readonly<Record<ChangeKind, string>> = Object.freeze({
   parcel: "Parcels",
+  report: "Land reports",
   figure: "Figures",
   site_text: "Wording",
   document: "Documents",
   action: "Action tracker",
 });
 
-/** The kind as one entry's tag: "Parcel", "Figure", "Wording", "Document", "Action tracker". */
+/** The kind as one entry's tag: "Parcel", "Land report", "Figure", "Wording", "Document", "Action tracker". */
 export const CHANGE_KIND_TAGS: Readonly<Record<ChangeKind, string>> = Object.freeze({
   parcel: "Parcel",
+  report: "Land report",
   figure: "Figure",
   site_text: "Wording",
   document: "Document",
@@ -281,6 +285,8 @@ const DOCUMENT_EVENT_LABELS: Readonly<Record<string, string>> = Object.freeze({ 
 export function changeEventLabel(kind: ChangeKind, event: string): string {
   if (kind === "action") return Object.hasOwn(ACTION_EVENT_LABELS, event) ? ACTION_EVENT_LABELS[event as ActionEventName] : event;
   if (kind === "document") return Object.hasOwn(DOCUMENT_EVENT_LABELS, event) ? DOCUMENT_EVENT_LABELS[event]! : event;
+  // The tag already says "Land report" (ticket 43).
+  if (kind === "report") return "Submitted";
   return Object.hasOwn(CHANGE_EVENT_LABELS, event) ? CHANGE_EVENT_LABELS[event as ChangeEventName] : event;
 }
 
@@ -296,8 +302,9 @@ export interface ChangeTarget {
  * where its own history is; an archived one, the Archived view; one that no
  * longer exists has no link. A figure or text opens its content form. A
  * document opens its parcel's Documents section (ticket 42), or the Archived
- * view, or nothing, by where its parcel is. A tracker entry opens the action
- * tracker.
+ * view, or nothing, by where its parcel is. A land report opens its parcel's
+ * report page (ticket 43), or the Archived view, or nothing. A tracker entry
+ * opens the action tracker.
  */
 export function changeTarget(
   entry: Pick<RecentChange, "kind" | "entityId" | "parcelStatus"> & Partial<Pick<RecentChange, "document">>,
@@ -307,6 +314,11 @@ export function changeTarget(
     case "parcel":
       if (id === null) return { label: "Parcel not recorded", href: null };
       if (entry.parcelStatus === "active") return { label: id, href: `/admin/parcels/${encodeURIComponent(id)}/edit` };
+      if (entry.parcelStatus === "archived") return { label: `${id} (archived)`, href: "/admin/parcels?show=archived" };
+      return { label: `${id} (no longer exists)`, href: null };
+    case "report":
+      if (id === null) return { label: "Parcel not recorded", href: null };
+      if (entry.parcelStatus === "active") return { label: id, href: `/admin/parcels/${encodeURIComponent(id)}/report` };
       if (entry.parcelStatus === "archived") return { label: `${id} (archived)`, href: "/admin/parcels?show=archived" };
       return { label: `${id} (no longer exists)`, href: null };
     case "figure":

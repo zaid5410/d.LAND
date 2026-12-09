@@ -1,7 +1,7 @@
 // What the app's database role may and may not do (ARCHITECTURE.md §16;
 // db/migrations/0002_app_role.sql, 0003_accounts.sql, 0005_account_admin.sql,
-// 0007_parcel_edits.sql, 0009_parcel_add_archive.sql, 0010_content_edits.sql
-// and 0011_documents.sql).
+// 0007_parcel_edits.sql, 0009_parcel_add_archive.sql, 0010_content_edits.sql,
+// 0011_documents.sql and 0013_land_reports.sql).
 // Used by `npm run db:check`.
 
 export interface PrivilegeRow {
@@ -32,6 +32,10 @@ export const EXPECTED_PRIVILEGES: Readonly<Record<string, readonly string[]>> = 
   // Ticket 42: every uploaded file, kept for good. The app adds a version and
   // can never change or delete one.
   document_versions: ["SELECT", "INSERT"],
+  // Ticket 43: land reports, kept for good. Read only table-wide; a new
+  // report is granted on named columns (EXPECTED_COLUMN_PRIVILEGES). Never
+  // changed or deleted by the app.
+  land_reports: ["SELECT"],
   action_rows: ["SELECT", "INSERT", "UPDATE", "DELETE"],
   action_history: ["SELECT", "INSERT"],
   schema_migrations: [],
@@ -103,6 +107,11 @@ export const EXPECTED_COLUMN_PRIVILEGES: Readonly<Record<string, Readonly<Record
   documents: {
     INSERT: ["parcel_id", "title", "kind", "created_by"],
     UPDATE: ["archived_at", "archived_by"],
+  },
+  // Ticket 43 (0013_land_reports.sql): an administrator submits a land
+  // report, without choosing its ID or its time.
+  land_reports: {
+    INSERT: ["parcel_id", "change_log_id", "report", "submitted_by"],
   },
   users: {
     INSERT: ["email", "name", "password_hash"],

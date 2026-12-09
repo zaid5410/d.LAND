@@ -59,6 +59,8 @@ export interface EvidenceRef {
   description: string | null;
   source: string | null;
   asOf: string | null;
+  /** The document version a land report linked this item to (ticket 43), or null. */
+  document: { id: string; version: number } | null;
 }
 
 export interface CheckRow {
@@ -158,7 +160,8 @@ export interface AssessmentView {
 function evidenceRefs(ids: readonly string[], evidence: readonly Evidence[]): EvidenceRef[] {
   return ids.map((id) => {
     const e = evidence.find((x) => x.id === id);
-    return { id, description: e?.description ?? null, source: e?.source ?? null, asOf: e?.asOf ?? null };
+    const document = e?.documentId !== undefined && e.documentVersion !== undefined ? { id: e.documentId, version: e.documentVersion } : null;
+    return { id, description: e?.description ?? null, source: e?.source ?? null, asOf: e?.asOf ?? null, document };
   });
 }
 

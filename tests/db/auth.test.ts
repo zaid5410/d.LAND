@@ -68,7 +68,7 @@ beforeEach(async () => {
   jar.requestedPath = null;
   // users is cleared with DELETE, not TRUNCATE: parcels.updated_by and
   // change_log.changed_by refer to it (ticket 37) and are set to null.
-  await owner.query("TRUNCATE sessions, action_rows, action_history, change_log");
+  await owner.query("TRUNCATE sessions, action_rows, action_history, land_reports, change_log");
   await owner.query("DELETE FROM users");
 });
 
