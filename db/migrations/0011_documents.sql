@@ -31,10 +31,7 @@ CREATE TABLE documents (
 
   CONSTRAINT documents_title_not_blank CHECK (title ~ '\S'),
   CONSTRAINT documents_title_length CHECK (char_length(title) <= 120),
-  -- Control characters: C0 and DEL, and C1 (U+0080–U+009F) named explicitly,
-  -- since [[:cntrl:]] covers C1 only in some locales. The app refuses the
-  -- same set (lib/documents.ts).
-  CONSTRAINT documents_title_no_control CHECK (title !~ '[[:cntrl:]\u0080-\u009f]'),
+  CONSTRAINT documents_title_no_control CHECK (title !~ '[[:cntrl:]]'),
   CONSTRAINT documents_kind_known
     CHECK (kind IN ('title_search', 'site_report', 'valuation', 'plan', 'photo', 'other')),
   -- Who archived it is recorded only for an archived document.
@@ -60,7 +57,7 @@ CREATE TABLE document_versions (
   CONSTRAINT document_versions_version_range CHECK (version BETWEEN 1 AND 10),
   CONSTRAINT document_versions_filename_not_blank CHECK (filename ~ '\S'),
   CONSTRAINT document_versions_filename_length CHECK (char_length(filename) <= 120),
-  CONSTRAINT document_versions_filename_safe CHECK (filename !~ '[[:cntrl:]\u0080-\u009f/\\";]'),
+  CONSTRAINT document_versions_filename_safe CHECK (filename !~ '[[:cntrl:]/\\";]'),
   CONSTRAINT document_versions_media_type_known
     CHECK (media_type IN ('application/pdf', 'image/png', 'image/jpeg')),
   CONSTRAINT document_versions_size_range CHECK (size_bytes BETWEEN 1 AND 4194304),

@@ -28,7 +28,7 @@ import { createMigratedDatabase, type TestDatabase } from "./helpers";
 
 // Ticket 42: documents on a parcel (ARCHITECTURE.md §9.2, §10.9, §16, D29).
 // Runs as a login in `dland_app`, the app role, so the grants in
-// 0011_documents.sql are tested too.
+// 0011_documents.sql (with the C1 checks of 0012_documents_c1.sql) are tested too.
 
 let db: TestDatabase;
 let owner: Client;

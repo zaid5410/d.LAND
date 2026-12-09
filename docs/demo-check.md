@@ -17,7 +17,7 @@ Run locally against a freshly migrated and seeded Postgres 16 (109 parcels, 18 l
 
 ### 2. Production
 
-**Not run yet.** After the merge, with the owner's go-ahead: Vercel's build applies `0011_documents.sql` (`npm run db:migrate` in `vercel.json`); then upload one invented sample as the temporary administrator, download it, add a version, archive and restore it, check it as the temporary user, and archive it again.
+**Not run yet.** After the merge, with the owner's go-ahead: Vercel's build applies `0011_documents.sql` and `0012_documents_c1.sql` (`npm run db:migrate` in `vercel.json`); then upload one invented sample as the temporary administrator, download it, add a version, archive and restore it, check it as the temporary user, and archive it again.
 
 ## Ticket 41: the Recent changes page
 
