@@ -69,6 +69,11 @@ const EVIDENCE_KEYS = [
   "asOf",
   "synthetic",
 ] as const satisfies readonly (keyof Evidence)[];
+// Set together, only on an item made by a land report (ticket 43).
+const OPTIONAL_EVIDENCE_KEYS = ["documentId", "documentVersion"] as const satisfies readonly (keyof Evidence)[];
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+/** The most versions a document can have (ticket 42). */
+const DOCUMENT_VERSION_MAX = 10;
 const OPTION_KEYS = [
   "id",
   "pathway",
@@ -314,7 +319,7 @@ function validateEvidence(issues: Issues, value: unknown, path: string): Set<str
   const ids: { id: string; path: string }[] = [];
   issues.array(value, path).forEach((item, i) => {
     const itemPath = `${path}[${i}]`;
-    const evidence = issues.object(item, itemPath, EVIDENCE_KEYS);
+    const evidence = issues.object(item, itemPath, EVIDENCE_KEYS, OPTIONAL_EVIDENCE_KEYS);
     if (!evidence) return;
     const id = issues.text(evidence.id, `${itemPath}.id`);
     if (id !== null) ids.push({ id, path: `${itemPath}.id` });
@@ -327,9 +332,32 @@ function validateEvidence(issues: Issues, value: unknown, path: string): Set<str
         `must be true: this demonstration holds synthetic data only, got ${describe(evidence.synthetic)}`,
       );
     }
+    validateDocumentLink(issues, evidence, itemPath);
   });
   issues.unique(ids, "evidence ID", "on this parcel");
   return new Set(ids.map((entry) => entry.id));
+}
+
+/**
+ * An evidence item's document link (ticket 43): `documentId` and
+ * `documentVersion` are both absent or both present, a lower-case UUID and a
+ * version from 1 to 10.
+ */
+function validateDocumentLink(issues: Issues, evidence: Json, path: string): void {
+  const hasId = Object.hasOwn(evidence, "documentId");
+  const hasVersion = Object.hasOwn(evidence, "documentVersion");
+  if (hasId !== hasVersion) {
+    issues.error(`${path}.${hasId ? "documentVersion" : "documentId"}`, "must be given with the other document field, or neither");
+    return;
+  }
+  if (!hasId) return;
+  if (typeof evidence.documentId !== "string" || !UUID.test(evidence.documentId)) {
+    issues.error(`${path}.documentId`, `must be a document ID (a UUID), got ${describe(evidence.documentId)}`);
+  }
+  const version = evidence.documentVersion;
+  if (!(Number.isInteger(version) && (version as number) >= 1 && (version as number) <= DOCUMENT_VERSION_MAX)) {
+    issues.error(`${path}.documentVersion`, `must be a whole number from 1 to ${DOCUMENT_VERSION_MAX}, got ${describe(version)}`);
+  }
 }
 
 function validateCheck(issues: Issues, value: unknown, path: string, evidenceIds: ReadonlySet<string>): void {

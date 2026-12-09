@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   CHANGE_KIND_LABELS,
+  CHANGE_KIND_TAGS,
   ACTION_RESET_SUMMARY,
   BY_NONE,
   changeEventLabel,
@@ -30,7 +31,7 @@ describe("parseChangesFilters", () => {
   });
 
   it("accepts each valid filter", () => {
-    for (const kind of ["parcel", "figure", "site_text", "document", "action"] as const) {
+    for (const kind of ["parcel", "report", "figure", "site_text", "document", "action"] as const) {
       expect(parseChangesFilters({ kind }).filters.kind).toBe(kind);
       expect(CHANGE_KIND_LABELS[kind]).toBeTruthy();
     }
@@ -226,6 +227,25 @@ describe("changeTarget", () => {
       href: null,
     });
     expect(changeTarget({ kind: "document", entityId: id, parcelStatus: null, document: null })).toEqual({ label: "Document", href: null });
+  });
+
+  it("labels the land reports kind and its entries, and links one to the parcel's report page, the Archived view or nowhere (ticket 43)", () => {
+    expect(CHANGE_KIND_LABELS.report).toBe("Land reports");
+    expect(CHANGE_KIND_TAGS.report).toBe("Land report");
+    expect(changeEventLabel("report", "report")).toBe("Submitted");
+    expect(changeEventLabel("parcel", "report")).toBe("Land report");
+    expect(changeTarget({ kind: "report", entityId: "DL-SEL-001", parcelStatus: "active" })).toEqual({
+      label: "DL-SEL-001",
+      href: "/admin/parcels/DL-SEL-001/report",
+    });
+    expect(changeTarget({ kind: "report", entityId: "DL-SEL-001", parcelStatus: "archived" })).toEqual({
+      label: "DL-SEL-001 (archived)",
+      href: "/admin/parcels?show=archived",
+    });
+    expect(changeTarget({ kind: "report", entityId: "DL-SEL-001", parcelStatus: "missing" })).toEqual({
+      label: "DL-SEL-001 (no longer exists)",
+      href: null,
+    });
   });
 
   it("links a tracker save and a reset to the action tracker", () => {

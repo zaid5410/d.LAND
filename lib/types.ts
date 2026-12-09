@@ -26,6 +26,12 @@ export type Evidence = {
   source: string;
   asOf: string | null;
   synthetic: true;
+  /**
+   * Set together, only on an item made by a land report (ticket 43): the
+   * parcel document and the version of it this item cites. Absent otherwise.
+   */
+  documentId?: string;
+  documentVersion?: number;
 };
 
 export type Check = {

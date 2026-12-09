@@ -28,7 +28,9 @@ const PARCELS_COLUMNS = [
 ];
 const FIGURE_COLUMNS = ["figure", "key", "lots", "area", "version"];
 const DOCUMENTS_COLUMNS = ["id", "parcel_id", "title", "kind", "created_by", "created_at", "archived_at", "archived_by"];
+const LAND_REPORTS_COLUMNS = ["id", "parcel_id", "change_log_id", "report", "submitted_by", "submitted_at"];
 const COLUMNS: Readonly<Record<string, readonly string[]>> = {
+  land_reports: LAND_REPORTS_COLUMNS,
   parcels: PARCELS_COLUMNS,
   users: USERS_COLUMNS,
   learning_figure_rows: FIGURE_COLUMNS,
@@ -186,6 +188,25 @@ describe("appRoleProblems", () => {
       "it can DELETE on document_versions, which the app role must not",
       "it can INSERT documents.id, which the app role must not",
       "it can INSERT documents.archived_at, which the app role must not",
+    ]);
+  });
+
+  it("expects land reports to be read and added on named columns only, never changed or deleted (ticket 43)", () => {
+    expect(EXPECTED_PRIVILEGES.land_reports).toEqual(["SELECT"]);
+    expect(EXPECTED_COLUMN_PRIVILEGES.land_reports).toEqual({ INSERT: ["parcel_id", "change_log_id", "report", "submitted_by"] });
+    const widened = appRoleProblems(
+      "web",
+      "owner",
+      exact.map((r) => (r.table === "land_reports" && (r.privilege === "UPDATE" || r.privilege === "DELETE") ? { ...r, granted: true } : r)),
+      exactColumns.map((r) =>
+        r.table === "land_reports" && r.privilege === "INSERT" && (r.column === "id" || r.column === "submitted_at") ? { ...r, granted: true } : r,
+      ),
+    );
+    expect(widened).toEqual([
+      "it can UPDATE on land_reports, which the app role must not",
+      "it can DELETE on land_reports, which the app role must not",
+      "it can INSERT land_reports.id, which the app role must not",
+      "it can INSERT land_reports.submitted_at, which the app role must not",
     ]);
   });
 

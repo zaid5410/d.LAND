@@ -81,6 +81,16 @@ function TabLinks({ parcelId, tab }: { parcelId: string; tab: EditTab }) {
             </li>
           );
         })}
+        {/* Ticket 43: a land report updates the checks, citing the parcel's documents. */}
+        <li className="ml-auto">
+          <Link
+            href={`/admin/parcels/${parcelId}/report`}
+            className="inline-flex min-h-11 items-center px-4 text-[15px] font-semibold text-teal-ink underline"
+            data-testid="land-report-link"
+          >
+            Land report
+          </Link>
+        </li>
       </ul>
     </nav>
   );

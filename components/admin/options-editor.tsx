@@ -5,6 +5,7 @@ import { TextField } from "@/components/auth/form-parts";
 import { Button, Field, inputClass } from "@/components/ui";
 import { CHECK_STATUS_LABELS } from "@/lib/assessment";
 import { DIMENSION_LABELS, PATHWAY_LABELS, recommendParcel } from "@/lib/decision-engine";
+import { documentHref } from "@/lib/documents";
 import {
   CHECK_STATUSES,
   compareOutcomes,
@@ -143,6 +144,10 @@ export function OptionsEditor({ parcel, version, pending, onSave, onInvalid }: O
     onSave(form);
   }
 
+  // Items a land report linked to a document version (ticket 43): the link is kept, never edited here.
+  const linkedEvidence = new Map(
+    parcel.evidence.flatMap((e) => (e.documentId !== undefined && e.documentVersion !== undefined ? [[e.id, { id: e.documentId, version: e.documentVersion }] as const] : [])),
+  );
   const evidenceChoices = form.evidence.map((e) => ({ key: e.key, label: e.id ?? `New ${form.evidence.filter((x) => x.id === null).indexOf(e) + 1}` }));
 
   const preview = (prefix: string) => <OutcomePreview comparison={comparison} invalidMessage={PREVIEW_INVALID} idPrefix={prefix} />;
@@ -192,6 +197,7 @@ export function OptionsEditor({ parcel, version, pending, onSave, onInvalid }: O
                 item={item}
                 index={i}
                 label={evidenceChoices[i]!.label}
+                linked={item.id === null ? undefined : linkedEvidence.get(item.id)}
                 errors={errors}
                 onChange={(field, value) =>
                   update((f) => {
@@ -480,6 +486,7 @@ function EvidenceItem({
   item,
   index,
   label,
+  linked,
   errors,
   onChange,
   onRemove,
@@ -487,6 +494,8 @@ function EvidenceItem({
   item: EvidenceForm;
   index: number;
   label: string;
+  /** The document version a land report linked this item to (ticket 43). */
+  linked?: { id: string; version: number };
   errors: Record<string, string>;
   onChange: (field: "description" | "source" | "asOf", value: string) => void;
   onRemove: () => void;
@@ -500,6 +509,15 @@ function EvidenceItem({
           Remove
         </Button>
       </div>
+      {linked && (
+        <p className="text-[13px] text-muted" data-testid="evidence-linked">
+          Added by a land report: it cites{" "}
+          <a href={documentHref(linked.id, linked.version)} download className="font-semibold text-teal-ink underline">
+            version {linked.version} of a parcel document
+          </a>
+          . The link to the document is kept when you edit the text.
+        </p>
+      )}
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <Text path={`${path}.description`} label="Description" value={item.description} error={errors[`${path}.description`]} onChange={(v) => onChange("description", v)} />
         <Text path={`${path}.source`} label="Source" value={item.source} error={errors[`${path}.source`]} onChange={(v) => onChange("source", v)} />

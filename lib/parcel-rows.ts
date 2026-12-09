@@ -67,6 +67,8 @@ export function toRows(parcels: readonly Parcel[]): SeedRows {
         source: evidence.source,
         as_of: evidence.asOf,
         synthetic: evidence.synthetic,
+        document_id: evidence.documentId ?? null,
+        document_version: evidence.documentVersion ?? null,
       });
     });
     parcel.options.forEach((option, sortOrder) => {
@@ -166,6 +168,8 @@ export const TABLES: readonly { table: keyof SeedRows; columns: readonly (readon
       ["source", "text"],
       ["as_of", "date"],
       ["synthetic", "boolean"],
+      ["document_id", "uuid"],
+      ["document_version", "integer"],
     ],
   },
   {

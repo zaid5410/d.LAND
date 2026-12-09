@@ -221,7 +221,7 @@ describe("buildAssessmentView: edge cases", () => {
       "Lease / shared use (A-LEASE-2)",
     ]);
     const lease1 = option(v, "A-LEASE-1");
-    expect(lease1.gate1.checks[0]!.evidence).toEqual([{ id: "EV-MISSING", description: null, source: null, asOf: null }]);
+    expect(lease1.gate1.checks[0]!.evidence).toEqual([{ id: "EV-MISSING", description: null, source: null, asOf: null, document: null }]);
     expect(lease1.gate2.status).toBe("incomplete");
     const lease2 = option(v, "A-LEASE-2");
     expect(lease2.gate1.status).toBe("verification_required");

@@ -22,6 +22,7 @@ const TABLES = [
   "document_versions",
   "documents",
   "evidence",
+  "land_reports",
   "option_checks",
   "option_ratings",
   "options",

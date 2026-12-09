@@ -17,7 +17,8 @@ import { query, withTransaction, type Queryable } from "./client";
 // Reading the Recent changes page (ticket 41; ARCHITECTURE.md §10.7).
 //
 // One list over the two logs, newest first: `change_log` (parcels, figures,
-// wording, and from ticket 42 documents) and `action_history` (the action
+// wording, from ticket 42 documents, and from ticket 43 land reports, a
+// parcel entry with the event `report`) and `action_history` (the action
 // tracker). Reads only, as
 // `dland_app`, which already has SELECT on both logs and on `users`.
 //
@@ -35,7 +36,9 @@ import { query, withTransaction, type Queryable } from "./client";
  * a figure save wrote. `exact` is the time in microseconds, as text.
  */
 const ENTRIES = `
-  SELECT 0 AS src, c.id, c.entity AS kind, c.event, c.entity_id, c.summary,
+  SELECT 0 AS src, c.id,
+         -- A land report is a parcel entry, listed as its own kind (ticket 43).
+         CASE WHEN c.entity = 'parcel' AND c.event = 'report' THEN 'report' ELSE c.entity END AS kind, c.event, c.entity_id, c.summary,
          NULL::jsonb AS before, NULL::jsonb AS after, c.changed_by, c.changed_at,
          CASE c.entity WHEN 'parcel' THEN c.entity_id WHEN 'document' THEN c.after ->> 'parcelId' END AS parcel_id,
          CASE WHEN c.entity = 'document' THEN c.after ->> 'title' END AS document_title,
@@ -72,7 +75,7 @@ const COLUMNS = `
   e.changed_by::text AS changed_by_id, u.name AS changed_by, e.changed_at,
   (extract(epoch FROM e.changed_at) * 1000000)::bigint::text AS exact,
   e.estimated_lot, e.parcel_id AS entry_parcel_id, e.document_title,
-  CASE WHEN e.kind NOT IN ('parcel', 'document') THEN NULL
+  CASE WHEN e.kind NOT IN ('parcel', 'report', 'document') THEN NULL
        WHEN p.id IS NULL THEN 'missing'
        WHEN p.archived_at IS NOT NULL THEN 'archived'
        ELSE 'active' END AS parcel_status`;
