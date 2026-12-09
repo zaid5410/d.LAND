@@ -17,7 +17,28 @@ Run locally against a freshly migrated and seeded Postgres 16 (109 parcels, 18 l
 
 ### 2. Production
 
-**Not run yet.** After the merge, with the owner's go-ahead: Vercel's build applies `0011_documents.sql` and `0012_documents_c1.sql` (`npm run db:migrate` in `vercel.json`); then upload one invented sample as the temporary administrator, download it, add a version, archive and restore it, check it as the temporary user, and archive it again.
+**Passed.** Run on 9 Dec 2026 (about 09:50–10:00 UTC) on https://dland-sooty.vercel.app, serving `main` at commit `e8932b0` (this ticket, merged).
+
+Vercel's build applied `0011_documents.sql` and `0012_documents_c1.sql` (`npm run db:migrate` in `vercel.json`). Before the check, production had both migrations, with no documents. It held 22 `change_log` entries, 13 `action_history` entries and 109 parcels.
+
+The check used Playwright, signed in through the login form as the temporary administrator and user from ticket 32 (`@example.test`). Both accounts were re-enabled with new passwords for the check, used in separate browser contexts, and disabled again afterwards. It used parcel `DL-KTN-013` and two invented files built in memory: a 70-byte 1×1 PNG and an 84-byte PDF.
+
+- [x] At 1280 px, the administrator's Documents section says "No documents yet.", with the sample notice and the upload form. The axe scan reports no issues.
+- [x] An HTML file named `.png` and a file over 4 MB are refused beside the file field.
+- [x] The PNG uploads and is listed as "Version 1 · PNG image, 70 bytes · Uploaded by …".
+- [x] Recent changes, filtered to Documents, lists the upload, and its link opens `/assessment/DL-KTN-013#documents`.
+- [x] The download returns the same bytes, with `image/png`, `attachment; filename="site.png"`, `nosniff`, `sandbox; default-src 'none'`, `private, no-store` and an `X-Content-SHA256` header.
+- [x] The PDF becomes version 2, and version 1 under Earlier versions still downloads.
+- [x] The document is archived after confirmation, listed under Archived documents with "Archived by …", still downloads, and is restored.
+- [x] With a document listed and the error summary showing, the axe scan reports no issues and no banned word appears.
+- [x] At 360 px, the administrator sees the document and the upload form, with no sideways page scroll, and the axe scan reports no issues.
+- [x] At 1280 px and 360 px, the user sees and downloads the document, with no upload, version, archive or restore control, and no banned word. The axe scan reports no issues.
+- [x] Signed out, a download link goes to the sign-in page.
+- [x] The document is archived again.
+
+On the first run, two checks failed: "version 2 is current" and "restore removes the Archived list". The script read the page once, the moment the notice appeared, before the list had re-rendered. Production's log showed both steps had succeeded. Both checks were rerun in the same session with waits, as the repository's browser tests do, and passed: restore, version 2 current with version 1 downloading, and archive again.
+
+**Afterwards:** production holds one archived sample document (`Site photo (invented sample, production check)`, on `DL-KTN-013`) with 2 versions, both marked sample, and 7 document entries in `change_log` (29 entries in all). `action_history` (13) and the parcels (109) are unchanged. The two temporary accounts are disabled again, their sessions are deleted, and the passwords are deleted. The check script is not committed, because it signs in to production and changes data.
 
 ## Ticket 41: the Recent changes page
 
