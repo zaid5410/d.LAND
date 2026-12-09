@@ -332,6 +332,15 @@ describe("what the database itself refuses to the app role", () => {
     await refused("TRUNCATE documents CASCADE");
   });
 
+  it("refuses a title with a control character, C1 included", async () => {
+    for (const title of ["a\u0085b", "a\u009fb", "a\nb", "a\u007fb"]) {
+      await expect(app.query("INSERT INTO documents (parcel_id, title, kind) VALUES ($1, $2, 'plan')", [PARCEL, title])).rejects.toThrow(
+        /documents_title_no_control/,
+      );
+    }
+    await expect(app.query("INSERT INTO documents (parcel_id, title, kind) VALUES ($1, 'Pelan tapak é', 'plan')", [PARCEL])).resolves.toBeDefined();
+  });
+
   it("never chooses a document's ID or adds one archived", async () => {
     await refused("INSERT INTO documents (id, parcel_id, title, kind) VALUES (gen_random_uuid(), $1, 't', 'plan')", [PARCEL]);
     await refused("INSERT INTO documents (parcel_id, title, kind, archived_at) VALUES ($1, 't', 'plan', now())", [PARCEL]);
@@ -365,6 +374,8 @@ describe("what the database itself refuses to the app role", () => {
     await expect(insertVersion({ sha256: "abc" })).rejects.toThrow(/document_versions_sha256_format/);
     await expect(insertVersion({ filename: "../x.pdf" })).rejects.toThrow(/document_versions_filename_safe/);
     await expect(insertVersion({ filename: "a\\b.pdf" })).rejects.toThrow(/document_versions_filename_safe/);
+    await expect(insertVersion({ filename: "a\u0085b.pdf" })).rejects.toThrow(/document_versions_filename_safe/);
+    await expect(insertVersion({ filename: "a\tb.pdf" })).rejects.toThrow(/document_versions_filename_safe/);
     await expect(insertVersion({ version: 11 })).rejects.toThrow(/document_versions_version_range/);
     await expect(insertVersion({ version: 1 })).rejects.toThrow(/document_versions_pkey/);
     await expect(insertVersion({})).resolves.toBeDefined();
