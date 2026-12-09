@@ -17,7 +17,7 @@ Run locally against a freshly migrated and seeded Postgres 16 (109 parcels, 18 l
 
 ### 2. Production
 
-**Passed.** Run on 9 Dec 2026 (about 09:50–10:00 UTC) on https://dland-sooty.vercel.app, serving `main` at commit `e8932b0` (this ticket, merged).
+**Passed, after a rerun of two checks.** Run on 9 Dec 2026 (09:49–10:00 UTC) on https://dland-sooty.vercel.app, serving `main` at commit `e8932b0` (this ticket, merged).
 
 Vercel's build applied `0011_documents.sql` and `0012_documents_c1.sql` (`npm run db:migrate` in `vercel.json`). Before the check, production had both migrations, with no documents. It held 22 `change_log` entries, 13 `action_history` entries and 109 parcels.
 
@@ -36,7 +36,7 @@ The check used Playwright, signed in through the login form as the temporary adm
 - [x] Signed out, a download link goes to the sign-in page.
 - [x] The document is archived again.
 
-On the first run, two checks failed: "version 2 is current" and "restore removes the Archived list". The script read the page once, the moment the notice appeared, before the list had re-rendered. Production's log showed both steps had succeeded. Both checks were rerun in the same session with waits, as the repository's browser tests do, and passed: restore, version 2 current with version 1 downloading, and archive again.
+The first run made 13 checks; the list above groups them in 12 lines. It passed 11 of the 13. Two failed: "version 2 is current" and "restore removes the Archived list". The script read the page once, the moment the notice appeared, before the list had re-rendered. The `change_log` showed both steps had succeeded: upload, upload, archive, restore, archive. A rerun in the same session waited for the list to update, as the repository's browser tests do, and passed 3 of 3: restore, version 2 current with version 1 downloading, and archive again. The state below is the rerun's; its restore and archive are the last 2 of the 7 document entries.
 
 **Afterwards:** production holds one archived sample document (`Site photo (invented sample, production check)`, on `DL-KTN-013`) with 2 versions, both marked sample, and 7 document entries in `change_log` (29 entries in all). `action_history` (13) and the parcels (109) are unchanged. The two temporary accounts are disabled again, their sessions are deleted, and the passwords are deleted. The check script is not committed, because it signs in to production and changes data.
 
