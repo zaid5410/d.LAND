@@ -17,7 +17,8 @@ import { query, withTransaction, type Queryable } from "./client";
 // Reading the Recent changes page (ticket 41; ARCHITECTURE.md §10.7).
 //
 // One list over the two logs, newest first: `change_log` (parcels, figures,
-// wording) and `action_history` (the action tracker). Reads only, as
+// wording, and from ticket 42 documents) and `action_history` (the action
+// tracker). Reads only, as
 // `dland_app`, which already has SELECT on both logs and on `users`.
 //
 // A figure save writes one parcel entry per estimated lot it re-shares and
@@ -36,6 +37,8 @@ import { query, withTransaction, type Queryable } from "./client";
 const ENTRIES = `
   SELECT 0 AS src, c.id, c.entity AS kind, c.event, c.entity_id, c.summary,
          NULL::jsonb AS before, NULL::jsonb AS after, c.changed_by, c.changed_at,
+         CASE c.entity WHEN 'parcel' THEN c.entity_id WHEN 'document' THEN c.after ->> 'parcelId' END AS parcel_id,
+         CASE WHEN c.entity = 'document' THEN c.after ->> 'title' END AS document_title,
          (c.entity = 'parcel' AND (c.after ->> 'estimateOf') IS NOT NULL) AS estimated_lot,
          (c.entity = 'parcel' AND (c.after ->> 'estimateOf') IS NOT NULL AND EXISTS (
             SELECT 1 FROM change_log f
@@ -46,6 +49,7 @@ const ENTRIES = `
   UNION ALL
   SELECT 1 AS src, a.id, 'action' AS kind, a.event, a.parcel_id AS entity_id, NULL AS summary,
          a.before, a.after, a.changed_by, a.changed_at,
+         NULL AS parcel_id, NULL AS document_title,
          false AS estimated_lot, false AS folded
     FROM action_history a`;
 
@@ -67,15 +71,15 @@ const COLUMNS = `
   e.src, e.id::text AS id, e.kind, e.event, e.entity_id, e.summary, e.before, e.after,
   e.changed_by::text AS changed_by_id, u.name AS changed_by, e.changed_at,
   (extract(epoch FROM e.changed_at) * 1000000)::bigint::text AS exact,
-  e.estimated_lot,
-  CASE WHEN e.kind <> 'parcel' THEN NULL
+  e.estimated_lot, e.parcel_id AS entry_parcel_id, e.document_title,
+  CASE WHEN e.kind NOT IN ('parcel', 'document') THEN NULL
        WHEN p.id IS NULL THEN 'missing'
        WHEN p.archived_at IS NOT NULL THEN 'archived'
        ELSE 'active' END AS parcel_status`;
 
 const JOINS = `
   LEFT JOIN users u ON u.id = e.changed_by
-  LEFT JOIN parcels p ON e.kind = 'parcel' AND p.id = e.entity_id`;
+  LEFT JOIN parcels p ON p.id = e.parcel_id`;
 
 /** Newest first; within one moment, change_log before the tracker, then the later entry first. Stable for paging. */
 const ORDER = `ORDER BY e.changed_at DESC, e.src ASC, e.id DESC`;
@@ -94,6 +98,8 @@ interface Row {
   changed_at: Date;
   exact: string;
   estimated_lot: boolean;
+  entry_parcel_id: string | null;
+  document_title: string | null;
   parcel_status: ParcelStatus | null;
 }
 
@@ -110,6 +116,7 @@ function toChange(row: Row): RecentChange {
     changedAt: row.changed_at.toISOString(),
     changedAtExact: row.exact,
     parcelStatus: row.parcel_status,
+    document: row.kind === "document" ? { parcelId: row.entry_parcel_id, title: row.document_title } : null,
     estimatedLot: row.estimated_lot,
     lots: [],
   };

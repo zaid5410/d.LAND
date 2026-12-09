@@ -27,10 +27,12 @@ const PARCELS_COLUMNS = [
   "archived_at", "archived_by", "created_by",
 ];
 const FIGURE_COLUMNS = ["figure", "key", "lots", "area", "version"];
+const DOCUMENTS_COLUMNS = ["id", "parcel_id", "title", "kind", "created_by", "created_at", "archived_at", "archived_by"];
 const COLUMNS: Readonly<Record<string, readonly string[]>> = {
   parcels: PARCELS_COLUMNS,
   users: USERS_COLUMNS,
   learning_figure_rows: FIGURE_COLUMNS,
+  documents: DOCUMENTS_COLUMNS,
 };
 function columnRows(grant: (column: string, privilege: string, table: string) => boolean): ColumnPrivilegeRow[] {
   return Object.entries(COLUMNS).flatMap(([table, columns]) =>
@@ -163,6 +165,28 @@ describe("appRoleProblems", () => {
       ),
     );
     expect(problems).toEqual(["it can UPDATE learning_figure_rows.lots, which the app role must not"]);
+  });
+
+  it("expects documents to be added and archived on named columns, and versions only added, never changed or deleted (ticket 42)", () => {
+    expect(EXPECTED_PRIVILEGES.documents).toEqual(["SELECT"]);
+    expect(EXPECTED_PRIVILEGES.document_versions).toEqual(["SELECT", "INSERT"]);
+    expect(EXPECTED_COLUMN_PRIVILEGES.documents).toEqual({
+      INSERT: ["parcel_id", "title", "kind", "created_by"],
+      UPDATE: ["archived_at", "archived_by"],
+    });
+    const widened = appRoleProblems(
+      "web",
+      "owner",
+      exact.map((r) => (r.table === "document_versions" && r.privilege === "DELETE" ? { ...r, granted: true } : r)),
+      exactColumns.map((r) =>
+        r.table === "documents" && r.privilege === "INSERT" && (r.column === "id" || r.column === "archived_at") ? { ...r, granted: true } : r,
+      ),
+    );
+    expect(widened).toEqual([
+      "it can DELETE on document_versions, which the app role must not",
+      "it can INSERT documents.id, which the app role must not",
+      "it can INSERT documents.archived_at, which the app role must not",
+    ]);
   });
 
   it("says to migrate first when the tables are missing", () => {

@@ -2,6 +2,23 @@
 
 Repeat the ARCHITECTURE.md §12.5 check on production before each demonstration. The latest check comes first.
 
+## Ticket 42: documents on each parcel
+
+Ticket 42 (D29) adds a **Documents** section to each parcel's assessment page: invented sample documents (PDF, PNG or JPEG, at most 4 MB), every version kept, downloaded by any signed-in user and never opened in the app; administrators upload, add versions, archive and restore. Files are stored in Postgres (`0011_documents.sql`). Record of its checks on 9 Dec 2026.
+
+### 1. Automated, on the branch
+
+Run locally against a freshly migrated and seeded Postgres 16 (109 parcels, 18 learning figure rows):
+
+- `npm run check:files`, lint, typecheck, `npm run build`, `npm run db:check` (as the app role, with the new grants) and `npm run check:bundle` pass.
+- Unit tests: 1,978 passed, including the type check by first bytes (a PDF, PNG and JPEG accepted; a GIF, HTML named `.pdf`, an empty and a too-short file refused), the upload rules (title, kind, empty and over-4 MB files, the sample tick box), the cleaned file name and its extension, the `Content-Disposition` header, the change log lines and file sizes (`tests/documents.test.ts`); the Documents kind and document links on Recent changes; the download CSP and the Server Action body limit in `next.config.ts`; the new grants in `db:check`; and the four Server Actions refusing anyone who is not an administrator, refusing a file over 4 MB before reading it, and hiding database errors (`tests/document-server-actions.test.ts`).
+- Integration tests (`npm run test:db`): 444 passed. As the app role: an upload stores the bytes exactly with their size, type, SHA-256 and the sample mark, and one entry; a new version keeps version 1; a stale version is a conflict; a 21st document (archived ones counting), two uploads racing for the last place, and an 11th version are refused; an archived or missing parcel is not found; archive and restore log and refuse a repeat; an archived document still downloads but takes no version; and the database itself refuses the app role changing or deleting a version, deleting a document, choosing its ID, a non-sample, over-size, mismatched-size or unknown-type version, and a bad document change log entry. A seed refuses while documents are logged and clears them with `--discard-edits`.
+- Browser tests: 424 passed (46 skipped by project, as before). At 1280 px and 360 px, each on a parcel no other journey uses: as the test admin, an HTML file named `.png` and a file over 4 MB are refused beside the file field; a PNG is uploaded, listed with its details and logged on Recent changes, whose link opens the Documents section; it downloads with the same bytes, `attachment`, `nosniff`, the sandbox CSP and `no-store`; a PDF becomes version 2 with version 1 under Earlier versions; it is archived after confirmation, still downloads, and is restored. As the test user, the list and downloads work with no upload, version, archive or restore control. Signed out, a download goes to the sign-in page. The axe scans report no issues with no documents, with documents as admin and as user, and with the error summary showing; no banned word appears.
+
+### 2. Production
+
+**Not run yet.** After the merge, with the owner's go-ahead: Vercel's build applies `0011_documents.sql` (`npm run db:migrate` in `vercel.json`); then upload one invented sample as the temporary administrator, download it, add a version, archive and restore it, check it as the temporary user, and archive it again.
+
 ## Ticket 41: the Recent changes page
 
 Ticket 41 (D27) adds **Administration → Recent changes** (`/admin/changes`): every change made in the app, from both logs, newest first, with filters for kind, person and dates kept in the URL. It only reads, and needs no migration. Record of its checks on 8 Dec 2026.

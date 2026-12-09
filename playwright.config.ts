@@ -47,6 +47,7 @@ export default defineConfig({
         "parcel-add-archive.spec.ts",
         "content-edit.spec.ts",
         "recent-changes.spec.ts",
+        "documents.spec.ts",
       ],
       dependencies: ["setup"],
     },
@@ -154,6 +155,24 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"], viewport: { width: 360, height: 800 }, ...SIGNED_IN_ADMIN },
       testMatch: ["recent-changes.spec.ts"],
       dependencies: ["setup"],
+    },
+    // Documents on a parcel (ticket 42) at 1280 px and 360 px, signed in as
+    // the test admin (and, for some tests, as the test user or signed out).
+    // Each width uses its own parcel, which no other journey uses, and removes
+    // its documents afterwards. Documents change no outcome or count, so the
+    // widths run beside the other journeys; they start after Recent changes,
+    // whose first entry must be its own edit.
+    {
+      name: "admin-documents-1280",
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 }, ...SIGNED_IN_ADMIN },
+      testMatch: ["documents.spec.ts"],
+      dependencies: ["setup", "admin-changes-1280", "admin-changes-360"],
+    },
+    {
+      name: "admin-documents-360",
+      use: { ...devices["Desktop Chrome"], viewport: { width: 360, height: 800 }, ...SIGNED_IN_ADMIN },
+      testMatch: ["documents.spec.ts"],
+      dependencies: ["setup", "admin-changes-1280", "admin-changes-360"],
     },
     // Editing the figures, banner and method wording (ticket 40) at 1280 px
     // and 360 px, signed in as the test admin. The banner is on every page and

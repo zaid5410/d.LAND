@@ -18,23 +18,28 @@ import { APPROVAL_STATUS_LABELS, isIsoDate } from "./validation";
 // Kinds and filters
 // ---------------------------------------------------------------------------
 
-/** What an entry is about. `action` is the action tracker (`action_history`); the rest are `change_log` entities. */
-export type ChangeKind = "parcel" | "figure" | "site_text" | "action";
+/**
+ * What an entry is about. `action` is the action tracker (`action_history`);
+ * the rest are `change_log` entities. `document` is ticket 42's.
+ */
+export type ChangeKind = "parcel" | "figure" | "site_text" | "document" | "action";
 
-export const CHANGE_KINDS: readonly ChangeKind[] = Object.freeze(["parcel", "figure", "site_text", "action"] as const);
+export const CHANGE_KINDS: readonly ChangeKind[] = Object.freeze(["parcel", "figure", "site_text", "document", "action"] as const);
 
 export const CHANGE_KIND_LABELS: Readonly<Record<ChangeKind, string>> = Object.freeze({
   parcel: "Parcels",
   figure: "Figures",
   site_text: "Wording",
+  document: "Documents",
   action: "Action tracker",
 });
 
-/** The kind as one entry's tag: "Parcel", "Figure", "Wording", "Action tracker". */
+/** The kind as one entry's tag: "Parcel", "Figure", "Wording", "Document", "Action tracker". */
 export const CHANGE_KIND_TAGS: Readonly<Record<ChangeKind, string>> = Object.freeze({
   parcel: "Parcel",
   figure: "Figure",
   site_text: "Wording",
+  document: "Document",
   action: "Action tracker",
 });
 
@@ -234,7 +239,7 @@ export function describeActionChange(event: ActionEventName, before: unknown, af
 // Entries
 // ---------------------------------------------------------------------------
 
-/** Where a parcel entry's parcel is now. */
+/** Where a parcel entry's parcel, or a document entry's parcel, is now. */
 export type ParcelStatus = "active" | "archived" | "missing";
 
 /** One entry, as the read path returns it. */
@@ -257,8 +262,10 @@ export interface RecentChange {
    * microseconds, a JavaScript date does not. Entries of one transaction share it.
    */
   changedAtExact: string;
-  /** For a parcel entry, where its parcel is now; null otherwise. */
+  /** For a parcel or document entry, where its parcel is now; null otherwise. */
   parcelStatus: ParcelStatus | null;
+  /** For a document entry (ticket 42): its parcel and title, from the entry's `after`; null otherwise. */
+  document: { parcelId: string | null; title: string | null } | null;
   /** A parcel entry for an estimated lot (D25), which a figure edit may have written. */
   estimatedLot: boolean;
   /** For a figure entry: the estimated-lot entries its save wrote, folded under it. */
@@ -267,9 +274,13 @@ export interface RecentChange {
 
 const ACTION_EVENT_LABELS: Readonly<Record<ActionEventName, string>> = Object.freeze({ update: "Saved", reset: "Reset" });
 
-/** "Edit", "Undo", "Added", "Saved", "Reset" … */
+/** A document's events (ticket 42). An upload is a new document or a new version of one. */
+const DOCUMENT_EVENT_LABELS: Readonly<Record<string, string>> = Object.freeze({ upload: "Uploaded", archive: "Archived", restore: "Restored" });
+
+/** "Edit", "Undo", "Added", "Uploaded", "Saved", "Reset" … */
 export function changeEventLabel(kind: ChangeKind, event: string): string {
   if (kind === "action") return Object.hasOwn(ACTION_EVENT_LABELS, event) ? ACTION_EVENT_LABELS[event as ActionEventName] : event;
+  if (kind === "document") return Object.hasOwn(DOCUMENT_EVENT_LABELS, event) ? DOCUMENT_EVENT_LABELS[event]! : event;
   return Object.hasOwn(CHANGE_EVENT_LABELS, event) ? CHANGE_EVENT_LABELS[event as ChangeEventName] : event;
 }
 
@@ -284,9 +295,13 @@ export interface ChangeTarget {
  * What an entry changed and where to see it. A parcel opens its edit page,
  * where its own history is; an archived one, the Archived view; one that no
  * longer exists has no link. A figure or text opens its content form. A
- * tracker entry opens the action tracker.
+ * document opens its parcel's Documents section (ticket 42), or the Archived
+ * view, or nothing, by where its parcel is. A tracker entry opens the action
+ * tracker.
  */
-export function changeTarget(entry: Pick<RecentChange, "kind" | "entityId" | "parcelStatus">): ChangeTarget {
+export function changeTarget(
+  entry: Pick<RecentChange, "kind" | "entityId" | "parcelStatus"> & Partial<Pick<RecentChange, "document">>,
+): ChangeTarget {
   const id = entry.entityId;
   switch (entry.kind) {
     case "parcel":
@@ -300,6 +315,16 @@ export function changeTarget(entry: Pick<RecentChange, "kind" | "entityId" | "pa
         : { label: id ?? "Figure not recorded", href: null };
     case "site_text":
       return isSiteTextKey(id) ? { label: SITE_TEXT[id].label, href: `/admin/content/${id}` } : { label: id ?? "Text not recorded", href: null };
+    case "document": {
+      const parcelId = entry.document?.parcelId ?? null;
+      const title = entry.document?.title ?? null;
+      const name = title === null ? "Document" : `“${title}”`;
+      if (parcelId === null) return { label: name, href: null };
+      const label = `${name} on ${parcelId}`;
+      if (entry.parcelStatus === "active") return { label, href: `/assessment/${encodeURIComponent(parcelId)}#documents` };
+      if (entry.parcelStatus === "archived") return { label: `${label} (archived)`, href: "/admin/parcels?show=archived" };
+      return { label: `${label} (no longer exists)`, href: null };
+    }
     case "action":
       return { label: id === null ? "Every saved row" : `${id}, action tracker row`, href: "/actions" };
   }

@@ -6,17 +6,24 @@ import { Gate1Table } from "@/components/assessment/gate1-table";
 import { Gate2Scorecard } from "@/components/assessment/gate2-scorecard";
 import { Gate3Panel } from "@/components/assessment/gate3-panel";
 import { OptionPicker, type PickerOption } from "@/components/assessment/option-picker";
+import { DocumentsSection } from "@/components/documents/documents-section";
 import { Main, PageHeader, Stepper } from "@/components/layout";
 import { ButtonLink, Callout, EmptyNote } from "@/components/ui";
 import { buildAssessmentView, GATE1_STATUS_LABELS, type AssessmentView } from "@/lib/assessment";
 import { requireUser } from "@/lib/auth/session";
 import { EstimatePill } from "@/components/register/estimate-pill";
+import { getParcelDocuments } from "@/lib/db/documents";
 import { getParcel } from "@/lib/db/parcels";
+import { toDocumentView } from "@/lib/documents";
 import { estimateNote } from "@/lib/estimates";
+import { formatTimestamp } from "@/lib/format";
 
 // Assessment screen (ticket 16; ARCHITECTURE.md §8, §10.2, D8). The server
 // loads one parcel and runs the engine; every option's Gate 1–3 detail is
 // rendered here, and the client OptionPicker chooses which one is shown.
+// Ticket 42 adds the parcel's Documents section below the decision summary
+// (§10.9, D29): everyone sees and downloads them, administrators also upload,
+// archive and restore.
 
 export async function generateMetadata({ params }: PageProps<"/assessment/[id]">): Promise<Metadata> {
   const { id } = await params;
@@ -44,6 +51,8 @@ export default async function AssessmentPage({ params }: PageProps<"/assessment/
   const parcel = await getParcel(id);
   if (!parcel) notFound();
   const view = buildAssessmentView(parcel);
+  const documents = await getParcelDocuments(parcel.id);
+  const formatTime = (iso: string) => formatTimestamp(iso, true);
   const furtherReview = view.outcome === "further_review";
 
   const panels = Object.fromEntries(
@@ -135,6 +144,14 @@ export default async function AssessmentPage({ params }: PageProps<"/assessment/
         )}
 
         <DecisionSummary parcelId={view.parcelId} summary={view.summary} />
+
+        <DocumentsSection
+          parcelId={view.parcelId}
+          isAdmin={user.role === "admin"}
+          active={documents.active.map((d) => toDocumentView(d, formatTime))}
+          archived={documents.archived.map((d) => toDocumentView(d, formatTime))}
+          total={documents.total}
+        />
       </Main>
     </>
   );
