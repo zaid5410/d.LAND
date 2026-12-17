@@ -33,6 +33,20 @@ describe("layer rules: lib/ layers 1–3 stay pure", () => {
     expect(await restrictedImports("lib/config/scoring.ts", source)).toHaveLength(1);
   });
 
+  it.each([
+    'import { useState } from "react";',
+    'import { notFound } from "next/navigation";',
+    'import { getParcels } from "@/lib/db/parcels";',
+    'import { Pool } from "pg";',
+  ])("the server-only lib/land-records/server.ts rejects %s (ticket 44)", async (source) => {
+    expect(await restrictedImports("lib/land-records/server.ts", source)).toHaveLength(1);
+  });
+
+  it('lib/land-records/server.ts may import "server-only"; the pure land record files may not (ticket 44)', async () => {
+    expect(await restrictedImports("lib/land-records/server.ts", 'import "server-only";')).toEqual([]);
+    expect(await restrictedImports("lib/land-records/compare.ts", 'import "server-only";')).toHaveLength(1);
+  });
+
   it("allows imports between pure layers", async () => {
     const source = 'import type { Parcel } from "./types";\nimport { validateParcels } from "@/lib/validation";';
     expect(await restrictedImports("lib/portfolio.ts", source)).toEqual([]);

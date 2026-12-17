@@ -24,7 +24,7 @@ const USERS_COLUMNS = [
 const PARCELS_COLUMNS = [
   "id", "state", "district", "ministry", "area_ha", "utilisation", "title_status", "annual_holding_cost_myr",
   "indicative_value_myr", "lat", "lng", "synthetic", "estimate_of", "version", "updated_at", "updated_by",
-  "archived_at", "archived_by", "created_by",
+  "archived_at", "archived_by", "created_by", "land_record_ref",
 ];
 const FIGURE_COLUMNS = ["figure", "key", "lots", "area", "version"];
 const DOCUMENTS_COLUMNS = ["id", "parcel_id", "title", "kind", "created_by", "created_at", "archived_at", "archived_by"];
@@ -152,6 +152,18 @@ describe("appRoleProblems", () => {
       exactColumns.map((r) => (r.table === "parcels" && r.column === "state" && r.privilege === "UPDATE" ? { ...r, granted: true } : r)),
     );
     expect(problems).toEqual(["it can UPDATE parcels.state, which the app role must not"]);
+  });
+
+  it("expects a parcel's land record reference to be set on update and insert, and reports it missing (ticket 44)", () => {
+    expect(EXPECTED_COLUMN_PRIVILEGES.parcels!.UPDATE).toContain("land_record_ref");
+    expect(EXPECTED_COLUMN_PRIVILEGES.parcels!.INSERT).toContain("land_record_ref");
+    const problems = appRoleProblems(
+      "web",
+      "owner",
+      exact,
+      exactColumns.map((r) => (r.table === "parcels" && r.column === "land_record_ref" && r.privilege === "UPDATE" ? { ...r, granted: false } : r)),
+    );
+    expect(problems).toEqual(["it cannot UPDATE parcels.land_record_ref, which the app needs"]);
   });
 
   it("expects a figure row's area to be changed, never its lots, and no insert or delete; text read, inserted and updated (ticket 40)", () => {

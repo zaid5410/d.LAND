@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, useTransition, type FormEvent } from "reac
 import { archive, revertParcel, saveFacts, saveOptions, undoChange, type EditActionResult } from "@/app/admin/parcels/[id]/edit/actions";
 import { TextField } from "@/components/auth/form-parts";
 import { Button, Card, Field, inputClass, Pill } from "@/components/ui";
+import { landRecordRefPrefix } from "@/lib/land-records/reference";
 import { EDIT_FAILED, FACT_LABELS, PARCEL_GONE, type FactsEditErrors, type FactsForm, type FactsFormField, type OptionsForm } from "@/lib/parcel-edit";
 import type { Parcel } from "@/lib/types";
 import { OptionsEditor } from "./options-editor";
@@ -71,6 +72,7 @@ const FIELD_ORDER: readonly (FactsFormField | "state" | "location")[] = [
   "areaHa",
   "utilisation",
   "titleStatus",
+  "landRecordRef",
   "annualHoldingCostMyr",
   "indicativeValueMyr",
   "lat",
@@ -464,7 +466,11 @@ export function FactsFormFields<Values extends FactsForm & { state?: string }>({
         {text("areaHa", "Greater than 0, up to six decimal places.", "decimal")}
         {select("utilisation", utilisations)}
         {text("titleStatus", "Leave blank if it is not recorded.")}
-        <div aria-hidden="true" className="hidden md:block" />
+        {/* Ticket 44 (D30): only the reference is stored, never the record. */}
+        {text(
+          "landRecordRef",
+          `From the mock MyLAND source, such as ${landRecordRefPrefix(state) ?? "MOCK-SEL-"}00001. Leave blank if there is none.`,
+        )}
         {text("annualHoldingCostMyr", "In ringgit. Leave blank if it is not recorded.", "decimal")}
         {text("indicativeValueMyr", "In ringgit. Leave blank if it is not recorded.", "decimal")}
       </div>

@@ -31,7 +31,8 @@ describe("lib/db/ modules", () => {
 });
 
 // Ticket 21: the auth modules that read cookies and sessions are server-only too.
-describe.each(["lib/auth/session.ts", "lib/auth/accounts.ts"])("%s", (file) => {
+// Ticket 44: the land record source the app uses, so the records never reach a browser bundle.
+describe.each(["lib/auth/session.ts", "lib/auth/accounts.ts", "lib/land-records/server.ts"])("%s", (file) => {
   it('starts with import "server-only"', () => {
     const source = readFileSync(path.join(process.cwd(), file), "utf8");
     expect(firstStatement(source)).toMatch(/^import ["']server-only["'];?$/);

@@ -73,6 +73,12 @@ export interface Parcel {
    * built from. Absent on the synthetic demonstration parcels.
    */
   estimateOf?: EstimateSource;
+  /**
+   * The parcel's land record in the mock MyLAND source (ticket 44, D30):
+   * `MOCK-<state code>-<nnnnn>`. Only the reference is stored, never the
+   * record. Absent when there is none, and always absent on an estimated lot.
+   */
+  landRecordRef?: string;
 }
 
 /** The learning figures an estimated lot can be built from (ticket 36, D25). */

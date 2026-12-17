@@ -75,6 +75,26 @@ describe("npm run db:check", () => {
     expect(result.stderr).toMatch(/it can UPDATE users\.email, which the app role must not/);
   });
 
+  it("fails with a wider grant on parcels, and without the land record reference grant (ticket 44)", async () => {
+    const wide = new URL(await db.createAppLogin());
+    const client = await db.connect();
+    try {
+      await client.query(`GRANT UPDATE (estimate_of) ON parcels TO ${wide.username}`);
+      const tooWide = await check({ DATABASE_URL: wide.toString() });
+      expect(tooWide.code).toBe(1);
+      expect(tooWide.stderr).toMatch(/it can UPDATE parcels\.estimate_of, which the app role must not/);
+
+      // Taken from the app role for this check only, and given back after.
+      await client.query("REVOKE UPDATE (land_record_ref) ON parcels FROM dland_app");
+      const missing = await check({ DATABASE_URL: appLogin.toString() });
+      expect(missing.code).toBe(1);
+      expect(missing.stderr).toMatch(/it cannot UPDATE parcels\.land_record_ref, which the app needs/);
+    } finally {
+      await client.query("GRANT UPDATE (land_record_ref) ON parcels TO dland_app");
+      await client.end();
+    }
+  });
+
   it("fails for the owner role, without printing the connection string", async () => {
     const result = await check({ DATABASE_URL: db.url });
     expect(result.code).toBe(1);

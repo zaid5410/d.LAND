@@ -5078,6 +5078,7 @@
       "lat": 3,
       "lng": 101.8
     },
+    "landRecordRef": "MOCK-SEL-40217",
     "evidence": [
       {
         "id": "E1",
@@ -5356,6 +5357,7 @@
       "lat": 4.2,
       "lng": 100.7
     },
+    "landRecordRef": "MOCK-PRK-31018",
     "evidence": [
       {
         "id": "E1",
@@ -6761,6 +6763,7 @@
       "lat": 6.4,
       "lng": 100.4
     },
+    "landRecordRef": "MOCK-KDH-12023",
     "evidence": [
       {
         "id": "E1",
@@ -7040,6 +7043,7 @@
       "lat": 4.2,
       "lng": 103.4
     },
+    "landRecordRef": "MOCK-TRG-00099",
     "evidence": [
       {
         "id": "E1",

@@ -5,6 +5,7 @@ import { DecisionSummary } from "@/components/assessment/decision-summary";
 import { Gate1Table } from "@/components/assessment/gate1-table";
 import { Gate2Scorecard } from "@/components/assessment/gate2-scorecard";
 import { Gate3Panel } from "@/components/assessment/gate3-panel";
+import { LandRecordPanel } from "@/components/assessment/land-record-panel";
 import { OptionPicker, type PickerOption } from "@/components/assessment/option-picker";
 import { DocumentsSection } from "@/components/documents/documents-section";
 import { Main, PageHeader, Stepper } from "@/components/layout";
@@ -16,6 +17,8 @@ import { getParcelDocuments } from "@/lib/db/documents";
 import { getParcel } from "@/lib/db/parcels";
 import { toDocumentView } from "@/lib/documents";
 import { estimateNote } from "@/lib/estimates";
+import { buildLandRecordView } from "@/lib/land-records/compare";
+import { lookUpLandRecord } from "@/lib/land-records/server";
 import { formatTimestamp } from "@/lib/format";
 
 // Assessment screen (ticket 16; ARCHITECTURE.md §8, §10.2, D8). The server
@@ -23,7 +26,9 @@ import { formatTimestamp } from "@/lib/format";
 // rendered here, and the client OptionPicker chooses which one is shown.
 // Ticket 42 adds the parcel's Documents section below the decision summary
 // (§10.9, D29): everyone sees and downloads them, administrators also upload,
-// archive and restore.
+// archive and restore. Ticket 44 adds the Land record (mock MyLAND) panel
+// above it (§10.10, D30): the record is looked up here, on the server, for
+// each request, and shown beside the parcel's facts without being copied.
 
 export async function generateMetadata({ params }: PageProps<"/assessment/[id]">): Promise<Metadata> {
   const { id } = await params;
@@ -52,6 +57,11 @@ export default async function AssessmentPage({ params }: PageProps<"/assessment/
   if (!parcel) notFound();
   const view = buildAssessmentView(parcel);
   const documents = await getParcelDocuments(parcel.id);
+  // An estimated lot never has a reference (validateParcels), so it is never looked up.
+  const landRecord = buildLandRecordView(
+    parcel,
+    parcel.landRecordRef === undefined ? null : await lookUpLandRecord(parcel.landRecordRef),
+  );
   const formatTime = (iso: string) => formatTimestamp(iso, true);
   const furtherReview = view.outcome === "further_review";
 
@@ -144,6 +154,8 @@ export default async function AssessmentPage({ params }: PageProps<"/assessment/
         )}
 
         <DecisionSummary parcelId={view.parcelId} summary={view.summary} />
+
+        <LandRecordPanel parcelId={view.parcelId} view={landRecord} isAdmin={user.role === "admin"} />
 
         <DocumentsSection
           parcelId={view.parcelId}

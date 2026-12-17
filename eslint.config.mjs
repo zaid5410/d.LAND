@@ -26,6 +26,9 @@ const engineOrViewModel = {
 // cookies (Next.js), memoises per request (React) and looks sessions up in
 // lib/db/. Every other file in lib/auth/ is pure.
 const authServerFiles = ["lib/auth/session.ts", "lib/auth/accounts.ts"];
+// The land record source the app uses (ticket 44, §10.10): server-only, so the
+// records never reach a browser bundle. It has no React, Next.js or database.
+const landRecordServerFiles = ["lib/land-records/server.ts"];
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -33,7 +36,7 @@ const eslintConfig = defineConfig([
   {
     // Layers 1–3: types, validation, engine, config and view-model.
     files: ["lib/**/*.{ts,tsx}"],
-    ignores: ["lib/db/**", ...authServerFiles],
+    ignores: ["lib/db/**", ...authServerFiles, ...landRecordServerFiles],
     rules: {
       "no-restricted-imports": ["error", { patterns: [reactAndNext, dbLayer, dbDriver] }],
     },
@@ -51,6 +54,17 @@ const eslintConfig = defineConfig([
     files: authServerFiles,
     rules: {
       "no-restricted-imports": ["error", { patterns: [engineOrViewModel] }],
+    },
+  },
+  {
+    // Server-only land record source: may import "server-only", but never
+    // React, Next.js, lib/db/ or the database driver.
+    files: landRecordServerFiles,
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { patterns: [reactAndNext, dbLayer, { group: ["pg", "pg/**"], message: dbDriver.message }] },
+      ],
     },
   },
   {

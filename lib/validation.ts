@@ -12,6 +12,7 @@ import type {
 import { APPROVAL_STATUSES, DIMENSIONS, ESTIMATE_SOURCES, ESTIMATED_DISTRICT, PATHWAYS } from "./types";
 import { isStateName, STATE_NAMES } from "./config/geography";
 import { isMinistryCode, MINISTRY_CODES } from "./config/ministries";
+import { isLandRecordRef, LAND_RECORD_REF_EXAMPLE, landRecordRefPrefix, refMatchesState } from "./land-records/reference";
 
 // Hand-written, pure validators (ARCHITECTURE.md §9.4, D4).
 //
@@ -59,8 +60,8 @@ const PARCEL_KEYS = [
   "evidence",
   "options",
 ] as const satisfies readonly (keyof Parcel)[];
-// Optional parcel fields: absent on the synthetic parcels (ticket 36, D25).
-const OPTIONAL_PARCEL_KEYS = ["estimateOf"] as const satisfies readonly (keyof Parcel)[];
+// Optional parcel fields: absent when not set (ticket 36, D25; ticket 44, D30).
+const OPTIONAL_PARCEL_KEYS = ["estimateOf", "landRecordRef"] as const satisfies readonly (keyof Parcel)[];
 const LOCATION_KEYS = ["lat", "lng"] as const;
 const EVIDENCE_KEYS = [
   "id",
@@ -454,6 +455,7 @@ function validateParcel(issues: Issues, value: unknown, path: string): string | 
   issues.nullableAmount(parcel.indicativeValueMyr, `${path}.indicativeValueMyr`, { signed: false });
   validateLocation(issues, parcel.location, `${path}.location`);
   validateEstimate(issues, parcel, path);
+  validateLandRecordRef(issues, parcel, path);
 
   const evidenceIds = validateEvidence(issues, parcel.evidence, `${path}.evidence`);
 
@@ -477,6 +479,27 @@ function validateParcel(issues: Issues, value: unknown, path: string): string | 
     );
   }
   return id === null ? null : id;
+}
+
+/**
+ * A land record reference (ticket 44, D30), when there is one: the mock form
+ * MOCK-<state code>-<nnnnn>, with the parcel's own state code. An estimated
+ * lot has none: it is a share of a learning figure, not a lot.
+ */
+function validateLandRecordRef(issues: Issues, parcel: Json, path: string): void {
+  if (!Object.hasOwn(parcel, "landRecordRef")) return;
+  const ref = parcel.landRecordRef;
+  const refPath = `${path}.landRecordRef`;
+  if (!isLandRecordRef(ref)) {
+    issues.error(refPath, `must have the form MOCK-<state code>-<five digits>, such as ${LAND_RECORD_REF_EXAMPLE}, got ${describe(ref)}`);
+    return;
+  }
+  if (typeof parcel.state === "string" && isStateName(parcel.state) && !refMatchesState(ref, parcel.state)) {
+    issues.error(refPath, `must start with ${landRecordRefPrefix(parcel.state)}, the parcel's own state code, got ${describe(ref)}`);
+  }
+  if (Object.hasOwn(parcel, "estimateOf")) {
+    issues.error(refPath, "must be absent on an estimated lot: it is a share of a learning figure, not a lot");
+  }
 }
 
 /**

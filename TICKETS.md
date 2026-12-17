@@ -1549,3 +1549,70 @@ Added 7 December 2026 at the product owner's request. Administrators keep the da
 - [ ] README and ARCHITECTURE.md match what was built.
 
 **Architecture:** §9.2, §9.3, §9.4, §10.7, §10.9, §14 (D26, D29), §16.
+
+---
+
+## 44. MyLAND connection with a mock data source, read-only, by reference
+
+*Added 9 Dec 2026 at the owner's request.* **Design:** no artboard; uses the existing design system (`Card`, `Callout`, `Pill`, `TableScroll`, `Field`) and the Facts tab from ticket 37. **Routes:** `/assessment/[id]` (a new panel), `/admin/parcels/[id]/edit` and `/admin/parcels/new` (a new field).
+
+**Goal.** Show how an official land record would sit beside the assessment without d.LAND becoming a copy of the register (brief §2: JKPTG holds authoritative land status). A parcel stores only a reference to its land record. The assessment page looks the record up on the server, from a **mock** MyLAND source inside the app, shows it beside the parcel's own facts and names every difference. Nothing from the record is ever copied into the parcel. The source sits behind one interface, `LandRecordSource`, so a real connection can replace the mock later, after D26 (ARCHITECTURE.md §10.10, D30).
+
+**Decisions taken with the owner (7 Dec 2026, D30)**
+- **Read-only, by reference.** A parcel stores only `land_record_ref`, in the form `MOCK-<state code>-<nnnnn>`, so a real reference cannot be typed in. An administrator sets it on the Facts tab.
+- **Never copied.** The record is fetched on the server for each request and shown beside the parcel's facts, with each difference named ("Area differs: 2.80 ha here, 2.75 ha in the land record"). To make the parcel agree, an administrator edits it, and that edit is logged like any other.
+- **Mock only.** `LAND_RECORD_SOURCE` chooses the source, and `mock` is the only accepted value. Any other value stops the app at start-up with a message naming D26. The mock reads invented records from `data/mock-land-records.json` inside the app, so no network request is made and the security headers do not change.
+- **File names.** The ticket 35 file check refuses any tracked file whose name contains `myland`, so code and data use `land-record`, and only the screen text says "MyLAND". The check is not changed.
+
+**Further choices (Claude's defaults, for the owner to overrule)**
+- **The reference.** It must use the parcel's own state code (`MOCK-SEL-…` on a Selangor parcel) and five digits. Lower case is accepted and stored upper case, and blank means no land record. It is not looked up when it is saved: a reference that the source does not hold is saved, and the panel says "not found". Two parcels may name the same reference.
+- **Estimated lots (D25)** have no land record, and none can be set: an estimated lot is a share of a learning figure, not a lot. Their facts stay fixed, as before.
+- **The Add form** (ticket 39) gets the same field, because it shares the Facts fields.
+- **What is compared.** District, area and title status. Area is compared at two decimal places. Title status is compared as text, ignoring letter case and spaces at either end, and "not recorded" on either side counts as a difference. State always agrees, because the reference carries the state code and the record is checked against it. The record's land use, encumbrances and record date are shown, with nothing to compare them with.
+- **Where the panel goes.** On the assessment page, below the decision summary and above Documents, for every signed-in user. It has a table with the parcel's value and the land record's value side by side, the differences in words above it, and a note that the record is an invented sample from a mock source. When there are differences, administrators also get an **Edit parcel facts** link.
+- **When the source fails.** If a lookup throws, the panel says the land record could not be read just now, and the rest of the page still loads. The error goes to the server log without the reference.
+- **No setting means mock.** An unset or blank `LAND_RECORD_SOURCE` uses the mock. Any other value stops the app.
+
+**Scope**
+- **Database** (`0014_land_record_ref.sql`): `parcels.land_record_ref text NULL`, with a check on its form (`^MOCK-[A-Z]{3}-[0-9]{5}$`) and a check that an estimated lot has none. Grants to `dland_app`: `UPDATE` and `INSERT` on that one column. `npm run db:check` checks this exactly. No new table.
+- **Types and validation:** `Parcel` gains an optional `landRecordRef` (absent when there is none, as `estimateOf` is). `validateParcels` checks its form and state code, and refuses one on an estimated lot. Some synthetic parcels in `data/parcels.json` get a reference, and the round-trip test still deep-equals the file.
+- **The facts:** `landRecordRef` joins the Facts form (`validateFactsEdit`, `factsToForm`, `pickFacts`, `describeFactChanges`, with "Land record reference: None → MOCK-…" in the history). It goes through the one parcel write path (`writeParcel`, `createParcel`, the seed's rows), so undo, revert, history and Recent changes cover it.
+- **The source** (`lib/land-records/`):
+  - `source.ts`: the `LandRecordSource` interface (`getByReference(ref): Promise<LandRecordResult>`: a record, `not_found` or `unavailable`), the `LandRecord` type, the reference format, and `landRecordSourceSetting(env)`, which accepts unset, blank or `mock` and throws a message naming D26 for anything else.
+  - `records.ts`: `validateLandRecords(data)`, which checks the mock file like the parcel data: the reference form, a state that matches the reference's code, unique references, a district, an area above 0, a title status, a land use, a list of encumbrances, a real record date, and `synthetic: true`.
+  - `mock-source.ts`: `MockLandRecordSource`, built from validated records. It answers from memory, so it makes no network request.
+  - `compare.ts`: `buildLandRecordView(parcel, result)`, which is pure and returns the panel's rows, its differences in words, and its state (no reference, an estimated lot, found, not found, unavailable).
+  - `server.ts` (`server-only`): `landRecordSource()`, which reads the setting and the mock file once, and `lookUpLandRecord(ref)`, which turns a thrown error into `unavailable`.
+- **Start-up:** `instrumentation.ts` calls the setting check and loads the mock file in `register()`, so a wrong `LAND_RECORD_SOURCE` or a broken mock file stops the server before it handles a request. `.env.example` lists `LAND_RECORD_SOURCE=mock`.
+- **Screens**
+  - **Facts tab and Add form:** a **Land record reference** field with the hint "From the mock MyLAND source, such as MOCK-SEL-00017. Leave blank if there is none." Errors appear beside the field, as for the other facts.
+  - **Assessment page:** the **Land record (mock MyLAND)** panel, described above, as a labelled section with a heading. Its table has a caption and header cells, scrolls inside a labelled region at 360 px, and marks each difference with text ("Differs"), never by colour alone.
+- **Docs:** ARCHITECTURE.md §9.2 (the column), §9.4 (the rules), §10.10 (as built), §16 (the grant); README (Land records); `docs/demo-check.md` (the land record check); `.env.example`.
+
+**Acceptance criteria**
+- [ ] Unit tests check that:
+  - `validateFactsEdit` accepts a reference in the parcel's state, blank as none and lower case stored upper case, and refuses a wrong form, another state's code and control characters;
+  - `validateParcels` accepts a parcel with a good reference and refuses a bad form, another state's code, and a reference on an estimated lot; `validateParcelEdit` refuses setting one on an estimated lot;
+  - `describeFactChanges` names a reference that was set, changed or cleared;
+  - `validateLandRecords` accepts `data/mock-land-records.json` and refuses each broken field, a state that does not match its code, and a repeated reference;
+  - `MockLandRecordSource` finds a record, and answers `not_found` for an unknown or badly formed reference;
+  - `landRecordSourceSetting` accepts unset, blank and `mock`, and throws for anything else, naming D26; `register()` in `instrumentation.ts` throws with a wrong setting;
+  - `buildLandRecordView` names a district, area and title difference, treats "not recorded" as a difference, reports no differences when all agree, and handles no reference, an estimated lot, not found and unavailable;
+  - `lookUpLandRecord` turns a thrown error into `unavailable`;
+  - no rendered panel text contains a banned word.
+- [ ] Integration tests (`npm run test:db`) check that:
+  - a Facts save sets, changes and clears the reference, adds 1 to the version, and logs it; undo and revert put it back;
+  - the database refuses a bad form, and a reference on an estimated lot;
+  - as `dland_app`, the column can be updated and inserted; `db:check` passes with the new grants and fails if one is widened;
+  - the round-trip test still deep-equals `data/parcels.json`.
+- [ ] Playwright, at 1280 px and 360 px, signed in as the test admin, on a parcel no other test uses, ending with that parcel back at its original:
+  - set the reference on the Facts tab, open the assessment page and see the land record with its differences named, and see that the parcel's own facts did not change;
+  - a reference in another state's form is refused beside the field;
+  - a seeded parcel whose reference the source does not hold shows "not found";
+  - clear the reference, and see the panel say there is none;
+  - signed in as the test user, the panel shows and no edit link does.
+- [ ] The accessibility check (axe) reports no issues on an assessment page with a land record and differences.
+- [ ] `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:db` and `npm run check:files` pass.
+- [ ] README and ARCHITECTURE.md match what was built.
+
+**Architecture:** §9.2, §9.4, §10.10, §14 (D26, D30), §16.

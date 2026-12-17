@@ -1,0 +1,71 @@
+{
+  "note": "Invented sample land records for the mock MyLAND source (ticket 44, D30). None is a real land record: every reference, title, area, use and encumbrance here is made up for the demonstration. d.LAND is not connected to the MyLAND system.",
+  "records": [
+    {
+      "reference": "MOCK-SEL-40217",
+      "state": "Selangor",
+      "district": "Hulu Langat",
+      "areaHa": 1.2,
+      "titleStatus": "Federal land, works depot (synthetic)",
+      "landUse": "Building (synthetic)",
+      "encumbrances": [],
+      "recordDate": "2026-06-30",
+      "synthetic": true
+    },
+    {
+      "reference": "MOCK-SEL-40299",
+      "state": "Selangor",
+      "district": "Sepang",
+      "areaHa": 8.75,
+      "titleStatus": "Federal land, reserved for transport (synthetic)",
+      "landUse": "Building (synthetic)",
+      "encumbrances": ["Utility easement along the northern boundary (synthetic)"],
+      "recordDate": "2026-05-14",
+      "synthetic": true
+    },
+    {
+      "reference": "MOCK-PRK-31018",
+      "state": "Perak",
+      "district": "Manjung",
+      "areaHa": 9.38,
+      "titleStatus": "Federal land, reserved for higher education (synthetic)",
+      "landUse": "Building (synthetic)",
+      "encumbrances": [],
+      "recordDate": "2026-03-02",
+      "synthetic": true
+    },
+    {
+      "reference": "MOCK-KDH-12023",
+      "state": "Kedah",
+      "district": "Kota Setar",
+      "areaHa": 5.2,
+      "titleStatus": "Federal land, reserved for government offices (synthetic)",
+      "landUse": "Building (synthetic)",
+      "encumbrances": ["Caveat lodged by a state agency (synthetic)", "Lease of part to a utility company (synthetic)"],
+      "recordDate": "2025-11-20",
+      "synthetic": true
+    },
+    {
+      "reference": "MOCK-NSN-20626",
+      "state": "Negeri Sembilan",
+      "district": "Port Dickson",
+      "areaHa": 11.25,
+      "titleStatus": "Federal land, reserved for defence (synthetic)",
+      "landUse": "Building (synthetic)",
+      "encumbrances": [],
+      "recordDate": "2026-08-18",
+      "synthetic": true
+    },
+    {
+      "reference": "MOCK-PHG-50007",
+      "state": "Pahang",
+      "district": "Kuantan",
+      "areaHa": 22,
+      "titleStatus": "Federal land, reserved for agriculture (synthetic)",
+      "landUse": "Agriculture (synthetic)",
+      "encumbrances": [],
+      "recordDate": "2026-01-09",
+      "synthetic": true
+    }
+  ]
+}

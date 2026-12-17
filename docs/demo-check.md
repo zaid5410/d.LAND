@@ -2,6 +2,24 @@
 
 Repeat the ARCHITECTURE.md §12.5 check on production before each demonstration. The latest check comes first.
 
+## Ticket 44: the land record from a mock MyLAND source
+
+Ticket 44 (D30) adds a land record reference to each parcel (`MOCK-<state code>-<nnnnn>`, set on the Facts tab) and a **Land record (mock MyLAND)** panel on the assessment page: the invented record from a mock source inside the app, beside the parcel's own facts, with each difference named. Nothing is copied into the parcel, and `LAND_RECORD_SOURCE` accepts only `mock` (D26).
+
+### 1. Automated, on the branch
+
+Run locally against a freshly migrated and seeded Postgres 16 (109 parcels, 4 of them with a seeded reference):
+
+- `npm run check:files`, lint, typecheck, `npm run build`, `npm run db:check` (as the app role, with the new grant) and `npm run check:bundle` pass.
+- Unit tests: 2,073 passed, including the reference rules (form, own state code, lower case stored upper case, blank as none, none on an estimated lot), clearing a reference (`withFacts`), the mock file's checks, the mock source, the setting check and `register()`, the comparison (district, area at two decimal places, title, "not recorded"), an unavailable source, and no banned word in any panel state.
+- Integration tests (`npm run test:db`): 472 passed. As the app role, a Facts save sets, changes and clears a reference and logs it; undo and revert put it back; a parcel is added with one; the database refuses a bad form and a reference on an estimated lot; `db:check` fails with a wider grant or without this one.
+- Browser tests: 444 passed (46 skipped by project, as before), 6 of them in `tests/e2e/land-records.spec.ts`. At 1280 px and 360 px, each on a parcel no other journey uses: another state's code is refused beside the field; a reference typed in lower case is saved upper case and logged; the panel names the area difference and the parcel's area is unchanged; clearing it shows "No land record reference". A seeded reference the mock does not hold shows "not found". As the test user, the panel shows two differences with no edit link, and the axe scan reports no issues.
+- `next start` with `LAND_RECORD_SOURCE=myland` exits with code 1 and the D26 message.
+
+### 2. Production
+
+To be done after the merge, on the deployed `main`. Check that Vercel's build applied `0014_land_record_ref.sql`, that `/assessment/DL-KDH-023` shows two differences and `/assessment/DL-TRG-024` "not found", and that `LAND_RECORD_SOURCE` is unset or `mock`.
+
 ## Ticket 43: land reports that update the checks
 
 Ticket 43 (D29) adds a **land report** page for administrators (`/admin/parcels/[id]/report`): an inspection date, findings on some of the six Gate 1 criteria citing the parcel's sample documents, and the options they apply to, with an outcome preview. A report updates those checks and adds the cited document versions to the evidence, as one parcel change that Undo reverses; the report stays listed, marked Undone. Reports are stored in `land_reports` (`0013_land_reports.sql`).
