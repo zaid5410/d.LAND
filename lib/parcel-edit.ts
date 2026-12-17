@@ -24,6 +24,7 @@ import {
   type Utilisation,
 } from "./types";
 import { isIsoDate, MALAYSIA_BOUNDS, UTILISATIONS, validateParcels } from "./validation";
+import { isLandRecordRef, LAND_RECORD_REF_EXAMPLE, landRecordRefPrefix } from "./land-records/reference";
 
 // Editing a parcel in the app (tickets 37 and 38; ARCHITECTURE.md §9.4, §10.7, D27).
 //
@@ -52,6 +53,7 @@ export const FACT_FIELDS = [
   "areaHa",
   "utilisation",
   "titleStatus",
+  "landRecordRef",
   "annualHoldingCostMyr",
   "indicativeValueMyr",
   "location",
@@ -67,6 +69,7 @@ export const FACT_LABELS: Readonly<Record<FactField, string>> = {
   areaHa: "Area (ha)",
   utilisation: "Utilisation",
   titleStatus: "Title status",
+  landRecordRef: "Land record reference",
   annualHoldingCostMyr: "Annual holding cost (RM)",
   indicativeValueMyr: "Indicative value (RM)",
   location: "Location",
@@ -132,6 +135,8 @@ export interface FactsForm {
   areaHa: string;
   utilisation: string;
   titleStatus: string;
+  /** The mock MyLAND reference (ticket 44). Blank means none. */
+  landRecordRef: string;
   annualHoldingCostMyr: string;
   indicativeValueMyr: string;
   lat: string;
@@ -145,6 +150,7 @@ const FORM_FIELDS = [
   "areaHa",
   "utilisation",
   "titleStatus",
+  "landRecordRef",
   "annualHoldingCostMyr",
   "indicativeValueMyr",
   "lat",
@@ -174,6 +180,7 @@ export function factsToForm(parcel: ParcelFacts): FactsForm {
     areaHa: String(parcel.areaHa),
     utilisation: parcel.utilisation,
     titleStatus: parcel.titleStatus ?? "",
+    landRecordRef: parcel.landRecordRef ?? "",
     annualHoldingCostMyr: parcel.annualHoldingCostMyr === null ? "" : String(parcel.annualHoldingCostMyr),
     indicativeValueMyr: parcel.indicativeValueMyr === null ? "" : String(parcel.indicativeValueMyr),
     lat: parcel.location === null ? "" : String(parcel.location.lat),
@@ -231,6 +238,30 @@ function parseCoordinate(raw: string, min: number, max: number): Parsed<number> 
   return { ok: true, value };
 }
 
+/**
+ * A land record reference (ticket 44, D30): blank means none (undefined).
+ * Lower case is accepted and stored upper case. With a known `state`, the
+ * reference must carry its code; without one (the Add form before a state is
+ * chosen) only the form is checked.
+ */
+function parseLandRecordRef(raw: string, state: string): Parsed<string | undefined> {
+  const value = raw.trim();
+  if (value === "") return { ok: true, value: undefined };
+  if (CONTROL.test(value)) return { ok: false, error: "Remove line breaks, tabs and other control characters." };
+  const ref = value.toUpperCase();
+  const prefix = landRecordRefPrefix(state);
+  if (!isLandRecordRef(ref)) {
+    return {
+      ok: false,
+      error: `Use the mock form ${prefix ?? "MOCK-<state code>-"}nnnnn, with five digits, such as ${prefix ? `${prefix}00001` : LAND_RECORD_REF_EXAMPLE}. Leave blank if there is none.`,
+    };
+  }
+  if (prefix !== null && !ref.startsWith(prefix)) {
+    return { ok: false, error: `Use this parcel's own state code: the reference starts with ${prefix}.` };
+  }
+  return { ok: true, value: ref };
+}
+
 function parseVersion(raw: unknown): number | null {
   if (typeof raw !== "number" || !Number.isSafeInteger(raw) || raw < 0) return null;
   return raw;
@@ -277,6 +308,7 @@ export function validateFactsEdit(input: unknown, state: string): FactsEditResul
   const utilisation = (UTILISATIONS as readonly string[]).includes(utilisationText) ? (utilisationText as Utilisation) : null;
   if (utilisation === null) errors.utilisation ??= "Choose a utilisation from the list.";
   const titleStatus = take("titleStatus", parseText(text("titleStatus"), { required: false }));
+  const landRecordRef = take("landRecordRef", parseLandRecordRef(text("landRecordRef"), state));
   const amount = { required: false, max: AMOUNT_MAX_MYR, places: AMOUNT_DECIMALS, positive: false, unit: "ringgit" } as const;
   const annualHoldingCostMyr = take("annualHoldingCostMyr", parseAmount(text("annualHoldingCostMyr"), amount));
   const indicativeValueMyr = take("indicativeValueMyr", parseAmount(text("indicativeValueMyr"), amount));
@@ -319,6 +351,8 @@ export function validateFactsEdit(input: unknown, state: string): FactsEditResul
         annualHoldingCostMyr: annualHoldingCostMyr ?? null,
         indicativeValueMyr: indicativeValueMyr ?? null,
         location: location ?? null,
+        // Absent, not undefined, when there is none, as in data/parcels.json.
+        ...(landRecordRef === undefined ? {} : { landRecordRef }),
       },
       version: version!,
     },
@@ -360,7 +394,19 @@ export function pickFacts(parcel: ParcelFacts): ParcelFacts {
     annualHoldingCostMyr: parcel.annualHoldingCostMyr,
     indicativeValueMyr: parcel.indicativeValueMyr,
     location: parcel.location === null ? null : { lat: parcel.location.lat, lng: parcel.location.lng },
+    ...(parcel.landRecordRef === undefined ? {} : { landRecordRef: parcel.landRecordRef }),
   };
+}
+
+/**
+ * `parcel` with its facts replaced by `facts`, every other field kept. A fact
+ * that is absent from `facts` is absent from the result: a cleared land record
+ * reference (ticket 44) is removed, not kept from `parcel`.
+ */
+export function withFacts<P extends Parcel>(parcel: P, facts: ParcelFacts): P {
+  const rest: P = { ...parcel };
+  for (const field of FACT_FIELDS) delete rest[field];
+  return { ...rest, ...pickFacts(facts) };
 }
 
 /** Whether two parcels have the same facts. */
@@ -513,6 +559,8 @@ function showFact(field: FactField, parcel: ParcelFacts): string {
       return parcel.location === null ? NOT_RECORDED : `${parcel.location.lat}° N, ${parcel.location.lng}° E`;
     case "titleStatus":
       return parcel.titleStatus ?? NOT_RECORDED;
+    case "landRecordRef":
+      return parcel.landRecordRef ?? "None";
     default:
       return parcel[field];
   }
@@ -1260,6 +1308,7 @@ export function emptyNewParcelForm(): NewParcelForm {
     areaHa: "",
     utilisation: "",
     titleStatus: "",
+    landRecordRef: "",
     annualHoldingCostMyr: "",
     indicativeValueMyr: "",
     lat: "",

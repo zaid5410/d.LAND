@@ -99,6 +99,7 @@ interface ParcelRow {
   lat: number | null;
   lng: number | null;
   estimate_of: EstimateSource | null;
+  land_record_ref: string | null;
 }
 
 interface EvidenceRow {
@@ -171,7 +172,7 @@ async function loadParcels(client: Queryable, parcelId: string | null, includeAr
     `SELECT id, state, district, ministry, area_ha::float8 AS area_ha, utilisation, title_status,
             annual_holding_cost_myr::float8 AS annual_holding_cost_myr,
             indicative_value_myr::float8 AS indicative_value_myr,
-            lat::float8 AS lat, lng::float8 AS lng, estimate_of
+            lat::float8 AS lat, lng::float8 AS lng, estimate_of, land_record_ref
        FROM parcels
       WHERE ($1::text IS NULL OR id = $1::text) AND ($2::boolean OR archived_at IS NULL)
       ORDER BY id COLLATE "C"`,
@@ -354,6 +355,8 @@ function assemble(t: Tables): Parcel[] {
     options: optionsByParcel.get(row.id) ?? [],
     // Absent, not undefined, on a synthetic parcel, so it matches parcels.json.
     ...(row.estimate_of === null ? {} : { estimateOf: row.estimate_of }),
+    // Ticket 44: absent when there is none, as in parcels.json.
+    ...(row.land_record_ref === null ? {} : { landRecordRef: row.land_record_ref }),
   }));
 }
 

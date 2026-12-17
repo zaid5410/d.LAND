@@ -1,7 +1,7 @@
 // What the app's database role may and may not do (ARCHITECTURE.md §16;
 // db/migrations/0002_app_role.sql, 0003_accounts.sql, 0005_account_admin.sql,
 // 0007_parcel_edits.sql, 0009_parcel_add_archive.sql, 0010_content_edits.sql,
-// 0011_documents.sql and 0013_land_reports.sql).
+// 0011_documents.sql, 0013_land_reports.sql and 0014_land_record_ref.sql).
 // Used by `npm run db:check`.
 
 export interface PrivilegeRow {
@@ -63,6 +63,8 @@ export const EXPECTED_COLUMN_PRIVILEGES: Readonly<Record<string, Readonly<Record
   // naming only the columns a new parcel needs, so `synthetic`, `estimate_of`
   // and `version` keep their defaults; and archives or restores one. Still no
   // DELETE (EXPECTED_PRIVILEGES).
+  // Ticket 44 (0014_land_record_ref.sql): an administrator sets a parcel's
+  // mock land record reference, when editing or adding it.
   parcels: {
     INSERT: [
       "id",
@@ -76,6 +78,7 @@ export const EXPECTED_COLUMN_PRIVILEGES: Readonly<Record<string, Readonly<Record
       "indicative_value_myr",
       "lat",
       "lng",
+      "land_record_ref",
       "created_by",
       "updated_at",
       "updated_by",
@@ -90,6 +93,7 @@ export const EXPECTED_COLUMN_PRIVILEGES: Readonly<Record<string, Readonly<Record
       "indicative_value_myr",
       "lat",
       "lng",
+      "land_record_ref",
       "version",
       "updated_at",
       "updated_by",

@@ -49,6 +49,7 @@ export default defineConfig({
         "recent-changes.spec.ts",
         "documents.spec.ts",
         "land-reports.spec.ts",
+        "land-records.spec.ts",
       ],
       dependencies: ["setup"],
     },
@@ -190,6 +191,23 @@ export default defineConfig({
       name: "admin-documents-360",
       use: { ...devices["Desktop Chrome"], viewport: { width: 360, height: 800 }, ...SIGNED_IN_ADMIN },
       testMatch: ["documents.spec.ts"],
+      dependencies: ["setup", "admin-changes-1280", "admin-changes-360"],
+    },
+    // The land record from the mock MyLAND source (ticket 44) at 1280 px and
+    // 360 px, signed in as the test admin (and, for one test, as the test
+    // user). Each width links its own parcel, which no other journey uses, and
+    // puts it back as seeded. The links write parcel history, so they start
+    // after Recent changes, whose first entry must be its own edit.
+    {
+      name: "admin-land-records-1280",
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 }, ...SIGNED_IN_ADMIN },
+      testMatch: ["land-records.spec.ts"],
+      dependencies: ["setup", "admin-changes-1280", "admin-changes-360"],
+    },
+    {
+      name: "admin-land-records-360",
+      use: { ...devices["Desktop Chrome"], viewport: { width: 360, height: 800 }, ...SIGNED_IN_ADMIN },
+      testMatch: ["land-records.spec.ts"],
       dependencies: ["setup", "admin-changes-1280", "admin-changes-360"],
     },
     // Editing the figures, banner and method wording (ticket 40) at 1280 px

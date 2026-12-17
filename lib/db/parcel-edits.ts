@@ -11,6 +11,7 @@ import {
   validateNewParcelForm,
   validateOptionsEdit,
   validateParcelEdit,
+  withFacts,
   type ChangeEventName,
   type NewParcelErrors,
 } from "../parcel-edit";
@@ -122,7 +123,7 @@ export async function writeParcel(
     `UPDATE parcels
         SET district = $3, ministry = $4, area_ha = $5, utilisation = $6, title_status = $7,
             annual_holding_cost_myr = $8, indicative_value_myr = $9, lat = $10, lng = $11,
-            version = version + 1, updated_at = now(), updated_by = $12
+            land_record_ref = $13, version = version + 1, updated_at = now(), updated_by = $12
       WHERE id = $1 AND version = $2
      RETURNING version`,
     [
@@ -138,6 +139,7 @@ export async function writeParcel(
       after.location?.lat ?? null,
       after.location?.lng ?? null,
       userId,
+      after.landRecordRef ?? null,
     ],
   );
   const updated = rows[0] as { version: number } | undefined;
@@ -223,7 +225,7 @@ export async function saveParcelFacts(id: unknown, input: unknown, userId: strin
         if (sent !== null && sent !== version) return conflict;
         return { ok: false, reason: "invalid", errors: form.errors };
       }
-      return { draft: { ...parcel, ...form.data.facts }, version: form.data.version, nothing: NOTHING_CHANGED };
+      return { draft: withFacts(parcel, form.data.facts), version: form.data.version, nothing: NOTHING_CHANGED };
     }),
   );
 }
@@ -378,8 +380,8 @@ export async function createParcel(input: unknown, userId: string): Promise<Crea
     await client.query(
       `INSERT INTO parcels
          (id, state, district, ministry, area_ha, utilisation, title_status,
-          annual_holding_cost_myr, indicative_value_myr, lat, lng, created_by, updated_at, updated_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, now(), $12)`,
+          annual_holding_cost_myr, indicative_value_myr, lat, lng, land_record_ref, created_by, updated_at, updated_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $13, $12, now(), $12)`,
       [
         parcel.id,
         parcel.state,
@@ -393,6 +395,7 @@ export async function createParcel(input: unknown, userId: string): Promise<Crea
         parcel.location?.lat ?? null,
         parcel.location?.lng ?? null,
         userId,
+        parcel.landRecordRef ?? null,
       ],
     );
     const childRows = toRows([parcel]);
