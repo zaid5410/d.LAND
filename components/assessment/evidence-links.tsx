@@ -4,6 +4,13 @@ import { formatDate } from "@/lib/format";
 import type { EvidenceRef } from "@/lib/assessment";
 
 /**
+ * Each link is at least 24 by 24 px (WCAG 2.2, 2.5.8 Target Size). In the
+ * narrow evidence column a download link wraps under its ID, and smaller links
+ * would then sit too close together (found by ticket 43's production check).
+ */
+const TARGET = "inline-block min-h-6 min-w-6 leading-6";
+
+/**
  * The evidence a check or rating cites. Each ID links to the parcel's evidence
  * in the land register, and carries its description for screen readers and as
  * a tooltip. An item a land report linked to a document (ticket 43) also
@@ -19,14 +26,14 @@ export function EvidenceLinks({ parcelId, evidence }: { parcelId: string; eviden
           : "not found in this parcel's evidence";
         return (
           <span key={`${e.id}-${i}`}>
-            <Link href={`/land?parcel=${encodeURIComponent(parcelId)}`} title={text}>
+            <Link href={`/land?parcel=${encodeURIComponent(parcelId)}`} title={text} className={TARGET}>
               {e.id}
               <span className="sr-only">: {text}</span>
             </Link>
             {e.document && (
               <>
                 {" "}
-                <a href={documentHref(e.document.id, e.document.version)} download data-testid="evidence-download">
+                <a href={documentHref(e.document.id, e.document.version)} download data-testid="evidence-download" className={TARGET}>
                   (download<span className="sr-only"> version {e.document.version} of the document {e.id} cites</span>)
                 </a>
               </>
