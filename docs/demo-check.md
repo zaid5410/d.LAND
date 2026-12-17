@@ -18,7 +18,24 @@ Run locally against a freshly migrated and seeded Postgres 16 (109 parcels, 4 of
 
 ### 2. Production
 
-To be done after the merge, on the deployed `main`. Check that Vercel's build applied `0014_land_record_ref.sql`, that `/assessment/DL-KDH-023` shows two differences and `/assessment/DL-TRG-024` "not found", and that `LAND_RECORD_SOURCE` is unset or `mock`.
+**Passed, after a recheck of one step.** Run on 17 Dec 2026 (01:12–01:17 UTC) on https://dland-sooty.vercel.app, serving `main` at commit `5110135` (this ticket, merged).
+
+Vercel's build applied `0014_land_record_ref.sql` (`npm run db:migrate` in `vercel.json`). `LAND_RECORD_SOURCE` is not set on production, so the mock source is used. Before the check, production held 109 parcels, 30 `change_log` entries and 13 `action_history` entries. No parcel had a reference: the seed, which adds the four sample references, does not run on production. So the check set the two references it needed on the Facts tab, as an administrator would.
+
+The check used Playwright, signed in through the login form as the temporary administrator and user from ticket 32 (`@example.test`). Both accounts were re-enabled with new passwords for the check, used in separate browser contexts, and disabled again afterwards.
+
+- [x] At 1280 px, the administrator sees the **Land record (mock MyLAND)** panel on `/assessment/DL-KDH-023` with "No land record reference is set for this parcel." The axe scan reports no issues.
+- [x] On the Facts tab, `MOCK-PRK-00001` (another state's code) is refused beside the field.
+- [x] `mock-kdh-12023`, typed in lower case, is saved as `MOCK-KDH-12023` and logged as "Land record reference: None → MOCK-KDH-12023".
+- [x] `/assessment/DL-KDH-023` names 2 differences: "District differs: “Kubang Pasu” here, “Kota Setar” in the land record." and the title status. It shows the **Edit parcel facts** link, and no banned word. The axe scan reports no issues. The parcel's area and district are unchanged.
+- [x] `DL-TRG-024` set to `MOCK-TRG-00099` shows "The mock source holds no land record with the reference MOCK-TRG-00099." The axe scan reports no issues.
+- [x] At 360 px, the administrator sees the panel's table region with no sideways page scroll. The axe scan reports no issues.
+- [x] At 1280 px and 360 px, the user sees the 2 differences, with no edit link and no banned word. The axe scan reports no issues.
+- [x] Signed out, `/assessment/DL-KDH-023` goes to the sign-in page.
+
+The first run made 9 checks and passed 8. The one that failed was "saved upper case": the script read the field the moment "Saved." appeared, before the form had re-rendered, and got the typed `mock-kdh-12023`. The database showed `MOCK-KDH-12023`, logged once, and the next check had already found it on the assessment page. A recheck reloaded the Facts tab and passed: the field shows `MOCK-KDH-12023`, with the history entry.
+
+**Afterwards:** production keeps the two references, which match the seed: `DL-KDH-023` → `MOCK-KDH-12023` and `DL-TRG-024` → `MOCK-TRG-00099`. The 2 edits are logged in `change_log` (32 entries in all), and each can be undone. `DL-SEL-017` and `DL-PRK-018`, which the seed also links, have no reference on production. `action_history` (13) and the parcels (109) are unchanged. The two temporary accounts are disabled again, their sessions are deleted, and the passwords are deleted. The check script is not committed, because it signs in to production and changes data.
 
 ## Ticket 43: land reports that update the checks
 
