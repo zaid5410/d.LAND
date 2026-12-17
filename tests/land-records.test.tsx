@@ -130,6 +130,15 @@ describe("lookUpLandRecord", () => {
     log.mockRestore();
   });
 
+  it("gives unavailable, not an error, when the source cannot be built", async () => {
+    vi.stubEnv("LAND_RECORD_SOURCE", "myland");
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await lookUpLandRecord("MOCK-SEL-40217")).toEqual({ status: "unavailable" });
+    expect(log).toHaveBeenCalledWith("Land record lookup failed: Error");
+    log.mockRestore();
+    vi.unstubAllEnvs();
+  });
+
   it("passes a record through", async () => {
     expect((await lookUpLandRecord("MOCK-SEL-40217")).status).toBe("found");
   });

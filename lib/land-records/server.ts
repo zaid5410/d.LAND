@@ -28,13 +28,14 @@ export function landRecordSource(env: Readonly<Record<string, string | undefined
 }
 
 /**
- * Looks one record up. A source that throws (or, later, a real connection
- * that fails) gives `unavailable`, so the rest of the page still loads. The
- * log line leaves the reference out.
+ * Looks one record up. A source that throws or cannot be built (or, later, a
+ * real connection that fails) gives `unavailable`, so the rest of the page
+ * still loads. The log line leaves the reference out.
  */
-export async function lookUpLandRecord(ref: string, from: LandRecordSource = landRecordSource()): Promise<LandRecordResult> {
+export async function lookUpLandRecord(ref: string, from?: LandRecordSource): Promise<LandRecordResult> {
   try {
-    return await from.getByReference(ref);
+    // Built inside the try, so a setting or mock file that fails here still gives "unavailable".
+    return await (from ?? landRecordSource()).getByReference(ref);
   } catch (error) {
     console.error(`Land record lookup failed: ${error instanceof Error ? error.name : "unknown error"}`);
     return { status: "unavailable" };
