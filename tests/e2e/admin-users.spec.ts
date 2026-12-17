@@ -37,10 +37,12 @@ async function signIn(page: Page, email: string, password: string) {
   await page.goto("/login");
   await page.getByLabel("Email address").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
-  await Promise.all([
+  const [response] = await Promise.all([
     page.waitForResponse((r) => r.request().method() === "POST" && new URL(r.url()).pathname === "/login"),
     page.getByRole("button", { name: "Sign in" }).click(),
   ]);
+  // Wait for the whole reply, not only its headers: see signIn in auth.spec.ts.
+  await response.finished();
 }
 
 const accountRow = (page: Page, who: TestAccount) => page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: who.name }) });

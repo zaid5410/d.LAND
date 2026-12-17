@@ -32,10 +32,15 @@ test.afterAll(async () => {
 async function signIn(page: Page, email: string, password: string) {
   await page.getByLabel("Email address").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
-  await Promise.all([
+  const [response] = await Promise.all([
     page.waitForResponse((r) => r.request().method() === "POST" && new URL(r.url()).pathname === "/login"),
     page.getByRole("button", { name: "Sign in" }).click(),
   ]);
+  // Wait for the whole reply, not only its headers. Next.js can send a Server
+  // Action's headers before the action has finished, so a next attempt could
+  // start while this one's failed sign-in was still being recorded, and a right
+  // password could then get in before the lock was set.
+  await response.finished();
 }
 
 /** The sign-in form's error. (Next.js's route announcer is also an alert.) */
