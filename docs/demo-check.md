@@ -53,7 +53,7 @@ Run locally against a freshly migrated and seeded Postgres 16 (109 parcels, 18 l
 
 ### 2. Production
 
-**Failed: one accessibility issue.** Every other check passed, two of them after a recheck. Run on 17 Dec 2026 (01:55–02:01 UTC) on https://dland-sooty.vercel.app, serving `main` at commit `fe9a3b4` (tickets 43 and 44, merged, and ticket 44's record).
+**Passed, after a fix.** The first check failed on one accessibility issue, and every other check passed, two of them after a recheck. The issue was fixed (zaid5410/d.land#71) and passed a check on production (see **After the fix**, below). The first check ran on 17 Dec 2026 (01:55–02:01 UTC) on https://dland-sooty.vercel.app, serving `main` at commit `fe9a3b4` (tickets 43 and 44, merged, and ticket 44's record).
 
 Vercel's build had applied `0013_land_reports.sql` (`npm run db:migrate` in `vercel.json`). Before the check, production held 109 parcels, 32 `change_log` entries, 13 `action_history` entries, no land reports and one document (ticket 42's archived sample). Parcel `DL-LBN-016`, which the check used, was as seeded: version 0, no history and no documents.
 
@@ -79,11 +79,26 @@ The check used Playwright, signed in through the login form as the temporary adm
 - [x] The assessment page shows the check back to Unknown.
 - [x] The sample document is archived after confirmation.
 
-**The accessibility issue.** On the assessment page at 1280 px, while a report's evidence is cited, axe reports `target-size` (WCAG 2.2, 2.5.8), serious, on the evidence ID link (`E7`) in the Gate 1 table: "Target has insufficient size (16.3px by 17px, should be at least 24px by 24px)" and "Safe clickable space has a diameter of 23px instead of at least 24px". In `components/assessment/evidence-links.tsx`, ticket 43 puts the "(download)" link one space after the evidence ID. In the narrow evidence column, it wraps onto the line directly below the ID, at the same left edge (both 17 px tall), so the two links are too close. At 360 px the checks are cards and the scan reports no issues. The same page passes axe once the report is undone, as it did in ticket 44's check. The ticket 43 browser tests did not catch it because they run axe on the report page, not on the assessment page with a report in effect. The issue is not fixed here; it needs a fix on its own branch.
+**The accessibility issue.** On the assessment page at 1280 px, while a report's evidence is cited, axe reports `target-size` (WCAG 2.2, 2.5.8), serious, on the evidence ID link (`E7`) in the Gate 1 table: "Target has insufficient size (16.3px by 17px, should be at least 24px by 24px)" and "Safe clickable space has a diameter of 23px instead of at least 24px". In `components/assessment/evidence-links.tsx`, ticket 43 puts the "(download)" link one space after the evidence ID. In the narrow evidence column, it wraps onto the line directly below the ID, at the same left edge (both 17 px tall), so the two links are too close. At 360 px the checks are cards and the scan reports no issues. The same page passes axe once the report is undone, as it did in ticket 44's check. The ticket 43 browser tests did not catch it because they run axe on the report page, not on the assessment page with a report in effect. It was fixed on its own branch (zaid5410/d.land#71), and checked again below.
 
 The first run made 19 checks, one per line above, and passed 15. Two failures were the accessibility issue. The other two, "Land report submitted." and "Undone.", were the script's: it waited 5 seconds for each notice, and production took longer. Both actions had succeeded: the next checks found the report In effect, then Undone with the check back to Unknown. A recheck at 1280 px in the same session waited 15 seconds and made 5 checks. It restored the sample document, submitted the same report (passing the "Land report submitted." line above, with 2 reports now listed), ran axe on the assessment page (the same `target-size` issue), undid it ("Undone.", both reports Undone, the check back to Unknown), and archived the document again. It passed 4 of the 5.
 
 **Afterwards:** `DL-LBN-016` holds the same checks and evidence as before the check (version 4 after the two reports and their undos). It lists 2 land reports, both Undone. Production holds 2 documents, both archived: ticket 42's, and this check's PNG (one version, marked sample). `change_log` has 8 new entries (40 in all): upload, report, undo, archive, then restore, report, undo, archive. `action_history` (13) and the parcels (109) are unchanged. The two temporary accounts are disabled again, their sessions are deleted, their password hashes are replaced, and the passwords are deleted. The check script is not committed, because it signs in to production and changes data.
+
+**After the fix.** Run on 17 Dec 2026 (02:46–02:49 UTC) on https://dland-sooty.vercel.app, serving `main` at commit `b22d84a` (zaid5410/d.land#71, merged). The fix makes each evidence link (the ID and the download) at least 24 by 24 px, and the land report browser test now runs axe on the assessment page with a report in effect. The same temporary accounts were re-enabled with new passwords, and disabled again afterwards. On `DL-LBN-016`, the check restored the sample document, submitted the same report, checked the assessment page, undid the report and archived the document again.
+
+- [x] The archived sample document is restored.
+- [x] The same report is submitted, and the assessment page shows Rights and encroachment as Pass. *(See below.)*
+- [x] At 1280 px, the administrator's assessment page with the report in effect shows the evidence ID link at 24 × 24 px and the download link at 74.9 × 24 px. No banned word appears, and **the axe scan reports no issues**.
+- [x] At 360 px, the administrator's page shows the check as Pass, and the axe scan reports no issues.
+- [x] At 1280 px, the user's page shows the check as Pass, with no report link and no banned word, and the axe scan reports no issues.
+- [x] At 360 px, the same, and the axe scan reports no issues.
+- [x] Undo reverses the report: all 3 reports read Undone, and the check is back to Unknown. *(See below.)*
+- [x] The sample document is archived again.
+
+The script made 8 checks and passed 6. The two that failed were the script's again: they waited 5 seconds for the "Land report submitted." and "Undone." notices, because the longer wait it set did not apply. Both actions succeeded. The change log shows the report and its undo, and the next check found the report in effect on the assessment page. After the "Undone." wait failed, the script skipped the rest of that check. So a read-only visit in the same session confirmed it: the report page lists 3 reports, all Undone, none In effect, and the assessment page shows the check as Unknown.
+
+**Afterwards:** `DL-LBN-016` again holds the same checks and evidence as before the first check (E1 to E6, version 6). It lists 3 land reports, all Undone. Both documents are archived. `change_log` has 4 more entries (44 in all): restore, report, undo, archive. `action_history` (13) and the parcels (109) are unchanged. The two temporary accounts are disabled again, their sessions are deleted, their password hashes are replaced, and the passwords are deleted. The script is not committed.
 
 ## Ticket 42: documents on each parcel
 
