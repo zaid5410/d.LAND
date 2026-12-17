@@ -53,7 +53,37 @@ Run locally against a freshly migrated and seeded Postgres 16 (109 parcels, 18 l
 
 ### 2. Production
 
-To be done after the merge, on the deployed `main`.
+**Failed: one accessibility issue.** Every other check passed, two of them after a recheck. Run on 17 Dec 2026 (01:55–02:01 UTC) on https://dland-sooty.vercel.app, serving `main` at commit `fe9a3b4` (tickets 43 and 44, merged, and ticket 44's record).
+
+Vercel's build had applied `0013_land_reports.sql` (`npm run db:migrate` in `vercel.json`). Before the check, production held 109 parcels, 32 `change_log` entries, 13 `action_history` entries, no land reports and one document (ticket 42's archived sample). Parcel `DL-LBN-016`, which the check used, was as seeded: version 0, no history and no documents.
+
+The check used Playwright, signed in through the login form as the temporary administrator and user from ticket 32 (`@example.test`). Both accounts were re-enabled with new passwords for the check, used in separate browser contexts, and disabled again afterwards. It used one invented file built in memory: a 70-byte 1×1 PNG.
+
+- [x] At 1280 px, the administrator opens the report page from the parcel's edit page. It says the parcel has no documents and "No land reports yet.", with the invented-sample notice. The axe scan reports no issues.
+- [x] The PNG is uploaded on `/assessment/DL-LBN-016` as "Site visit photo (invented sample, production check)", and the Documents section's link opens the report page.
+- [x] With the inspection date, option `DL-LBN-016-retain`, and a Pass on Rights and encroachment citing the PNG's version 1, the preview shows "Gate 1: Verification required → Eligible" before submitting.
+- [x] Submitting shows "Land report submitted.", focused. The report is listed In effect, "Inspection of 1 Dec 2026", with "Rights and encroachment: Pass" and a link to version 1. The form is empty again, and no banned word appears. *(Passed on the recheck; see below.)*
+- [ ] On `/assessment/DL-LBN-016`, the check shows Pass and its evidence downloads the same 70 bytes as an attachment, with no banned word. **The axe scan reports one serious issue** (see below).
+- [x] Recent changes, filtered to Land reports, lists "Land report, inspection of 1 Dec 2026", and its link opens the report page.
+- [x] The parcel's History lists it as Land report.
+- [x] A Fail with no document and no option is refused beside the fields: "Choose at least one option" and "“Fail” must cite at least one document". The notice reads "Nothing was submitted.", one report is still listed, and the axe scan reports no issues.
+- [x] At 360 px, the administrator's report page lists the report In effect, with no sideways page scroll. The axe scan reports no issues.
+- [x] At 360 px, the assessment page shows the check as Pass, with no sideways page scroll.
+- [x] At 1280 px, the user gets the not-found page for the report URL.
+- [ ] At 1280 px, the user sees the check as Pass and the Documents section, with no report link and no banned word. **The axe scan reports the same issue.**
+- [x] At 360 px, the user gets the not-found page for the report URL.
+- [x] At 360 px, the user sees the check as Pass and the Documents section, with no report link, no banned word and no sideways page scroll. The axe scan reports no issues.
+- [x] Signed out, the report URL goes to the sign-in page.
+- [x] Undo in the parcel's History shows "Undone.". *(Passed on the recheck; see below.)*
+- [x] The report then reads Undone, saying the checks and evidence it set were put back. The axe scan reports no issues.
+- [x] The assessment page shows the check back to Unknown.
+- [x] The sample document is archived after confirmation.
+
+**The accessibility issue.** On the assessment page at 1280 px, while a report's evidence is cited, axe reports `target-size` (WCAG 2.2, 2.5.8), serious, on the evidence ID link (`E7`) in the Gate 1 table: "Target has insufficient size (16.3px by 17px, should be at least 24px by 24px)" and "Safe clickable space has a diameter of 23px instead of at least 24px". In `components/assessment/evidence-links.tsx`, ticket 43 puts the "(download)" link one space after the evidence ID. In the narrow evidence column, it wraps onto the line directly below the ID, at the same left edge (both 17 px tall), so the two links are too close. At 360 px the checks are cards and the scan reports no issues. The same page passes axe once the report is undone, as it did in ticket 44's check. The ticket 43 browser tests did not catch it because they run axe on the report page, not on the assessment page with a report in effect. The issue is not fixed here; it needs a fix on its own branch.
+
+The first run made 19 checks, one per line above, and passed 15. Two failures were the accessibility issue. The other two, "Land report submitted." and "Undone.", were the script's: it waited 5 seconds for each notice, and production took longer. Both actions had succeeded: the next checks found the report In effect, then Undone with the check back to Unknown. A recheck at 1280 px in the same session waited 15 seconds and made 5 checks. It restored the sample document, submitted the same report (passing the "Land report submitted." line above, with 2 reports now listed), ran axe on the assessment page (the same `target-size` issue), undid it ("Undone.", both reports Undone, the check back to Unknown), and archived the document again. It passed 4 of the 5.
+
+**Afterwards:** `DL-LBN-016` holds the same checks and evidence as before the check (version 4 after the two reports and their undos). It lists 2 land reports, both Undone. Production holds 2 documents, both archived: ticket 42's, and this check's PNG (one version, marked sample). `change_log` has 8 new entries (40 in all): upload, report, undo, archive, then restore, report, undo, archive. `action_history` (13) and the parcels (109) are unchanged. The two temporary accounts are disabled again, their sessions are deleted, their password hashes are replaced, and the passwords are deleted. The check script is not committed, because it signs in to production and changes data.
 
 ## Ticket 42: documents on each parcel
 
