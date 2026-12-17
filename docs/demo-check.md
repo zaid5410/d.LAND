@@ -4,7 +4,7 @@ Repeat the ARCHITECTURE.md §12.5 check on production before each demonstration.
 
 ## Ticket 44: the land record from a mock MyLAND source
 
-Ticket 44 (D30) adds a land record reference to each parcel (`MOCK-<state code>-<nnnnn>`, set on the Facts tab) and a **Land record (mock MyLAND)** panel on the assessment page: the invented record from a mock source inside the app, beside the parcel's own facts, with each difference named. Nothing is copied into the parcel, and `LAND_RECORD_SOURCE` accepts only `mock` (D26).
+Ticket 44 (D30) adds a land record reference to each parcel (`MOCK-<state code>-<nnnnn>`, set on the Facts tab) and a **Land record (mock MyLAND)** panel on the assessment page: the invented record from a mock source inside the app, beside the parcel's own facts, with each difference named. Nothing is copied into the parcel, and `LAND_RECORD_SOURCE` accepts only `mock` (D26). Record of its checks on 17 Dec 2026.
 
 ### 1. Automated, on the branch
 
@@ -26,7 +26,8 @@ The check used Playwright, signed in through the login form as the temporary adm
 
 - [x] At 1280 px, the administrator sees the **Land record (mock MyLAND)** panel on `/assessment/DL-KDH-023` with "No land record reference is set for this parcel." The axe scan reports no issues.
 - [x] On the Facts tab, `MOCK-PRK-00001` (another state's code) is refused beside the field.
-- [x] `mock-kdh-12023`, typed in lower case, is saved as `MOCK-KDH-12023` and logged as "Land record reference: None → MOCK-KDH-12023".
+- [x] `mock-kdh-12023`, typed in lower case, is saved as `MOCK-KDH-12023`.
+- [x] The change is logged as "Land record reference: None → MOCK-KDH-12023".
 - [x] `/assessment/DL-KDH-023` names 2 differences: "District differs: “Kubang Pasu” here, “Kota Setar” in the land record." and the title status. It shows the **Edit parcel facts** link, and no banned word. The axe scan reports no issues. The parcel's area and district are unchanged.
 - [x] `DL-TRG-024` set to `MOCK-TRG-00099` shows "The mock source holds no land record with the reference MOCK-TRG-00099." The axe scan reports no issues.
 - [x] At 360 px, the administrator sees the panel's table region with no sideways page scroll. The axe scan reports no issues.
