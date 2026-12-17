@@ -136,13 +136,16 @@ test.describe("as an administrator", () => {
     await expect(page.locator("body")).not.toContainText(BANNED);
   });
 
-  test("the assessment page shows the check passed, with its evidence linking to the download", async ({ page }) => {
+  test("the assessment page shows the check passed, with its evidence linking to the download, and passes the accessibility check", async ({ page }) => {
     const { parcel, option, criterion } = target();
     await page.goto(`/assessment/${parcel}?option=${option}`);
     const row = page.getByRole("row").filter({ hasText: criterion }).filter({ visible: true }).first();
     await expect(row).toContainText("Pass");
     const download = page.getByTestId("evidence-download").filter({ visible: true }).first();
     await expect(download).toHaveAttribute("href", /^\/documents\/[0-9a-f-]{36}\/1$/);
+    // The production check found the download link too close to its evidence
+    // link (axe target-size, WCAG 2.2 2.5.8) only with a report in effect.
+    await expectNoViolations(page);
   });
 
   test("the report is on Recent changes as a Land report, and Land report in the parcel's history", async ({ page }) => {
