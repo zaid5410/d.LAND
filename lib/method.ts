@@ -138,12 +138,12 @@ function ptpFigureSourceLine(figure: PtpIdleFigure): string {
 }
 
 const LESSONS: readonly Lesson[] = [
-  { lesson: "Common objectives and coordinated mandates (Mumford)", whereItAppears: "Shared gates and named agency responsibilities" },
-  { lesson: "Public value and opportunity cost (Leung)", whereItAppears: "Retain baseline; fiscal and non-financial trade-offs" },
-  { lesson: "Adaptive pathways under uncertainty (Lawrence)", whereItAppears: "Risk flags, review triggers, flexibility before irreversible steps" },
-  { lesson: "Accountable digital delivery (John, O’Doherty)", whereItAppears: "Bounded suggestions, human review, no automatic approvals" },
-  { lesson: "Foresight and scenarios (Jackson)", whereItAppears: "Scenario comparison and future uncertainties" },
-  { lesson: "Traceability (Barraclough, Syncopate)", whereItAppears: "Evidence on every check; coded rules kept apart from legal authority" },
+  { lesson: "Common objectives and coordinated mandates", whereItAppears: "Shared gates and named agency responsibilities" },
+  { lesson: "Public value and opportunity cost", whereItAppears: "Retain baseline; fiscal and non-financial trade-offs" },
+  { lesson: "Adaptive pathways under uncertainty", whereItAppears: "Risk flags, review triggers, flexibility before irreversible steps" },
+  { lesson: "Accountable digital delivery", whereItAppears: "Bounded suggestions, human review, no automatic approvals" },
+  { lesson: "Foresight and scenarios", whereItAppears: "Scenario comparison and future uncertainties" },
+  { lesson: "Traceability", whereItAppears: "Evidence on every check; coded rules kept apart from legal authority" },
 ];
 
 const SDG_NOTE = "Intended SDG contributions: 11, 12, 13, 16 and 17. These are aims, not demonstrated impact.";
