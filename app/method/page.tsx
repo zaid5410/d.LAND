@@ -146,6 +146,16 @@ export default async function MethodPage() {
         </Card>
       </div>
 
+      <Card aria-labelledby="scr-h" className="flex flex-col gap-4 p-5" data-testid="screening-method">
+        <h2 id="scr-h" className="text-xl font-bold text-navy">Carbon and climate screening</h2>
+        <p className="text-sm leading-relaxed text-body">{view.screening.intro}</p>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] gap-5">
+          <Terms title="The seven conditions" items={view.screening.conditions} />
+          <Terms title="Levels of concern" items={view.screening.levels} />
+        </div>
+        <Bullets items={view.screening.notes} />
+      </Card>
+
       <div className="flex flex-wrap items-start gap-6">
         <Card aria-labelledby="src-h" className="flex min-w-0 flex-[1_1_420px] flex-col gap-2.5 p-5">
           <h2 id="src-h" className="text-xl font-bold text-navy">Data and provenance</h2>

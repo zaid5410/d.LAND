@@ -6,9 +6,11 @@ import { formatDate } from "./format";
 import { isInsideState } from "./geo/outline";
 import { OUTCOME_LABELS, RISK_KIND_LABELS } from "./overview";
 import { FUNDING_LABELS } from "./scenarios";
+import { describeScreeningChanges, SCREENING_LABELS, screeningCitationsOf } from "./screening";
 import {
   DIMENSIONS,
   PATHWAYS,
+  SCREENING_FACTORS,
   type Check,
   type CheckStatus,
   type Dimension,
@@ -416,6 +418,17 @@ export function sameFacts(a: ParcelFacts, b: ParcelFacts): boolean {
 
 export type ParcelEditResult = { ok: true; data: Parcel } | { ok: false; errors: string[] };
 
+/** Where the climate screening (ticket 45) cites an evidence ID, in words, for messages. `screening` is untrusted. */
+function screeningCitations(screening: unknown, evidenceId: string): string[] {
+  if (typeof screening !== "object" || screening === null) return [];
+  return SCREENING_FACTORS.flatMap((factor) => {
+    const finding = (screening as Record<string, { evidenceIds?: unknown } | null | undefined>)[factor];
+    return Array.isArray(finding?.evidenceIds) && finding.evidenceIds.includes(evidenceId)
+      ? [`the ${SCREENING_LABELS[factor]} screening`]
+      : [];
+  });
+}
+
 /** Where a check or rating cites an evidence ID, in words, for messages. */
 function citationsOf(options: unknown, evidenceId: string): string[] {
   if (!Array.isArray(options)) return [];
@@ -447,13 +460,13 @@ function citationsOf(options: unknown, evidenceId: string): string[] {
 /** Evidence on `current` that `draft` removes while still citing it, in words. */
 function removedButCited(current: Parcel, draft: unknown): string[] {
   if (typeof draft !== "object" || draft === null) return [];
-  const { evidence, options } = draft as { evidence?: unknown; options?: unknown };
+  const { evidence, options, screening } = draft as { evidence?: unknown; options?: unknown; screening?: unknown };
   if (!Array.isArray(evidence)) return [];
   const kept = new Set(evidence.map((e) => (typeof e === "object" && e !== null ? (e as { id?: unknown }).id : undefined)));
   return current.evidence
     .filter((e) => !kept.has(e.id))
     .flatMap((e) => {
-      const where = citationsOf(options, e.id);
+      const where = [...citationsOf(options, e.id), ...screeningCitations(screening, e.id)];
       return where.length === 0 ? [] : [`Evidence ${e.id} cannot be removed: ${joinAnd(where)} still ${where.length === 1 ? "cites" : "cite"} it.`];
     });
 }
@@ -474,7 +487,8 @@ const EVIDENCE_ID = /^E([1-9]\d{0,5})$/;
  * - the ID, state and estimate marker never change;
  * - an estimated lot's facts do not change (D25);
  * - a location is rounded to one decimal place and inside the parcel's state;
- * - evidence that a check or rating still cites is not removed (ticket 38);
+ * - evidence that a check, a rating (ticket 38) or the climate screening
+ *   (ticket 45) still cites is not removed;
  * - the parcel keeps at least one option;
  * - an option the parcel already has keeps its Gate 1 criteria, in order; a
  *   new option has the six fixed criteria (GATE1_CRITERIA);
@@ -920,6 +934,15 @@ export function validateOptionsEdit(input: unknown, current: Parcel): OptionsEdi
     }
   }
 
+  // The climate screening is edited on its own tab, so its citations stay (ticket 45).
+  for (const { id } of current.evidence) {
+    if (seenIds.has(id)) continue;
+    const conditions = screeningCitationsOf(current, id);
+    if (conditions.length > 0) {
+      errors.evidence ??= `Evidence ${id} cannot be removed: the climate screening still cites it (${conditions.join(", ")}). Remove the citation on the Climate screening tab first.`;
+    }
+  }
+
   const citations = (raw: unknown, path: string): string[] | undefined => {
     if (!Array.isArray(raw) || raw.some((key) => typeof key !== "string")) {
       errors[path] ??= "Choose the evidence from the list.";
@@ -1162,11 +1185,11 @@ function optionChanges(was: LandOption, now: LandOption): string[] {
 
 /**
  * Every change from `before` to `after`, one line each, in words: facts
- * first, then evidence, then options (removed, added, then each kept option's
+ * first, then evidence, the climate screening, then options (removed, added, then each kept option's
  * changes, prefixed with its ID). Empty when nothing changed.
  */
 export function describeParcelChanges(before: Parcel, after: Parcel): string[] {
-  const lines = [...describeFactChanges(before, after), ...evidenceChanges(before.evidence, after.evidence)];
+  const lines = [...describeFactChanges(before, after), ...evidenceChanges(before.evidence, after.evidence), ...describeScreeningChanges(before, after)];
   const old = new Map(before.options.map((o) => [o.id, o]));
   const now = new Set(after.options.map((o) => o.id));
   for (const o of before.options) if (!now.has(o.id)) lines.push(`Option ${o.id} removed`);

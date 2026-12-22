@@ -157,7 +157,8 @@ export interface AssessmentView {
   bandsText: string;
 }
 
-function evidenceRefs(ids: readonly string[], evidence: readonly Evidence[]): EvidenceRef[] {
+/** Evidence IDs resolved against the parcel's evidence. Also used by the climate screening panel (ticket 45). */
+export function evidenceRefs(ids: readonly string[], evidence: readonly Evidence[]): EvidenceRef[] {
   return ids.map((id) => {
     const e = evidence.find((x) => x.id === id);
     const document = e?.documentId !== undefined && e.documentVersion !== undefined ? { id: e.documentId, version: e.documentVersion } : null;

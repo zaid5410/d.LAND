@@ -10,6 +10,20 @@ interface Props {
   /** The parcel's other options, for the "compared with" line. */
   others: readonly OptionView[];
   bandsText: string;
+  /** The climate screening's coverage line (ticket 45), beside the sustainability rating it supports. */
+  screeningCoverage: string;
+}
+
+/** Links the sustainability rating to the screening panel. It changes no rating, point or score. */
+function ScreeningLink({ coverage }: { coverage: string }) {
+  return (
+    <span className="mt-1 block text-[13px] text-muted" data-testid="screening-link">
+      <a href="#screening" className="inline-block min-h-6 leading-6 font-semibold text-teal-ink underline">
+        Climate screening
+      </a>
+      : {coverage}
+    </span>
+  );
 }
 
 function Rating({ value }: { value: ContributionRow["rating"] }) {
@@ -29,7 +43,7 @@ function Rating({ value }: { value: ContributionRow["rating"] }) {
  * contribution, the missing dimensions of an incomplete option, or, for an
  * option blocked at Gate 1, its ratings on file with no score at all.
  */
-export function Gate2Scorecard({ parcelId, option, others, bandsText }: Props) {
+export function Gate2Scorecard({ parcelId, option, others, bandsText, screeningCoverage }: Props) {
   const g = option.gate2;
   const headingId = `g2-h-${option.id}`;
 
@@ -50,6 +64,7 @@ export function Gate2Scorecard({ parcelId, option, others, bandsText }: Props) {
             <li key={r.dimension} className="flex flex-col gap-1 rounded-control border border-dashed border-field p-3 text-muted">
               <span className="text-[13px] font-semibold">{r.label}</span>
               <span className="text-sm">Rating on file: {r.rating === null ? NOT_RECORDED : `${r.rating} / 5`}</span>
+              {r.dimension === "sustainability" && <ScreeningLink coverage={screeningCoverage} />}
             </li>
           ))}
         </ul>
@@ -105,6 +120,7 @@ export function Gate2Scorecard({ parcelId, option, others, bandsText }: Props) {
                 <td className="px-3 py-3 text-right font-bold tabular-nums">{r.points ?? "Not scored"}</td>
                 <td className="px-5 py-3 text-body">
                   {r.reason} <EvidenceLinks parcelId={parcelId} evidence={r.evidence} />
+                  {r.dimension === "sustainability" && <ScreeningLink coverage={screeningCoverage} />}
                 </td>
               </tr>
             ))}

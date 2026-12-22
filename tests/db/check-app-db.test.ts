@@ -95,6 +95,26 @@ describe("npm run db:check", () => {
     }
   });
 
+  it("fails with a wider grant on the climate screening, and without one it needs (ticket 45)", async () => {
+    const wide = new URL(await db.createAppLogin());
+    const client = await db.connect();
+    try {
+      await client.query(`GRANT TRUNCATE ON screening_findings TO ${wide.username}`);
+      const tooWide = await check({ DATABASE_URL: wide.toString() });
+      expect(tooWide.code).toBe(1);
+      expect(tooWide.stderr).toMatch(/it can TRUNCATE on screening_findings, which the app role must not/);
+
+      // Taken from the app role for this check only, and given back after.
+      await client.query("REVOKE DELETE ON screening_evidence FROM dland_app");
+      const missing = await check({ DATABASE_URL: appLogin.toString() });
+      expect(missing.code).toBe(1);
+      expect(missing.stderr).toMatch(/it cannot DELETE on screening_evidence, which the app needs/);
+    } finally {
+      await client.query("GRANT DELETE ON screening_evidence TO dland_app");
+      await client.end();
+    }
+  });
+
   it("fails for the owner role, without printing the connection string", async () => {
     const result = await check({ DATABASE_URL: db.url });
     expect(result.code).toBe(1);

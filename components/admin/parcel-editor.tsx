@@ -3,17 +3,20 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
-import { archive, revertParcel, saveFacts, saveOptions, undoChange, type EditActionResult } from "@/app/admin/parcels/[id]/edit/actions";
+import { archive, revertParcel, saveFacts, saveOptions, saveScreening, undoChange, type EditActionResult } from "@/app/admin/parcels/[id]/edit/actions";
 import { TextField } from "@/components/auth/form-parts";
 import { Button, Card, Field, inputClass, Pill } from "@/components/ui";
 import { landRecordRefPrefix } from "@/lib/land-records/reference";
 import { EDIT_FAILED, FACT_LABELS, PARCEL_GONE, type FactsEditErrors, type FactsForm, type FactsFormField, type OptionsForm } from "@/lib/parcel-edit";
+import type { ScreeningForm } from "@/lib/screening";
 import type { Parcel } from "@/lib/types";
 import { OptionsEditor } from "./options-editor";
+import { ScreeningEditor } from "./screening-editor";
 
-// The parcel edit page's client island (tickets 37–39; ARCHITECTURE.md
+// The parcel edit page's client island (tickets 37–39 and 45; ARCHITECTURE.md
 // §10.7). Four parts share one status message: the open tab (the Facts form,
-// or the Options and evidence form with its outcome preview), Revert to
+// the Options and evidence form with its outcome preview, or the Climate
+// screening form), Revert to
 // original, Archive (ticket 39) and the History, whose latest entry has Undo
 // unless it is an add, archive or restore. Each calls a Server Action; the
 // server validates again, writes, and refreshes the page, so after a change
@@ -36,8 +39,8 @@ export interface Choice {
   label: string;
 }
 
-/** The edit page's tabs (ticket 38). */
-export type EditTab = "facts" | "options";
+/** The edit page's tabs (tickets 38 and 45). */
+export type EditTab = "facts" | "options" | "screening";
 
 export interface ParcelEditorProps {
   parcelId: string;
@@ -54,6 +57,8 @@ export interface ParcelEditorProps {
   utilisations: readonly Choice[];
   /** Why Revert is unavailable, or null when it is available. */
   revertUnavailable: string | null;
+  /** Whether a revert would clear the climate screening, because the original has none (ticket 45). */
+  revertClearsScreening: boolean;
   /** Whether the parcel has a saved action tracker row, named in the archive confirmation (ticket 39). */
   hasSavedAction: boolean;
   history: readonly HistoryRow[];
@@ -158,7 +163,14 @@ export function ParcelEditor(props: ParcelEditorProps) {
     );
   }
 
-  function onInvalidOptions(message: string) {
+  function onSaveScreening(values: ScreeningForm) {
+    call(
+      () => saveScreening(props.parcelId, values, props.version),
+      "Saved. The parcel's climate screening is updated, and the change is at the top of its history.",
+    );
+  }
+
+  function onInvalidForm(message: string) {
     setNotice({ ok: false, text: message });
   }
 
@@ -194,7 +206,25 @@ export function ParcelEditor(props: ParcelEditorProps) {
             version={props.version}
             pending={pending}
             onSave={onSaveOptions}
-            onInvalid={onInvalidOptions}
+            onInvalid={onInvalidForm}
+          />
+        </Card>
+      ) : props.tab === "screening" ? (
+        <Card aria-labelledby="screening-heading" className="flex flex-col gap-4 p-5">
+          <h2 id="screening-heading" className="text-h3 font-semibold text-navy">
+            Climate screening
+          </h2>
+          <p className="text-[15px] text-body">
+            Seven land and climate conditions, each with a level of concern, a reason and the evidence behind it. They support the
+            sustainability rating, which people still set on the Options and evidence tab.
+          </p>
+          <ScreeningEditor
+            // A new version means the stored parcel changed: start again from it.
+            key={props.version}
+            parcel={props.parcel}
+            pending={pending}
+            onSave={onSaveScreening}
+            onInvalid={onInvalidForm}
           />
         </Card>
       ) : (
@@ -236,12 +266,17 @@ export function ParcelEditor(props: ParcelEditorProps) {
         ) : (
           <>
             <p className="text-[15px] text-body">
-              Puts the whole parcel back as the seeded data recorded it: its facts, evidence and options. The change is added to the
+              Puts the whole parcel back as the seeded data recorded it: its facts, evidence, options and climate screening. The change is added to the
               history, and can be undone.
             </p>
             {confirmingRevert ? (
               <div className="flex flex-wrap items-center gap-3" role="group" aria-label="Confirm revert to original">
-                <span className="text-sm font-semibold text-body">Revert {props.parcelId} to its original version?</span>
+                <span className="text-sm font-semibold text-body" data-testid="revert-question">
+                  Revert {props.parcelId} to its original version?
+                  {props.revertClearsScreening
+                    ? " Its original version has no climate screening, so the screening recorded here will be cleared."
+                    : ""}
+                </span>
                 <Button
                   variant="danger"
                   disabled={pending}

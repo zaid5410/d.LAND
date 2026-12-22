@@ -79,6 +79,32 @@ export interface Parcel {
    * record. Absent when there is none, and always absent on an estimated lot.
    */
   landRecordRef?: string;
+  /**
+   * The carbon and climate screening (ticket 45, D31): only the conditions
+   * with something recorded, and absent when there is none. A missing
+   * condition is not assessed, never low. The decision engine never reads it.
+   */
+  screening?: Partial<Record<ScreeningFactor, ScreeningFinding>>;
+}
+
+/** The land and climate conditions a parcel is screened for (ticket 45, D31). */
+export type ScreeningFactor =
+  | "vegetation"
+  | "soil"
+  | "drainage"
+  | "flood_exposure"
+  | "heat"
+  | "ecological_value"
+  | "surrounding_land_use";
+
+/** How much a condition should weigh when a change of use is considered. */
+export type ScreeningLevel = "low" | "moderate" | "high";
+
+export interface ScreeningFinding {
+  /** `null` means not assessed: only a reason, and any evidence for it, is recorded. */
+  level: ScreeningLevel | null;
+  reason: string;
+  evidenceIds: string[];
 }
 
 /** The learning figures an estimated lot can be built from (ticket 36, D25). */
@@ -129,6 +155,22 @@ const PATHWAY_KEYS: Record<Pathway, true> = {
 };
 /** Every input Pathway. Does not include `further_review`. */
 export const PATHWAYS = Object.keys(PATHWAY_KEYS) as readonly Pathway[];
+
+const SCREENING_FACTOR_KEYS: Record<ScreeningFactor, true> = {
+  vegetation: true,
+  soil: true,
+  drainage: true,
+  flood_exposure: true,
+  heat: true,
+  ecological_value: true,
+  surrounding_land_use: true,
+};
+/** Every ScreeningFactor, in display order. */
+export const SCREENING_FACTORS = Object.keys(SCREENING_FACTOR_KEYS) as readonly ScreeningFactor[];
+
+const SCREENING_LEVEL_KEYS: Record<ScreeningLevel, true> = { low: true, moderate: true, high: true };
+/** Every ScreeningLevel. "Not assessed" is `null`, not a level. */
+export const SCREENING_LEVELS = Object.keys(SCREENING_LEVEL_KEYS) as readonly ScreeningLevel[];
 
 // ---------------------------------------------------------------------------
 // §7.2 Derived (output) types

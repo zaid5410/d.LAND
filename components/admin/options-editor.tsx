@@ -28,6 +28,7 @@ import {
   type RatingForm,
 } from "@/lib/parcel-edit";
 import { FUNDING_LABELS } from "@/lib/scenarios";
+import { screeningCitationsOf, screeningCoverage } from "@/lib/screening";
 import { DIMENSIONS, PATHWAYS, type Dimension, type Parcel, type Pathway } from "@/lib/types";
 import { OutcomePreview } from "./outcome-preview";
 
@@ -198,6 +199,7 @@ export function OptionsEditor({ parcel, version, pending, onSave, onInvalid }: O
                 index={i}
                 label={evidenceChoices[i]!.label}
                 linked={item.id === null ? undefined : linkedEvidence.get(item.id)}
+                screenedBy={item.id === null ? [] : screeningCitationsOf(parcel, item.id)}
                 errors={errors}
                 onChange={(field, value) =>
                   update((f) => {
@@ -241,6 +243,7 @@ export function OptionsEditor({ parcel, version, pending, onSave, onInvalid }: O
             name={optionName(form, i)}
             criteria={criteriaOf(i)}
             evidence={evidenceChoices}
+            screening={{ href: `/assessment/${parcel.id}#screening`, coverage: screeningCoverage(parcel).text }}
             errors={errors}
             confirming={confirmRemove === option.key}
             canRemove={form.options.length > 1}
@@ -319,7 +322,7 @@ function ErrorText({ id, children }: { id: string; children: ReactNode }) {
   );
 }
 
-function SelectField({
+export function SelectField({
   path,
   label,
   value,
@@ -395,7 +398,7 @@ function TextAreaField({
   );
 }
 
-function Text({
+export function Text({
   path,
   label,
   value,
@@ -430,7 +433,7 @@ function Text({
 }
 
 /** Checkboxes for the evidence a check or rating cites. Keys no longer in the list stay, marked removed, so they can be cleared. */
-function Citations({
+export function Citations({
   path,
   legend,
   selected,
@@ -487,6 +490,7 @@ function EvidenceItem({
   index,
   label,
   linked,
+  screenedBy,
   errors,
   onChange,
   onRemove,
@@ -496,19 +500,35 @@ function EvidenceItem({
   label: string;
   /** The document version a land report linked this item to (ticket 43). */
   linked?: { id: string; version: number };
+  /** The climate screening conditions that cite this item (ticket 45). It cannot be removed until they stop. */
+  screenedBy: readonly string[];
   errors: Record<string, string>;
   onChange: (field: "description" | "source" | "asOf", value: string) => void;
   onRemove: () => void;
 }) {
   const path = `evidence.${index}`;
+  const screenedId = `${fieldId(path)}-screened`;
   return (
     <li className="flex flex-col gap-3 rounded-control border border-line p-3" data-testid="evidence-item">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-[15px] font-semibold text-ink">{item.id === null ? `${label}: added, its ID is given on saving` : `Evidence ${label}`}</h3>
-        <Button variant="danger-secondary" size="sm" onClick={onRemove} aria-label={`Remove evidence ${label}`}>
+        <Button
+          variant="danger-secondary"
+          size="sm"
+          disabled={screenedBy.length > 0}
+          onClick={onRemove}
+          aria-label={`Remove evidence ${label}`}
+          aria-describedby={screenedBy.length > 0 ? screenedId : undefined}
+        >
           Remove
         </Button>
       </div>
+      {screenedBy.length > 0 && (
+        <p id={screenedId} className="text-[13px] text-muted" data-testid="evidence-screened">
+          Cited by the climate screening ({screenedBy.join(", ")}), so it cannot be removed here. Remove the citation on the Climate
+          screening tab first.
+        </p>
+      )}
       {linked && (
         <p className="text-[13px] text-muted" data-testid="evidence-linked">
           Added by a land report: it cites{" "}
@@ -547,6 +567,7 @@ function OptionSection({
   name,
   criteria,
   evidence,
+  screening,
   errors,
   confirming,
   canRemove,
@@ -560,6 +581,8 @@ function OptionSection({
   name: string;
   criteria: readonly string[];
   evidence: readonly { key: string; label: string }[];
+  /** The climate screening, for reference beside the sustainability rating (ticket 45). */
+  screening: { href: string; coverage: string };
   errors: Record<string, string>;
   confirming: boolean;
   canRemove: boolean;
@@ -709,6 +732,16 @@ function OptionSection({
           return (
             <div key={d} className="flex flex-col gap-3 rounded-control border border-line p-3" data-testid="rating-row">
               <p className="text-[15px] font-semibold text-ink">{label}</p>
+              {d === "sustainability" && (
+                // A new tab, so the unsaved draft on this page is kept.
+                <p className="text-[13px] text-muted" data-testid="screening-reference">
+                  For reference, the{" "}
+                  <a href={screening.href} target="_blank" rel="noopener" className="font-semibold text-teal-ink underline">
+                    climate screening (opens in a new tab)
+                  </a>
+                  : {screening.coverage}. Nothing is filled in from it.
+                </p>
+              )}
               <div className="grid grid-cols-1 gap-3 md:grid-cols-[200px_minmax(0,1fr)]">
                 <SelectField
                   path={`${ratingPath}.value`}

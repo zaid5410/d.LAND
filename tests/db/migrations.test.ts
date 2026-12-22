@@ -23,6 +23,8 @@ const TABLES = [
   "parcels",
   "rating_evidence",
   "schema_migrations",
+  "screening_evidence",
+  "screening_findings",
   "sessions",
   "site_text",
   "users",
