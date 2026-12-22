@@ -25,6 +25,8 @@ Run locally against a freshly migrated and seeded Postgres 16 (109 parcels, 6 of
 - [ ] As a user who is not an administrator, the panel shows, "Edit screening" does not, and `?tab=screening` is not found.
 - [ ] With the owner's go-ahead, an administrator enters a few invented screenings by hand for the demonstration.
 
+**If the deployment is ever rolled back to a build from before this ticket.** That build does not know the screening tables. Saving a parcel on it removes the parcel's evidence rows and writes them again, which drops the screening's citations and leaves its levels without evidence. The current build refuses such data, and because it loads every parcel together, pages would fail to load. So do not edit parcels on the older build. If any were, then before going forward again, delete the `screening_findings` rows that have a level and no `screening_evidence` row, and enter those findings again.
+
 ## Ticket 44: the land record from a mock MyLAND source
 
 Ticket 44 (D30) adds a land record reference to each parcel (`MOCK-<state code>-<nnnnn>`, set on the Facts tab) and a **Land record (mock MyLAND)** panel on the assessment page: the invented record from a mock source inside the app, beside the parcel's own facts, with each difference named. Nothing is copied into the parcel, and `LAND_RECORD_SOURCE` accepts only `mock` (D26). Record of its checks on 17 Dec 2026.

@@ -3995,6 +3995,13 @@
         "source": "Desk estimate prepared for this demonstration (simulated)",
         "asOf": "2026-10-01",
         "synthetic": true
+      },
+      {
+        "id": "E7",
+        "description": "Site walkover note on planting, access road and neighbours",
+        "source": "Ministry development division (simulated)",
+        "asOf": "2026-09-25",
+        "synthetic": true
       }
     ],
     "options": [
@@ -4226,7 +4233,7 @@
         "level": "low",
         "reason": "Paved compound with a few planted trees.",
         "evidenceIds": [
-          "E3"
+          "E7"
         ]
       },
       "flood_exposure": {
@@ -4240,7 +4247,7 @@
         "level": "moderate",
         "reason": "Homes nearby share the clinic's access road.",
         "evidenceIds": [
-          "E3"
+          "E7"
         ]
       }
     }
@@ -11081,6 +11088,13 @@
         "source": "Desk estimate prepared for this demonstration (simulated)",
         "asOf": "2026-10-01",
         "synthetic": true
+      },
+      {
+        "id": "E7",
+        "description": "Site walkover note on tree belts and drainage",
+        "source": "Ministry development division (simulated)",
+        "asOf": "2026-09-25",
+        "synthetic": true
       }
     ],
     "options": [
@@ -11311,14 +11325,14 @@
         "level": "moderate",
         "reason": "Tree belts surround the grass pitches.",
         "evidenceIds": [
-          "E3"
+          "E7"
         ]
       },
       "drainage": {
         "level": "low",
         "reason": "Pitches and tree belts drain well.",
         "evidenceIds": [
-          "E3"
+          "E7"
         ]
       },
       "flood_exposure": {
@@ -12066,6 +12080,13 @@
         "source": "Desk estimate prepared for this demonstration (simulated)",
         "asOf": "2026-10-01",
         "synthetic": true
+      },
+      {
+        "id": "E7",
+        "description": "Site walkover note on drains, shade and neighbouring plots",
+        "source": "Ministry development division (simulated)",
+        "asOf": "2026-09-25",
+        "synthetic": true
       }
     ],
     "options": [
@@ -12296,21 +12317,21 @@
         "level": "high",
         "reason": "Old drains block in heavy rain.",
         "evidenceIds": [
-          "E3"
+          "E7"
         ]
       },
       "heat": {
         "level": "moderate",
         "reason": "Paved yards with little shade between the quarters.",
         "evidenceIds": [
-          "E3"
+          "E7"
         ]
       },
       "surrounding_land_use": {
         "level": "low",
         "reason": "Occupied quarters are at one end; the plots beside the site are vacant.",
         "evidenceIds": [
-          "E3"
+          "E7"
         ]
       }
     }

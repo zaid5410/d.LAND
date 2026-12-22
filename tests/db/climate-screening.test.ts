@@ -17,9 +17,10 @@ import { citationKey, emptyReportForm } from "../../lib/land-report";
 import { factsToForm, NOTHING_TO_SAVE, optionsToForm } from "../../lib/parcel-edit";
 import { screeningToForm, type ScreeningFindingForm, type ScreeningForm } from "../../lib/screening";
 import type { Parcel, ScreeningFactor } from "../../lib/types";
+import { loadMigrations, migrate } from "../../scripts/lib/migrations";
 import { readFixture, seed } from "../../scripts/lib/seed";
 import { tinyPng } from "../helpers/sample-files";
-import { createMigratedDatabase, type TestDatabase } from "./helpers";
+import { createEmptyDatabase, createMigratedDatabase, type TestDatabase } from "./helpers";
 
 // Ticket 45 (ARCHITECTURE.md §9.2, §10.11, §16, D31): the climate screening.
 // Runs as a login in `dland_app`, so the grants in 0015 are tested too.
@@ -88,15 +89,21 @@ async function latest(id: string) {
 }
 
 describe("the migration and the seed", () => {
-  it("the migration adds no finding: only the seed writes the file's screenings", async () => {
-    const empty = await createMigratedDatabase();
-    const client = await empty.connect();
+  it("the migration leaves a parcel that was already there not assessed", async () => {
+    const all = await loadMigrations();
+    const at = all.findIndex((m) => m.file === "0015_climate_screening.sql");
+    expect(at).toBeGreaterThan(0);
+    const old = await createEmptyDatabase();
+    const client = await old.connect();
     try {
+      await migrate(client, all.slice(0, at));
       await client.query("INSERT INTO parcels (id, state, district, ministry, area_ha, utilisation) VALUES ('P1', 's', 'd', 'm', 1, 'idle')");
+      await migrate(client, all.slice(0, at + 1));
+      expect((await client.query("SELECT count(*)::int AS n FROM parcels")).rows).toEqual([{ n: 1 }]);
       expect((await client.query("SELECT count(*)::int AS n FROM screening_findings")).rows).toEqual([{ n: 0 }]);
     } finally {
       await client.end();
-      await empty.drop();
+      await old.drop();
     }
   });
 
