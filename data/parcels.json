@@ -4220,7 +4220,30 @@
         "nextAction": "Prepare a clinic expansion concept note",
         "reviewDate": "2027-03-31"
       }
-    ]
+    ],
+    "screening": {
+      "vegetation": {
+        "level": "low",
+        "reason": "Paved compound with a few planted trees.",
+        "evidenceIds": [
+          "E3"
+        ]
+      },
+      "flood_exposure": {
+        "level": "high",
+        "reason": "Monsoon flooding reaches the car park most years.",
+        "evidenceIds": [
+          "E5"
+        ]
+      },
+      "surrounding_land_use": {
+        "level": "moderate",
+        "reason": "Homes nearby share the clinic's access road.",
+        "evidenceIds": [
+          "E3"
+        ]
+      }
+    }
   },
   {
     "id": "DL-PLS-014",
@@ -6242,6 +6265,13 @@
         "source": "Desk estimate prepared for this demonstration (simulated)",
         "asOf": "2026-10-01",
         "synthetic": true
+      },
+      {
+        "id": "E7",
+        "description": "Site walkover note on vegetation, soil, drainage and shade",
+        "source": "Ministry development division (simulated)",
+        "asOf": "2026-09-25",
+        "synthetic": true
       }
     ],
     "options": [
@@ -6465,7 +6495,60 @@
         "nextAction": "Test operator interest before any lease",
         "reviewDate": "2027-06-30"
       }
-    ]
+    ],
+    "screening": {
+      "vegetation": {
+        "level": "moderate",
+        "reason": "Scrub has regrown on the abandoned trial plots; there is no mature stand.",
+        "evidenceIds": [
+          "E3",
+          "E7"
+        ]
+      },
+      "soil": {
+        "level": "high",
+        "reason": "Abandoned plots are eroding on the slope.",
+        "evidenceIds": [
+          "E7"
+        ]
+      },
+      "drainage": {
+        "level": "moderate",
+        "reason": "Runoff follows the old plot channels down the slope.",
+        "evidenceIds": [
+          "E7"
+        ]
+      },
+      "flood_exposure": {
+        "level": "low",
+        "reason": "Sloping site with no flooding recorded in the screening.",
+        "evidenceIds": [
+          "E5"
+        ]
+      },
+      "heat": {
+        "level": "moderate",
+        "reason": "Open plots with little shade; trees remain along one edge.",
+        "evidenceIds": [
+          "E7"
+        ]
+      },
+      "ecological_value": {
+        "level": "low",
+        "reason": "No sensitive environmental area recorded within 500 m.",
+        "evidenceIds": [
+          "E5"
+        ]
+      },
+      "surrounding_land_use": {
+        "level": "moderate",
+        "reason": "Smallholdings downhill would receive any extra runoff.",
+        "evidenceIds": [
+          "E3",
+          "E7"
+        ]
+      }
+    }
   },
   {
     "id": "DL-PHG-022",
@@ -6747,7 +6830,28 @@
         "nextAction": "No action while the title condition stands",
         "reviewDate": "2027-12-31"
       }
-    ]
+    ],
+    "screening": {
+      "drainage": {
+        "level": "moderate",
+        "reason": "The outlet backs up when the river is high.",
+        "evidenceIds": [
+          "E5"
+        ]
+      },
+      "flood_exposure": {
+        "level": "high",
+        "reason": "Riverside site floods in heavy rain.",
+        "evidenceIds": [
+          "E5"
+        ]
+      },
+      "ecological_value": {
+        "level": null,
+        "reason": "The river bank has not been surveyed for habitat.",
+        "evidenceIds": []
+      }
+    }
   },
   {
     "id": "DL-KDH-023",
@@ -10329,7 +10433,35 @@
         "nextAction": "No action while the title condition stands",
         "reviewDate": "2027-12-31"
       }
-    ]
+    ],
+    "screening": {
+      "vegetation": {
+        "level": "low",
+        "reason": "Mown grass with no tree cover.",
+        "evidenceIds": [
+          "E3"
+        ]
+      },
+      "soil": {
+        "level": null,
+        "reason": "The soil test has not been done.",
+        "evidenceIds": []
+      },
+      "drainage": {
+        "level": "high",
+        "reason": "Water stands on the site after rain.",
+        "evidenceIds": [
+          "E3"
+        ]
+      },
+      "flood_exposure": {
+        "level": "moderate",
+        "reason": "Low-lying site; shallow flooding is possible.",
+        "evidenceIds": [
+          "E5"
+        ]
+      }
+    }
   },
   {
     "id": "DL-JHR-035",
@@ -11173,7 +11305,38 @@
         "nextAction": "No action while the zoning stands",
         "reviewDate": "2027-12-31"
       }
-    ]
+    ],
+    "screening": {
+      "vegetation": {
+        "level": "moderate",
+        "reason": "Tree belts surround the grass pitches.",
+        "evidenceIds": [
+          "E3"
+        ]
+      },
+      "drainage": {
+        "level": "low",
+        "reason": "Pitches and tree belts drain well.",
+        "evidenceIds": [
+          "E3"
+        ]
+      },
+      "flood_exposure": {
+        "level": "low",
+        "reason": "No flooding recorded in the screening.",
+        "evidenceIds": [
+          "E5"
+        ]
+      },
+      "surrounding_land_use": {
+        "level": "moderate",
+        "reason": "The ground is the area's main open space and is booked weekly.",
+        "evidenceIds": [
+          "E3",
+          "E4"
+        ]
+      }
+    }
   },
   {
     "id": "DL-SEL-038",
@@ -12127,7 +12290,30 @@
         "nextAction": "Test demand before any rebuild",
         "reviewDate": "2027-06-30"
       }
-    ]
+    ],
+    "screening": {
+      "drainage": {
+        "level": "high",
+        "reason": "Old drains block in heavy rain.",
+        "evidenceIds": [
+          "E3"
+        ]
+      },
+      "heat": {
+        "level": "moderate",
+        "reason": "Paved yards with little shade between the quarters.",
+        "evidenceIds": [
+          "E3"
+        ]
+      },
+      "surrounding_land_use": {
+        "level": "low",
+        "reason": "Occupied quarters are at one end; the plots beside the site are vacant.",
+        "evidenceIds": [
+          "E3"
+        ]
+      }
+    }
   },
   {
     "id": "DL-WPK-041",

@@ -24,7 +24,7 @@ test("Method page renders the scoring configuration and the limits", async ({ pa
     await expect(weights.getByRole("row", { name: DIMENSION_LONG_LABELS[d] })).toContainText(`${SCORING_CONFIG.weights[d]}%`);
   }
 
-  for (const heading of ["Taxonomy", "Three gates, applied to each option", "Bands and rules", "Data and provenance", "Human oversight and limits"]) {
+  for (const heading of ["Taxonomy", "Three gates, applied to each option", "Bands and rules", "Carbon and climate screening", "Data and provenance", "Human oversight and limits"]) {
     await expect(page.getByRole("heading", { level: 2, name: heading })).toBeVisible();
   }
   await expect(page.getByText(`${SCORING_CONFIG.bands.high} to 100`)).toBeVisible();

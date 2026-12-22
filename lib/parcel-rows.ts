@@ -1,4 +1,4 @@
-import { DIMENSIONS, type Parcel } from "./types";
+import { DIMENSIONS, SCREENING_FACTORS, type Parcel } from "./types";
 
 // Parcel objects → database rows, and the one way they are written
 // (ARCHITECTURE.md §9.2, §9.3, §10.7). Shared by the seed (scripts/lib/seed.ts,
@@ -16,7 +16,7 @@ export interface RowWriter {
 // Parcel objects → table rows (pure)
 // ---------------------------------------------------------------------------
 
-/** One row per table, with the column names of db/migrations/0001_init.sql. */
+/** One row per table, with the column names of db/migrations/. */
 export interface SeedRows {
   parcels: Record<string, unknown>[];
   evidence: Record<string, unknown>[];
@@ -25,6 +25,8 @@ export interface SeedRows {
   option_ratings: Record<string, unknown>[];
   check_evidence: Record<string, unknown>[];
   rating_evidence: Record<string, unknown>[];
+  screening_findings: Record<string, unknown>[];
+  screening_evidence: Record<string, unknown>[];
 }
 
 /**
@@ -41,6 +43,8 @@ export function toRows(parcels: readonly Parcel[]): SeedRows {
     option_ratings: [],
     check_evidence: [],
     rating_evidence: [],
+    screening_findings: [],
+    screening_evidence: [],
   };
   for (const parcel of parcels) {
     rows.parcels.push({
@@ -128,6 +132,15 @@ export function toRows(parcels: readonly Parcel[]): SeedRows {
         });
       }
     });
+    // Ticket 45: a condition with nothing recorded has no row.
+    for (const factor of SCREENING_FACTORS) {
+      const finding = parcel.screening?.[factor];
+      if (!finding) continue;
+      rows.screening_findings.push({ parcel_id: parcel.id, factor, level: finding.level, reason: finding.reason });
+      finding.evidenceIds.forEach((evidenceId, position) => {
+        rows.screening_evidence.push({ parcel_id: parcel.id, factor, position, evidence_id: evidenceId });
+      });
+    }
   }
   return rows;
 }
@@ -230,6 +243,24 @@ export const TABLES: readonly { table: keyof SeedRows; columns: readonly (readon
       ["parcel_id", "text"],
       ["option_id", "text"],
       ["dimension", "text"],
+      ["position", "integer"],
+      ["evidence_id", "text"],
+    ],
+  },
+  {
+    table: "screening_findings",
+    columns: [
+      ["parcel_id", "text"],
+      ["factor", "text"],
+      ["level", "text"],
+      ["reason", "text"],
+    ],
+  },
+  {
+    table: "screening_evidence",
+    columns: [
+      ["parcel_id", "text"],
+      ["factor", "text"],
       ["position", "integer"],
       ["evidence_id", "text"],
     ],

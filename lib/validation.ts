@@ -7,9 +7,10 @@ import type {
   LandOption,
   Parcel,
   Rating,
+  ScreeningFinding,
   Utilisation,
 } from "./types";
-import { APPROVAL_STATUSES, DIMENSIONS, ESTIMATE_SOURCES, ESTIMATED_DISTRICT, PATHWAYS } from "./types";
+import { APPROVAL_STATUSES, DIMENSIONS, ESTIMATE_SOURCES, ESTIMATED_DISTRICT, PATHWAYS, SCREENING_FACTORS, SCREENING_LEVELS } from "./types";
 import { isStateName, STATE_NAMES } from "./config/geography";
 import { isMinistryCode, MINISTRY_CODES } from "./config/ministries";
 import { isLandRecordRef, LAND_RECORD_REF_EXAMPLE, landRecordRefPrefix, refMatchesState } from "./land-records/reference";
@@ -60,8 +61,8 @@ const PARCEL_KEYS = [
   "evidence",
   "options",
 ] as const satisfies readonly (keyof Parcel)[];
-// Optional parcel fields: absent when not set (ticket 36, D25; ticket 44, D30).
-const OPTIONAL_PARCEL_KEYS = ["estimateOf", "landRecordRef"] as const satisfies readonly (keyof Parcel)[];
+// Optional parcel fields: absent when not set (ticket 36, D25; ticket 44, D30; ticket 45, D31).
+const OPTIONAL_PARCEL_KEYS = ["estimateOf", "landRecordRef", "screening"] as const satisfies readonly (keyof Parcel)[];
 const LOCATION_KEYS = ["lat", "lng"] as const;
 const EVIDENCE_KEYS = [
   "id",
@@ -92,6 +93,7 @@ const OPTION_KEYS = [
   "reviewDate",
 ] as const satisfies readonly (keyof LandOption)[];
 const CHECK_KEYS = ["criterion", "status", "reason", "evidenceIds"] as const satisfies readonly (keyof Check)[];
+const SCREENING_KEYS = ["level", "reason", "evidenceIds"] as const satisfies readonly (keyof ScreeningFinding)[];
 const RATING_KEYS = ["value", "reason", "evidenceIds"] as const satisfies readonly (keyof Rating)[];
 
 // ---------------------------------------------------------------------------
@@ -458,6 +460,7 @@ function validateParcel(issues: Issues, value: unknown, path: string): string | 
   validateLandRecordRef(issues, parcel, path);
 
   const evidenceIds = validateEvidence(issues, parcel.evidence, `${path}.evidence`);
+  validateScreening(issues, parcel, path, evidenceIds);
 
   const optionIds: { id: string; path: string }[] = [];
   let hasRetain = false;
@@ -479,6 +482,31 @@ function validateParcel(issues: Issues, value: unknown, path: string): string | 
     );
   }
   return id === null ? null : id;
+}
+
+/**
+ * The carbon and climate screening (ticket 45, D31), when there is one: at
+ * least one known condition, each with a reason. A level also needs evidence,
+ * low included: low is a finding to be shown, not a default.
+ */
+function validateScreening(issues: Issues, parcel: Json, path: string, evidenceIds: ReadonlySet<string>): void {
+  if (!Object.hasOwn(parcel, "screening")) return;
+  const screeningPath = `${path}.screening`;
+  const screening = issues.object(parcel.screening, screeningPath, [], SCREENING_FACTORS);
+  if (!screening) return;
+  if (Object.keys(screening).length === 0) issues.error(screeningPath, "must be absent when no condition is recorded");
+  for (const factor of SCREENING_FACTORS) {
+    if (!Object.hasOwn(screening, factor)) continue;
+    const findingPath = `${screeningPath}.${factor}`;
+    const finding = issues.object(screening[factor], findingPath, SCREENING_KEYS);
+    if (!finding) continue;
+    const level = finding.level === null ? null : issues.oneOf(finding.level, `${findingPath}.level`, SCREENING_LEVELS);
+    issues.text(finding.reason, `${findingPath}.reason`);
+    issues.evidenceRefs(finding.evidenceIds, `${findingPath}.evidenceIds`, evidenceIds);
+    if (level !== null && Array.isArray(finding.evidenceIds) && finding.evidenceIds.length === 0) {
+      issues.error(`${findingPath}.evidenceIds`, `must cite at least one evidence item for the level "${level}"`);
+    }
+  }
 }
 
 /**

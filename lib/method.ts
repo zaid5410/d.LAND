@@ -4,7 +4,8 @@ import { SCORING_CONFIG, type ScoringConfig } from "./config/scoring";
 import { SITE_TEXT, textLines } from "./config/site-text";
 import { formatDate, formatHectares, formatPercent } from "./format";
 import { OUTCOME_LABELS, UTILISATION_LABELS } from "./overview";
-import { DIMENSIONS, type Dimension, type Outcome, type Utilisation } from "./types";
+import { NOT_ASSESSED, SCREENING_GUIDANCE, SCREENING_LABELS, SCREENING_LEVEL_LABELS } from "./screening";
+import { DIMENSIONS, SCREENING_FACTORS, SCREENING_LEVELS, type Dimension, type Outcome, type Utilisation } from "./types";
 
 // Content for the Method & limits screen (ticket 19; ARCHITECTURE.md §8.1,
 // §10.1, §16).
@@ -49,6 +50,16 @@ export interface Lesson {
   whereItAppears: string;
 }
 
+/** The carbon and climate screening section (ticket 45, D31). */
+export interface ScreeningMethod {
+  intro: string;
+  /** The seven conditions, each with what high concern means. */
+  conditions: Term[];
+  /** "Not assessed" and the three levels, in words. */
+  levels: Term[];
+  notes: string[];
+}
+
 export interface MethodView {
   version: string;
   status: string;
@@ -59,6 +70,7 @@ export interface MethodView {
   formula: string;
   bands: BandRow[];
   rules: string[];
+  screening: ScreeningMethod;
   dataSources: string[];
   limitations: string[];
   lessons: Lesson[];
@@ -148,6 +160,28 @@ const LESSONS: readonly Lesson[] = [
 
 const SDG_NOTE = "Intended SDG contributions: 11, 12, 13, 16 and 17. These are aims, not demonstrated impact.";
 
+// Fixed text in code, not editable: it says how the screening may be used.
+const SCREENING_LEVEL_DESCRIPTIONS: Readonly<Record<(typeof SCREENING_LEVELS)[number], string>> = {
+  low: "looked at, with evidence that it matters little here",
+  moderate: "should be weighed when a change of use is considered",
+  high: "should weigh heavily: something worth protecting, or a hazard",
+};
+
+const screeningMethod = (): ScreeningMethod => ({
+  intro:
+    "Each parcel can record seven land and climate conditions, each with a level of concern, a reason and evidence. They give people something to read when they rate environmental sustainability and climate resilience.",
+  conditions: SCREENING_FACTORS.map((f) => ({ term: SCREENING_LABELS[f], description: `high concern means: ${SCREENING_GUIDANCE[f].toLowerCase()}` })),
+  levels: [
+    { term: NOT_ASSESSED, description: "nobody has looked yet; this never means low concern" },
+    ...SCREENING_LEVELS.map((l) => ({ term: SCREENING_LEVEL_LABELS[l], description: SCREENING_LEVEL_DESCRIPTIONS[l] })),
+  ],
+  notes: [
+    "The conditions and levels are illustrative and not validated.",
+    "They feed no score: no rating, gate, weight or suggestion changes because of them, and they are never added up or ranked.",
+    "Every finding and its evidence is synthetic.",
+  ],
+});
+
 const terms = <K extends string>(labels: Readonly<Record<K, string>>, descriptions: Readonly<Record<K, string>>): Term[] =>
   (Object.keys(descriptions) as K[]).map((k) => ({ term: labels[k], description: descriptions[k] }));
 
@@ -198,6 +232,7 @@ export function buildMethodView(config: ScoringConfig = SCORING_CONFIG, content:
       "Strategic retention is kept where justified.",
       "No irreversible action is based on scores alone.",
     ],
+    screening: screeningMethod(),
     dataSources: [...textLines(content.sources), klFigureSourceLine(content.klFigure), ptpFigureSourceLine(content.ptpFigure)],
     limitations: textLines(content.limits),
     lessons: LESSONS.map((l) => ({ ...l })),

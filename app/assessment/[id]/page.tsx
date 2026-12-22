@@ -7,6 +7,7 @@ import { Gate2Scorecard } from "@/components/assessment/gate2-scorecard";
 import { Gate3Panel } from "@/components/assessment/gate3-panel";
 import { LandRecordPanel } from "@/components/assessment/land-record-panel";
 import { OptionPicker, type PickerOption } from "@/components/assessment/option-picker";
+import { ScreeningPanel } from "@/components/assessment/screening-panel";
 import { DocumentsSection } from "@/components/documents/documents-section";
 import { Main, PageHeader, Stepper } from "@/components/layout";
 import { ButtonLink, Callout, EmptyNote } from "@/components/ui";
@@ -20,6 +21,7 @@ import { estimateNote } from "@/lib/estimates";
 import { buildLandRecordView } from "@/lib/land-records/compare";
 import { lookUpLandRecord } from "@/lib/land-records/server";
 import { formatTimestamp } from "@/lib/format";
+import { screeningCoverage } from "@/lib/screening";
 
 // Assessment screen (ticket 16; ARCHITECTURE.md §8, §10.2, D8). The server
 // loads one parcel and runs the engine; every option's Gate 1–3 detail is
@@ -29,6 +31,8 @@ import { formatTimestamp } from "@/lib/format";
 // archive and restore. Ticket 44 adds the Land record (mock MyLAND) panel
 // above it (§10.10, D30): the record is looked up here, on the server, for
 // each request, and shown beside the parcel's facts without being copied.
+// Ticket 45 adds the Carbon and climate screening panel above that (§10.11,
+// D31): evidence to read beside the sustainability rating, never a score.
 
 export async function generateMetadata({ params }: PageProps<"/assessment/[id]">): Promise<Metadata> {
   const { id } = await params;
@@ -63,6 +67,7 @@ export default async function AssessmentPage({ params }: PageProps<"/assessment/
     parcel.landRecordRef === undefined ? null : await lookUpLandRecord(parcel.landRecordRef),
   );
   const formatTime = (iso: string) => formatTimestamp(iso, true);
+  const coverage = screeningCoverage(parcel).text;
   const furtherReview = view.outcome === "further_review";
 
   const panels = Object.fromEntries(
@@ -75,6 +80,7 @@ export default async function AssessmentPage({ params }: PageProps<"/assessment/
           option={o}
           others={view.options.filter((x) => x.id !== o.id)}
           bandsText={view.bandsText}
+          screeningCoverage={coverage}
         />
         <Gate3Panel option={o} />
       </>,
@@ -154,6 +160,8 @@ export default async function AssessmentPage({ params }: PageProps<"/assessment/
         )}
 
         <DecisionSummary parcelId={view.parcelId} summary={view.summary} />
+
+        <ScreeningPanel parcel={parcel} isAdmin={user.role === "admin"} />
 
         <LandRecordPanel parcelId={view.parcelId} view={landRecord} isAdmin={user.role === "admin"} />
 

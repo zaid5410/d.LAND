@@ -51,7 +51,7 @@ describe("the dland_app role", () => {
   it("reads parcel data", async () => {
     const parcels = await app.query("SELECT id FROM parcels");
     expect(parcels.rows).toEqual([{ id: "P1" }]);
-    for (const table of ["evidence", "options", "option_checks", "option_ratings", "check_evidence", "rating_evidence"]) {
+    for (const table of ["evidence", "options", "option_checks", "option_ratings", "check_evidence", "rating_evidence", "screening_findings", "screening_evidence"]) {
       await app.query(`SELECT * FROM ${table}`);
     }
   });
@@ -130,6 +130,19 @@ describe("the dland_app role", () => {
     await app.query("DELETE FROM options WHERE parcel_id = 'P1'");
     await app.query("DELETE FROM evidence WHERE parcel_id = 'P1'");
     expect((await app.query("SELECT count(*)::int AS n FROM evidence")).rows).toEqual([{ n: 0 }]);
+  });
+
+  it("adds, changes and deletes a parcel's climate screening, and nothing more (ticket 45)", async () => {
+    await app.query("INSERT INTO evidence (parcel_id, id, sort_order, description, source) VALUES ('P1', 'E1', 0, 'd', 's')");
+    await app.query("INSERT INTO screening_findings (parcel_id, factor, level, reason) VALUES ('P1', 'soil', 'low', 'r')");
+    await app.query("INSERT INTO screening_evidence (parcel_id, factor, position, evidence_id) VALUES ('P1', 'soil', 0, 'E1')");
+    await app.query("UPDATE screening_findings SET level = NULL WHERE parcel_id = 'P1'");
+    await app.query("UPDATE screening_evidence SET position = 1 WHERE parcel_id = 'P1'");
+    await app.query("DELETE FROM screening_evidence WHERE parcel_id = 'P1'");
+    await app.query("DELETE FROM screening_findings WHERE parcel_id = 'P1'");
+    await app.query("DELETE FROM evidence WHERE parcel_id = 'P1'");
+    await expectDenied("TRUNCATE screening_findings CASCADE");
+    await expectDenied("ALTER TABLE screening_findings ADD COLUMN score integer");
   });
 
   it("still cannot mark evidence as not synthetic: the table's constraint refuses it (ticket 38)", async () => {

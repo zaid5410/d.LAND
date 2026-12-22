@@ -16,6 +16,7 @@ import {
   type NewParcelErrors,
 } from "../parcel-edit";
 import { insertTable, TABLES, toRows } from "../parcel-rows";
+import { validateScreeningEdit } from "../screening";
 import type { Parcel } from "../types";
 import { validateParcels } from "../validation";
 import { isLookupId, query, withTransaction, type Queryable } from "./client";
@@ -29,7 +30,7 @@ import { ParcelDataError, readParcelIn } from "./parcels";
 // the parcel row first, reads the parcel, validates the whole edited parcel
 // (lib/parcel-edit.ts) and only then writes: the facts with the version check
 // in the UPDATE itself (so two saves made from the same version cannot both
-// succeed), the parcel's rows in the six tables under it (replaced, with the
+// succeed), the parcel's rows in the tables under it (replaced, with the
 // same row building as the seed: lib/parcel-rows.ts), and one `change_log`
 // entry with the whole parcel before and after. Nothing is ever written partly.
 //
@@ -98,13 +99,13 @@ export async function lockParcel(client: Queryable, id: string, includeArchived 
   return parcel ? { version: row.version, parcel, archived: row.archived } : null;
 }
 
-/** The six tables under `parcels`, in insert order (parents before children). */
+/** The tables under `parcels`, in insert order (parents before children). */
 const CHILD_TABLES = TABLES.filter(({ table }) => table !== "parcels");
 
 /**
  * Writes `after` over the parcel at `fromVersion`: its facts, with 1 added to
- * its version, and its evidence, options, checks, ratings and citations,
- * replaced. Then appends a change log entry with the whole parcel before and
+ * its version, and its evidence, options, checks, ratings, screening and
+ * citations, replaced. Then appends a change log entry with the whole parcel before and
  * after. Returns null, having written nothing, if the stored version is no
  * longer `fromVersion`. `after` must already be validated (validateParcelEdit).
  * A land report (ticket 43) writes through it too, as a `report` entry.
@@ -147,6 +148,8 @@ export async function writeParcel(
 
   // Deleting the evidence and options removes their checks, ratings and
   // citations too (ON DELETE CASCADE), so the parcel's rows are rebuilt whole.
+  // The screening (ticket 45) hangs off the parcel itself, so it is deleted too.
+  await client.query("DELETE FROM screening_findings WHERE parcel_id = $1", [before.id]);
   await client.query("DELETE FROM evidence WHERE parcel_id = $1", [before.id]);
   await client.query("DELETE FROM options WHERE parcel_id = $1", [before.id]);
   const childRows = toRows([after]);
@@ -250,6 +253,27 @@ export async function saveParcelOptions(id: unknown, input: unknown, userId: str
         version: form.data.version,
         nothing: NOTHING_TO_SAVE,
       };
+    }),
+  );
+}
+
+/**
+ * Saves the Climate screening form for parcel `id` (ticket 45, §10.11).
+ * `input` is untrusted and validated here against the parcel as stored;
+ * `version` is the version the form was made from. Allowed on an estimated
+ * lot, whose facts stay as they are.
+ */
+export async function saveParcelScreening(id: unknown, input: unknown, version: unknown, userId: string): Promise<ParcelEditOutcome> {
+  if (!isLookupId(id)) return { ok: false, reason: "not_found" };
+  return withTransaction((client) =>
+    saveDraftIn(client, id, userId, (parcel, storedVersion) => {
+      // A stale form may cite evidence that is gone: say so first.
+      if (version !== storedVersion) return conflict;
+      const form = validateScreeningEdit(input, parcel);
+      if (!form.ok) return { ok: false, reason: "invalid", errors: form.errors };
+      const draft: Parcel = { ...parcel };
+      delete draft.screening;
+      return { draft: { ...draft, ...form.data }, version: storedVersion, nothing: NOTHING_TO_SAVE };
     }),
   );
 }

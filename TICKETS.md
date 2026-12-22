@@ -1621,7 +1621,7 @@ Added 7 December 2026 at the product owner's request. Administrators keep the da
 
 # Phase 7 — carbon and climate screening
 
-Added 22 December 2026 at the product owner's request. **Draft for the owner's review: nothing here is built.** Each parcel gains a record of its land and climate conditions (ticket 45), the Scenarios page compares each option's likely emissions with the retain baseline (46), and an option can carry a green or interim use label (47). Proposed decisions D31–D33 in `ARCHITECTURE.md` §14 record the design, and §18 item 10 lists what the owner still has to answer. Once the owner approves them, `BRIEF.md` lists them as approved amendments, before ticket 45 is built. The same definition of done and review loop apply.
+Added 22 December 2026 at the product owner's request. **Approved by the owner on 22 December 2026,** with the proposed answers in `ARCHITECTURE.md` §18 item 10. Each parcel gains a record of its land and climate conditions (ticket 45), the Scenarios page compares each option's likely emissions with the retain baseline (46), and an option can carry a green or interim use label (47). Decisions D31–D33 in `ARCHITECTURE.md` §14 record the design, and `BRIEF.md` lists them as approved amendments. The tickets are built one at a time. The same definition of done and review loop apply.
 
 **Rules for the whole phase (the owner's, 22 Dec 2026)**
 - **No separate carbon score.** The screening and the emissions are evidence for people to read when they rate **Environmental sustainability and climate resilience** (20%). Nothing sets, suggests or changes a rating, a Gate 1 check, a score or an outcome. `SCORING_CONFIG` (its weights, bands and version), the gates and `lib/decision-engine.ts` do not change.

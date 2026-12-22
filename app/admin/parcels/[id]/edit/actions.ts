@@ -8,14 +8,15 @@ import {
   revertToOriginal,
   saveParcelFacts,
   saveParcelOptions,
+  saveParcelScreening,
   undoLatestChange,
   type ParcelEditOutcome,
 } from "@/lib/db/parcel-edits";
 import { EDIT_FAILED } from "@/lib/parcel-edit";
 
 // Server Actions for editing a parcel: its facts (ticket 37), and its options,
-// checks, ratings and evidence (ticket 38), and archiving it (ticket 39;
-// ARCHITECTURE.md §10.7, D27).
+// checks, ratings and evidence (ticket 38), archiving it (ticket 39;
+// ARCHITECTURE.md §10.7, D27), and its climate screening (ticket 45; §10.11, D31).
 //
 // Each action calls requireAdmin() first, outside its try/catch: a caller
 // without a valid session is redirected to /login, and a signed-in
@@ -54,6 +55,11 @@ export async function saveFacts(parcelId: unknown, input: unknown): Promise<Edit
 /** Saves the Options and evidence form: the evidence and options as edited, and the version they were loaded from. */
 export async function saveOptions(parcelId: unknown, input: unknown): Promise<EditActionResult> {
   return run("save options", (userId) => saveParcelOptions(parcelId, input, userId));
+}
+
+/** Saves the Climate screening form (ticket 45): the seven conditions as edited, and the version they were loaded from. */
+export async function saveScreening(parcelId: unknown, input: unknown, version: unknown): Promise<EditActionResult> {
+  return run("save screening", (userId) => saveParcelScreening(parcelId, input, version, userId));
 }
 
 /** Undoes the parcel's latest change, if `entryId` is still the latest. */

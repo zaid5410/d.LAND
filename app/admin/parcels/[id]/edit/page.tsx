@@ -13,9 +13,10 @@ import { UTILISATION_LABELS } from "@/lib/overview";
 import { canUndo, CHANGE_EVENT_LABELS, factsToForm, sameParcel } from "@/lib/parcel-edit";
 import { UTILISATIONS } from "@/lib/validation";
 
-// Edit a parcel: its facts (ticket 37) and, on a second tab, its options,
-// checks, ratings and evidence with an outcome preview (ticket 38;
-// ARCHITECTURE.md §10.7, D27). The tab is in the URL (`?tab=options`), and the
+// Edit a parcel: its facts (ticket 37), on a second tab its options, checks,
+// ratings and evidence with an outcome preview (ticket 38; ARCHITECTURE.md
+// §10.7, D27), and on a third its climate screening (ticket 45; §10.11, D31).
+// The tab is in the URL (`?tab=options`), and the
 // tabs are links, so they work by keyboard and can be bookmarked.
 // Administrators only: a signed-in non-admin gets the not-found page
 // (requireAdmin()), and so does an unknown parcel ID. Changes go through the
@@ -51,9 +52,9 @@ function historyRow(change: ParcelChange, estimated: boolean): HistoryRow {
   };
 }
 
-/** The tab to open: `?tab=options` or `?tab=facts`, else Facts, except an estimated lot opens on Options (its facts are fixed). */
+/** The tab to open: `?tab=options`, `?tab=screening` or `?tab=facts`, else Facts, except an estimated lot opens on Options (its facts are fixed). */
 function tabFrom(value: string | string[] | undefined, estimated: boolean): EditTab {
-  if (value === "options" || value === "facts") return value;
+  if (value === "options" || value === "screening" || value === "facts") return value;
   return estimated ? "options" : "facts";
 }
 
@@ -61,6 +62,7 @@ function TabLinks({ parcelId, tab }: { parcelId: string; tab: EditTab }) {
   const tabs: readonly { value: EditTab; label: string; href: string }[] = [
     { value: "facts", label: "Facts", href: `/admin/parcels/${parcelId}/edit?${TAB_PARAM}=facts` },
     { value: "options", label: "Options and evidence", href: `/admin/parcels/${parcelId}/edit?${TAB_PARAM}=options` },
+    { value: "screening", label: "Climate screening", href: `/admin/parcels/${parcelId}/edit?${TAB_PARAM}=screening` },
   ];
   return (
     <nav aria-label="Parts of the parcel to edit" data-testid="edit-tabs">
@@ -135,7 +137,7 @@ export default async function EditParcelPage({ params, searchParams }: PageProps
         ]}
         title={`Edit parcel · ${parcel.id}`}
         badge={estimated ? <EstimatePill /> : undefined}
-        intro="Correct this parcel's facts, options, checks, ratings and evidence. Every change is kept in its history with who made it, the latest change can be undone, and the parcel can go back to its original version."
+        intro="Correct this parcel's facts, options, checks, ratings, evidence and climate screening. Every change is kept in its history with who made it, the latest change can be undone, and the parcel can go back to its original version."
         meta={
           <>
             Version <span data-testid="parcel-version">{version}</span> · {lastChange}
@@ -171,6 +173,8 @@ export default async function EditParcelPage({ params, searchParams }: PageProps
         ministries={MINISTRY_CHOICES}
         utilisations={UTILISATION_CHOICES}
         revertUnavailable={revertUnavailable}
+        // Production's originals were seeded before ticket 45, so they hold no screening.
+        revertClearsScreening={original !== null && original.screening === undefined && parcel.screening !== undefined}
         hasSavedAction={data.hasSavedAction}
         history={data.history.map((change) => historyRow(change, estimated))}
         moreHistory={data.moreHistory}

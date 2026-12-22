@@ -1,6 +1,7 @@
 import "server-only";
 import {
   DIMENSIONS,
+  SCREENING_FACTORS,
   type Check,
   type Dimension,
   type EstimateSource,
@@ -8,6 +9,8 @@ import {
   type LandOption,
   type Parcel,
   type Rating,
+  type ScreeningFactor,
+  type ScreeningFinding,
 } from "../types";
 import { validateParcels, type ValidationIssue } from "../validation";
 import { isLookupId, withTransaction, type Queryable } from "./client";
@@ -160,6 +163,19 @@ interface RatingEvidenceRow {
   evidence_id: string;
 }
 
+interface ScreeningRow {
+  parcel_id: string;
+  factor: ScreeningFactor;
+  level: ScreeningFinding["level"];
+  reason: string;
+}
+
+interface ScreeningEvidenceRow {
+  parcel_id: string;
+  factor: ScreeningFactor;
+  evidence_id: string;
+}
+
 async function rows<Row>(client: Queryable, sql: string, parcelId: string | null, includeArchived: boolean): Promise<Row[]> {
   const result = await client.query(sql, [parcelId, includeArchived]);
   return result.rows as Row[];
@@ -234,7 +250,23 @@ async function loadParcels(client: Queryable, parcelId: string | null, includeAr
     includeArchived,
   );
 
-  return assemble({ parcels, evidence, options, checks, ratings, checkEvidence, ratingEvidence });
+  const screening = await rows<ScreeningRow>(
+    client,
+    `SELECT parcel_id, factor, level, reason
+       FROM screening_findings WHERE ${WHERE_PARCEL}`,
+    parcelId,
+    includeArchived,
+  );
+  const screeningEvidence = await rows<ScreeningEvidenceRow>(
+    client,
+    `SELECT parcel_id, factor, evidence_id
+       FROM screening_evidence WHERE ${WHERE_PARCEL}
+      ORDER BY parcel_id COLLATE "C", factor COLLATE "C", position`,
+    parcelId,
+    includeArchived,
+  );
+
+  return assemble({ parcels, evidence, options, checks, ratings, checkEvidence, ratingEvidence, screening, screeningEvidence });
 }
 
 // ---------------------------------------------------------------------------
@@ -249,6 +281,8 @@ interface Tables {
   ratings: RatingRow[];
   checkEvidence: CheckEvidenceRow[];
   ratingEvidence: RatingEvidenceRow[];
+  screening: ScreeningRow[];
+  screeningEvidence: ScreeningEvidenceRow[];
 }
 
 function key(...parts: (string | number)[]): string {
@@ -340,6 +374,25 @@ function assemble(t: Tables): Parcel[] {
     });
   }
 
+  const evidenceIdsByFinding = new Map<string, string[]>();
+  for (const row of t.screeningEvidence) push(evidenceIdsByFinding, key(row.parcel_id, row.factor), row.evidence_id);
+  const findings = new Map<string, ScreeningFinding>();
+  for (const row of t.screening) {
+    findings.set(key(row.parcel_id, row.factor), {
+      level: row.level,
+      reason: row.reason,
+      evidenceIds: evidenceIdsByFinding.get(key(row.parcel_id, row.factor)) ?? [],
+    });
+  }
+  /** The recorded conditions in their canonical order, or none (ticket 45). */
+  const screeningFor = (parcelId: string): Pick<Parcel, "screening"> => {
+    const recorded = SCREENING_FACTORS.flatMap((factor) => {
+      const finding = findings.get(key(parcelId, factor));
+      return finding ? [[factor, finding] as const] : [];
+    });
+    return recorded.length === 0 ? {} : { screening: Object.fromEntries(recorded) };
+  };
+
   return t.parcels.map((row) => ({
     id: row.id,
     state: row.state,
@@ -357,6 +410,8 @@ function assemble(t: Tables): Parcel[] {
     ...(row.estimate_of === null ? {} : { estimateOf: row.estimate_of }),
     // Ticket 44: absent when there is none, as in parcels.json.
     ...(row.land_record_ref === null ? {} : { landRecordRef: row.land_record_ref }),
+    // Ticket 45: absent when nothing is recorded, as in parcels.json.
+    ...screeningFor(row.id),
   }));
 }
 

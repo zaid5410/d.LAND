@@ -202,6 +202,10 @@ describe("toRows", () => {
     expect(rows.rating_evidence).toHaveLength(
       options.flatMap((o) => DIMENSIONS.flatMap((d) => o.ratings[d].evidenceIds)).length,
     );
+    const findings = fixture.flatMap((p) => Object.values(p.screening ?? {}));
+    expect(findings.length).toBeGreaterThan(0);
+    expect(rows.screening_findings).toHaveLength(findings.length);
+    expect(rows.screening_evidence).toHaveLength(findings.flatMap((f) => f.evidenceIds).length);
   });
 
   it("keeps array order in sort_order and position", () => {
