@@ -12,7 +12,7 @@
 
 ## Amendments approved by the product owner
 
-*Added 4 December 2026.* The text from §1 onwards is the original brief of 30 November 2026 and is kept word for word. The product owner has since approved the changes below. Where a change conflicts with the original text, **the change applies**. Each one is recorded in full as a decision in [`ARCHITECTURE.md`](./ARCHITECTURE.md) §14, which is the current description of the system.
+*Added 4 December 2026.* The text from §1 onwards is the original brief of 30 November 2026 and is kept word for word, except that the lecturers' names were removed from the §7 lessons table at the product owner's request (22 December 2026). The product owner has since approved the changes below. Where a change conflicts with the original text, **the change applies**. Each one is recorded in full as a decision in [`ARCHITECTURE.md`](./ARCHITECTURE.md) §14, which is the current description of the system.
 
 | Date | Change | Original brief section it amends | Decision |
 |---|---|---|---|
@@ -172,12 +172,12 @@ Use null for missing facts, not zero. Validate unique IDs, valid dates, finite n
 
 | CPS-SC lesson | MVP application |
 |---|---|
-| Dr Peter Mumford — common objectives, coordinated mandates and policy experimentation | Shared gates, agency responsibilities, pilot and feedback |
-| Joanne Leung — public value, opportunity cost and long-term commitments | Baseline comparison, fiscal and non-financial trade-offs |
-| Dr Judy Lawrence — adaptive pathways under uncertainty | Risk flags, review triggers, flexibility before irreversible decisions |
-| Brijesh John / Patrick O’Doherty — accountable digital delivery | Bounded recommendations, human review, no autonomous approvals |
-| Andrew Jackson — foresight and scenarios | Compare alternatives and future uncertainties |
-| Tom Barraclough / Syncopate — traceability | Link each assessment to evidence; distinguish coded rules from legal authority |
+| Common objectives, coordinated mandates and policy experimentation | Shared gates, agency responsibilities, pilot and feedback |
+| Public value, opportunity cost and long-term commitments | Baseline comparison, fiscal and non-financial trade-offs |
+| Adaptive pathways under uncertainty | Risk flags, review triggers, flexibility before irreversible decisions |
+| Accountable digital delivery | Bounded recommendations, human review, no autonomous approvals |
+| Foresight and scenarios | Compare alternatives and future uncertainties |
+| Traceability | Link each assessment to evidence; distinguish coded rules from legal authority |
 
 Target SDGs from the capstone: 11 (sustainable cities), 12 (responsible consumption and production), 13 (climate action), 16 (strong institutions), 17 (partnerships). These are intended contributions, not demonstrated impact.
 
