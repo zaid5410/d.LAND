@@ -1616,3 +1616,252 @@ Added 7 December 2026 at the product owner's request. Administrators keep the da
 - [ ] README and ARCHITECTURE.md match what was built.
 
 **Architecture:** §9.2, §9.4, §10.10, §14 (D26, D30), §16.
+
+---
+
+# Phase 7 — carbon and climate screening
+
+Added 22 December 2026 at the product owner's request. **Draft for the owner's review: nothing here is built.** Each parcel gains a record of its land and climate conditions (ticket 45), the Scenarios page compares each option's likely emissions with the retain baseline (46), and an option can carry a green or interim use label (47). Proposed decisions D31–D33 in `ARCHITECTURE.md` §14 record the design, and §18 item 10 lists what the owner still has to answer. Once the owner approves them, `BRIEF.md` lists them as approved amendments, before ticket 45 is built. The same definition of done and review loop apply.
+
+**Rules for the whole phase (the owner's, 22 Dec 2026)**
+- **No separate carbon score.** The screening and the emissions are evidence for people to read when they rate **Environmental sustainability and climate resilience** (20%). Nothing sets, suggests or changes a rating, a Gate 1 check, a score or an outcome. `SCORING_CONFIG` (its weights, bands and version), the gates and `lib/decision-engine.ts` do not change.
+- **Missing means "Not assessed".** It is never shown as low, as zero or as a blank. The 69 estimated lots (D25) start as not assessed throughout.
+- **Three kinds of benefit, never added together:** measured operational reductions, possible future reductions, and climate resilience benefits. The first two are never combined into one figure, and the third is never given in tonnes.
+- **Wording.** "Savings" is a banned word (`lib/config/wording.ts`), so the screens say "reductions". "Approved", "recommended action" and "live" stay banned too. The list does not change.
+- **A green use is a label, not a pathway.** `Pathway` keeps its four values.
+- **Synthetic data only until D26.** No real survey, flood map, inventory or measurement goes in. The background paper for this phase stays outside the repository.
+
+**Order.** 45, then 46, then 47. Ticket 47 does not need 45 or 46, but building in this order keeps the migrations in sequence.
+
+| # | Ticket | Depends on |
+|---|---|---|
+| 45 | Carbon and climate screening of each parcel | 38, 43 |
+| 46 | Carbon comparison by option, against the retain baseline | 17, 45 |
+| 47 | Green and interim use labels on options | 17, 38 |
+
+---
+
+## 45. Carbon and climate screening of each parcel
+
+*Added 22 Dec 2026 at the owner's request.* **Design:** no artboard; uses the existing design system (`Card`, `Callout`, `Pill`, `TableScroll`, `Field`, `Select`, `Button`) and the edit page from tickets 37–38. **Routes:** `/assessment/[id]` (a new panel), `/admin/parcels/[id]/edit` (a third tab), `/method` (a short section).
+
+**Goal.** For each parcel, record seven conditions that matter for carbon and climate: vegetation, soil, drainage, flood exposure, heat, ecological value and surrounding land use. Each has a finding, a reason and the evidence behind it. A reader can then see what supports a sustainability rating and what nobody has looked at yet (ARCHITECTURE.md §14, D31).
+
+**Rules set by the owner (22 Dec 2026)**
+- **Evidence, not a score.** The screening supports the 20% sustainability rating. The app never totals, averages or ranks the findings, and gives no overall level.
+- **Missing is "Not assessed",** never low.
+- **The 69 estimated lots start as not assessed.**
+- **Synthetic only until D26.**
+
+**Further choices (Claude's defaults, for the owner to overrule)**
+- **The finding is a level of concern in words:** **Low concern**, **Moderate concern**, **High concern** or **Not assessed**. It says how much the condition should weigh when a change of use is considered, so high concern can mean something worth protecting (dense tree cover) or a hazard (frequent flooding). Each condition has one fixed line of guidance:
+
+| Condition | What high concern means |
+|---|---|
+| Vegetation | Dense or mature cover that clearing would remove |
+| Soil | Carbon-rich, unstable or contaminated soil |
+| Drainage | Standing water, blocked drains or no outlet |
+| Flood exposure | Frequent or deep flooding |
+| Heat | Strong heat exposure, with little shade or tree cover |
+| Ecological value | Habitat, a water corridor or protected species |
+| Surrounding land use | Neighbours that a change of use would strongly affect |
+
+- **Every level needs a reason and at least one evidence item,** low concern included: "low" is a finding that has to be shown, not a default. **Not assessed** may have a reason ("The drainage study has not been received") and, if it has one, may cite evidence. It needs neither.
+- **One screening per parcel, not per option.** The conditions belong to the land. What an option would do to them is ticket 46.
+- **Estimated lots can be screened later** by an administrator, with invented content only, as their checks and ratings already can (ticket 38). Their facts stay fixed.
+- **No date or history of its own.** Evidence carries the "as of" date, and the parcel's history keeps every change.
+- **Not in this ticket:** a land register filter or column, anything on the Overview, and changing the screening from a land report (ticket 43), which still covers Gate 1 only.
+
+**Scope**
+- **Database** (`0015_climate_screening.sql`, or the next free number):
+  - `screening_findings`: key `(parcel_id, factor)`; `parcel_id` references `parcels` (`ON DELETE CASCADE`); `factor` is one of the seven (`vegetation`, `soil`, `drainage`, `flood_exposure`, `heat`, `ecological_value`, `surrounding_land_use`); `level` is `low`, `moderate`, `high` or null for not assessed; `reason text`, not blank. A condition with no row is not assessed. A row with a null level exists only to keep its reason and citations.
+  - `screening_evidence`: a link table like `check_evidence`, with foreign keys to `screening_findings` and to `evidence (parcel_id, id)`, so a finding cannot cite another parcel's evidence.
+  - No score, total or overall column (§9.2, "No derived data is stored").
+  - The migration adds no rows, so **every parcel starts as not assessed**, the 69 estimated lots included.
+  - Grants to `dland_app`: `SELECT`, `INSERT`, `UPDATE` and `DELETE` on the two tables, as ticket 38 gave on the other tables under a parcel. `npm run db:check` checks these exactly.
+- **Types and validation** (`lib/types.ts`, `lib/validation.ts`):
+  - `SCREENING_FACTORS` (the seven, in the order above), `ScreeningLevel`, and `ScreeningFinding` (`level: ScreeningLevel | null`, `reason`, `evidenceIds`). `Parcel` gains an optional `screening`, holding only the conditions with something recorded. It is absent when there is none, as `estimateOf` is.
+  - `validateParcels` refuses an unknown condition or level, a level without a reason or without evidence, a recorded condition with a blank reason, a repeated citation, evidence that is not on the parcel, and an empty `screening`.
+- **Seed data** (`data/parcels.json`): invented screenings on at least five of synthetic parcels 13–40, including one fully assessed parcel, one partly assessed parcel and one high-concern flood exposure. The 12 original parcels stay byte for byte as they are (§9.1), so they start as not assessed; so do the estimated lots. No rating, check or outcome in the file changes.
+- **Pure functions** (`lib/screening.ts`, browser-safe):
+  - `screeningOf(parcel)` returns all seven conditions in order, with "Not assessed" filled in for any that is missing.
+  - `screeningCoverage(parcel)` returns how many are assessed, for "5 of 7 conditions assessed; 2 not assessed". It is a count of what was looked at, not a result.
+  - `validateScreeningEdit(input, parcel)` turns untrusted form input into a typed screening, or field-level errors such as `flood_exposure.evidence`. Reasons are at most 500 characters, with no control characters.
+  - `SCREENING_LABELS`, `SCREENING_GUIDANCE` and `SCREENING_LEVEL_LABELS`.
+- **Write path** (`lib/db/parcel-edits.ts`, §10.7): `saveParcelScreening(id, input, version, userId)` validates its form and saves through `saveParcelEdit`, so the version check, history, undo and Recent changes apply unchanged.
+  - `writeParcel` also replaces the parcel's screening rows; `toRows` and the read path include them.
+  - The other tabs, land reports, undo and revert keep or restore the screening as part of the whole parcel. A `change_log` snapshot from before this ticket has no `screening` and reads as not assessed.
+  - `validateParcelEdit` refuses removing evidence that a screening finding still cites, naming the condition.
+  - `describeParcelChanges` names each change, for example "Screening, Flood exposure: Not assessed → High concern".
+  - **Revert to original** restores the seeded parcel. Production was seeded before this ticket, so its originals hold no screening and a revert clears it. The confirmation says so when that would happen.
+- **Screens**
+  - **Assessment page:** a **Carbon and climate screening** panel for every signed-in user, below the decision summary and above the land record. It has the coverage line, then a table of the seven conditions with level, reason and evidence (with the download link for an item that has a document). It says "This screening supports the sustainability rating. It is not a score and does not change the result." Not assessed uses the neutral style for unknown, never the style for low, and each level is given in text, not by colour alone. A parcel with nothing recorded still lists all seven as "Not assessed". Administrators also get an **Edit screening** link.
+  - **Gate 2 scorecard:** the sustainability row links to the panel and shows its coverage line. The rating, points and score stay as they are.
+  - **Edit page:** a third tab, **Climate screening** (`?tab=screening`), with one fieldset per condition: its guidance, the level, the reason, and the parcel's evidence as check boxes. Evidence is still added on the Options and evidence tab, and this tab links there. Errors appear beside their field and in a summary at the top, and typed values are kept after a refused save. In place of the outcome preview, the tab says that the screening does not change the outcome. It repeats the reminder that content must be synthetic or invented until D26.
+  - **Options and evidence tab:** the coverage line and a link to the screening sit beside the sustainability rating field, for reference. Nothing is filled in from it.
+  - **Method page:** a section in code, not editable text: the seven conditions, the levels, that they are illustrative and not validated, and that they feed no score.
+  - Server Action `saveScreening`: `requireAdmin()` first, outside the `try`; a database failure shows a short message and saves nothing. Everything works at 360 px and 1280 px and by keyboard.
+- **Docs:** ARCHITECTURE.md §7.1, §9.1, §9.2, §9.4, §10.2, §10.7, a new §10.11 (as built), §14 (D31) and §16 (the grants); README (Climate screening); `docs/demo-check.md` (the screening check, including that production starts with every parcel not assessed).
+
+**Acceptance criteria**
+- [ ] Unit tests check that:
+  - `screeningOf` always returns the seven conditions in order, and a missing one reads "Not assessed", never "Low concern";
+  - all 69 estimated lots and the 12 original parcels have no screening in `data/parcels.json`, and the 12 are still byte for byte the same;
+  - `validateParcels` and `validateScreeningEdit` accept each level with a reason and evidence, and a not assessed condition with or without a reason, and refuse each case listed under Scope with its field's message, low concern without evidence included;
+  - for every parcel in `data/parcels.json`, `recommendParcel` gives a deep-equal result with its screening, without one, and with all seven at high concern;
+  - `SCORING_CONFIG` still has its version, weights and bands from before this ticket;
+  - `validateParcelEdit` refuses removing cited evidence, and `describeParcelChanges` names a level that was set, changed or cleared;
+  - the panel, tab and Method section contain no banned word and no total, average or overall level.
+- [ ] Integration tests (`npm run test:db`) check that:
+  - the migration alone leaves every parcel not assessed; a seed writes the file's screenings, and the round-trip test still deep-equals `data/parcels.json`;
+  - a save writes the rows, adds 1 to the version and appends one `update` entry; a stale version is a conflict; an invalid save writes nothing;
+  - a facts save, an options save and a land report leave the screening unchanged;
+  - undo restores the earlier screening exactly; undo of an entry from before this ticket works; revert to an original without a screening clears it;
+  - an estimated lot's screening can be saved, and its facts still cannot;
+  - the database refuses an unknown condition or level, a blank reason and a citation of another parcel's evidence;
+  - `db:check` passes with the new grants and fails if one is widened.
+- [ ] Playwright, at 1280 px and 360 px, signed in as the test admin, on a parcel no other test uses, ending with that parcel back at its original:
+  - the assessment page lists seven conditions, all "Not assessed";
+  - setting flood exposure to high concern with no evidence is refused beside the field; citing an item saves it, and the panel shows the level, reason, evidence and "1 of 7 conditions assessed; 6 not assessed";
+  - the parcel's scores and suggested pathway are the same before and after;
+  - the change is the latest history entry, and Undo removes it;
+  - an estimated lot shows all seven as "Not assessed";
+  - signed in as the test user, the panel shows, no edit link does, and `?tab=screening` gives the not-found page.
+- [ ] The accessibility check (axe) reports no issues on an assessment page with a full, a partial and no screening, or on the tab with and without errors.
+- [ ] `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:db` and `npm run check:files` pass.
+- [ ] README and ARCHITECTURE.md match what was built.
+
+**Architecture:** §8 (unchanged), §9.1, §9.2, §9.4, §10.7, §14 (D25, D26, D27, D31), §16, §18 (item 10).
+
+---
+
+## 46. Carbon comparison by option, against the retain baseline
+
+*Added 22 Dec 2026 at the owner's request.* **Design:** no artboard; uses the existing design system (`Card`, `Callout`, `TableScroll`, `Field`) and the Scenarios page from ticket 17. **Routes:** `/scenarios/[id]` (new sections), `/admin/parcels/[id]/edit?tab=options` (new fields).
+
+**Goal.** Before anyone commits to clearing or building, the Scenarios page shows the likely emissions of each option from land clearing, construction, infrastructure and operations, beside those of keeping the land as it is. Every figure is an estimate with a reason and evidence, and a gap is shown as a gap (ARCHITECTURE.md §14, D32).
+
+**Rules set by the owner (22 Dec 2026)**
+- **Four sources, compared with the retain baseline.**
+- **No carbon score,** and no effect on the sustainability rating, the gates or the outcome.
+- **Measured operational reductions, possible future reductions and climate resilience benefits stay separate** and are never added together.
+- **Missing is "Not assessed",** never zero.
+
+**Further choices (Claude's defaults, for the owner to overrule)**
+- **An estimate is typed in, not calculated.** Each is one figure in tonnes of CO₂ equivalent (tCO₂e). Its reason says how it was worked out. The app holds no emission factors and no calculator, because unvalidated factors would make invented figures look exact.
+- **One-off and yearly stay apart.** Land clearing, construction and infrastructure are one-off (tCO₂e). Operations are per year (tCO₂e a year). They are never combined, because that would need an assumed lifetime.
+- **No totals.** Each source is compared on its own row. One headline carbon figure per option would work as a score.
+- **Zero must be recorded.** Retain is not assumed to emit nothing: a 0 needs a reason and evidence like any other figure.
+- **A difference is shown only when both sides have an estimate.** Otherwise the cell says "Not compared: not assessed for this option", "… for the baseline" or "… for either".
+- **Estimates cannot be negative.** Carbon taken up by trees or soil is not netted off an option's emissions. It is described in words under climate resilience benefits.
+- **What the three kinds hold:**
+  - **Measured operational reductions** would come from real before-and-after records of the assessment work, such as fewer duplicate site visits. No such record exists, and none may be entered before D26. This part has no field and no form: it always reads "Not assessed: nothing has been measured."
+  - **Possible future reductions** are the sources where an option's estimate is lower than the baseline's. They are worked out from the comparison, labelled modelled, listed source by source and never summed.
+  - **Climate resilience benefits** are a short list in words for each option (shade, flood storage, habitat). They are never in tonnes and never in the comparison table.
+
+**Scope**
+- **Database** (`0016_option_emissions.sql`, or the next free number):
+  - `option_emissions`: key `(parcel_id, option_id, source)`, referencing `options` (`ON DELETE CASCADE`); `source` is `land_clearing`, `construction`, `infrastructure` or `operations`; `tonnes_co2e numeric` (0 or more, or null for not assessed); `reason text`, not blank. A source with no row is not assessed. The unit follows from the source, so it is not stored.
+  - `emission_evidence`: a link table like `rating_evidence`.
+  - `options.resilience_benefits text[] NOT NULL DEFAULT '{}'`.
+  - No column for a total, a difference or a measured amount.
+  - Grants to `dland_app`: `SELECT`, `INSERT`, `UPDATE` and `DELETE` on the two tables. The new column falls under ticket 38's grant on `options`. `npm run db:check` checks these exactly.
+- **Types and validation:** `LandOption` gains an optional `emissions` (only the sources with something recorded) and an optional `resilienceBenefits`, both absent when empty. `validateParcels` refuses:
+  - an unknown source;
+  - a negative or non-finite figure, one over 1,000,000, or one with more than two decimal places;
+  - a figure without a reason or without evidence, and evidence that is not on the parcel;
+  - more than 20 benefits, or one that is blank or over 500 characters.
+- **Seed data:** invented estimates on at least three of synthetic parcels 13–40: one parcel complete on every option, one with the baseline not assessed, and one with a gap on an option. The 12 original parcels do not change, and the 69 estimated lots hold none.
+- **Pure functions** (`lib/carbon.ts`, browser-safe):
+  - `compareEmissions(option, baseline)` gives one row per source: both figures, their difference (option minus baseline), or why they are not compared.
+  - `possibleFutureReductions(rows)` lists the sources where the option's estimate is lower.
+  - `formatTonnes(value, source)` gives "120 tCO₂e", "4.5 tCO₂e a year" or "Not assessed".
+  - None of them returns a total, and none is called by `lib/decision-engine.ts`. `BaselineComparison` (§8.4) does not change.
+- **Editing** (the Options and evidence tab, ticket 38): each option gains **Likely emissions** (for each source: tonnes, where blank means not assessed; reason; cited evidence) and **Climate resilience benefits** (one per line, in words, not tonnes). They pass through `validateOptionsEdit` and `saveParcelEdit`, so history, undo, revert and the outcome preview work as they do now, and the preview shows no change. A new option starts as not assessed. `describeParcelChanges` names each change, and removing cited evidence is refused.
+- **Screens** (`/scenarios/[id]`, every signed-in user)
+  - A **Likely emissions compared with retain** card below the side-by-side comparison: a table with the four sources as rows and the options as columns, retain first, following the same column choice. One-off sources and yearly operations sit under separate headings. Each cell shows the estimate and, for other options, the difference in words ("30 tCO₂e more than retain").
+  - Below the table, each option's reasons and evidence. A note says that the figures are modelled estimates from invented data, that they are not a score, and that they do not change the result.
+  - An option blocked at Gate 1 still shows its emissions, as it does its costs, and stays marked as blocked. With no retain option, estimates show without differences.
+  - A **Reductions and benefits** card with three separately headed parts: **Measured operational reductions**, **Possible future reductions (modelled)** and **Climate resilience benefits**. A note says that they are different kinds of result and are never added together. A part with nothing in it says why.
+  - A link to the parcel's climate screening on the assessment page (ticket 45).
+  - At 360 px the table scrolls inside a labelled region. More and less are said in words, never by colour alone.
+- **Method page:** the section from ticket 45 also explains the four sources, the units, the missing totals and the three kinds of benefit.
+- **Docs:** ARCHITECTURE.md §7.1, §8.4 (a note that the comparison is outside the engine), §9.2, §9.4, §10.2, §10.7, §10.11 (as built), §14 (D32) and §16 (the grants); README; `docs/demo-check.md` (the comparison check).
+
+**Acceptance criteria**
+- [ ] Unit tests check that:
+  - `compareEmissions` handles higher, lower and equal figures, a recorded 0, each kind of "not compared", and no baseline; a missing figure is never treated as 0;
+  - `possibleFutureReductions` lists only sources where both figures exist and the option's is lower, each with its own unit;
+  - no function or view returns a sum across sources, across one-off and yearly figures, or across the three kinds of benefit;
+  - `validateParcels` and `validateOptionsEdit` refuse each case listed above with its field's message, and accept 0 with a reason and evidence;
+  - for every parcel, `recommendParcel` gives a deep-equal result with and without emissions and benefits, and `SCORING_CONFIG` does not change;
+  - the measured part reads "Not assessed: nothing has been measured." for every parcel, and `Parcel` has no field that could hold a measured amount;
+  - the rendered sections contain no banned word; "savings" never appears.
+- [ ] Integration tests (`npm run test:db`) check that:
+  - an options save writes, changes and clears estimates and benefits, with one history entry; undo and revert restore them exactly, and an entry from before this ticket can be undone;
+  - a facts save, a screening save and a land report leave them unchanged;
+  - the database refuses a negative figure, an unknown source, a blank reason and another parcel's evidence;
+  - `db:check` passes with the new grants and fails if one is widened; the round-trip test still deep-equals `data/parcels.json`.
+- [ ] Playwright, at 1280 px and 360 px, on a parcel no other test uses, ending with that parcel back at its original:
+  - as the test admin, an estimate without evidence is refused beside the field; with evidence it saves, and the Scenarios page shows it with "Not compared: not assessed for the baseline";
+  - adding the baseline's estimate shows the difference in words, and a lower figure appears under Possible future reductions;
+  - scores, outcome and preview do not change;
+  - hiding an option's column hides it in both tables;
+  - an estimated lot shows "Not assessed" for every source and option;
+  - as the test user, everything can be read and nothing edited.
+- [ ] The accessibility check (axe) reports no issues on a Scenarios page with full, partial and no estimates, or on the form with its errors shown.
+- [ ] `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:db` and `npm run check:files` pass.
+- [ ] README and ARCHITECTURE.md match what was built.
+
+**Architecture:** §8.4, §9.2, §9.4, §10.2, §10.7, §11, §14 (D13, D26, D32), §16, §18 (item 10).
+
+---
+
+## 47. Green and interim use labels on options
+
+*Added 22 Dec 2026 at the owner's request.* **Design:** no artboard; uses the existing design system (`Pill`, `Select`, `Field`). **Routes:** `/assessment/[id]`, `/scenarios/[id]`, `/admin/parcels/[id]/edit?tab=options`.
+
+**Goal.** Idle land is not always waiting to be built on. An option can say that it is for green space, flood retention, a green corridor, habitat or a temporary community use, so that such uses are seen and compared like any other option (ARCHITECTURE.md §14, D33).
+
+**Rules set by the owner (22 Dec 2026)**
+- **A label on an option, not a new pathway.** The option keeps its pathway and goes through the same gates, ratings and comparison.
+- **Five labels:** Green space, Flood retention, Green corridor, Habitat, Temporary community use.
+
+**Further choices (Claude's defaults, for the owner to overrule)**
+- **At most one label per option:** its main use. Other uses go in its impacts or climate resilience benefits.
+- **Retain, Repurpose and Lease / shared use can carry a label. Consider disposal cannot,** because a buyer's use is not controlled. Changing a labelled option to disposal is refused until the label is removed.
+- **A temporary community use needs a review date,** so that an interim use always has a point at which it is looked at again. The four green uses do not need one.
+- **A label earns nothing.** It gives no points and passes no check. A labelled option blocked at Gate 1 stays blocked.
+- **An option without a label shows nothing,** because no label means nobody has labelled it, not that it has been ruled out.
+- **Not in this ticket:** a land register or Overview filter, map markers, and counts by label.
+
+**Scope**
+- **Database** (`0017_option_green_use.sql`, or the next free number): `options.green_use text NULL`, one of `green_space`, `flood_retention`, `green_corridor`, `habitat` or `temporary_community`. A check keeps it null on `consider_disposal`, and another requires `review_date` with `temporary_community`. The column falls under ticket 38's grant on `options`, so there is no new grant.
+- **Types and validation:** `GreenUse`, `GREEN_USES` and `GREEN_USE_LABELS`. `LandOption` gains an optional `greenUse`, absent when there is none. `validateParcels` applies the two rules above. `Pathway`, `PATHWAYS` and `PATHWAY_LABELS` do not change.
+- **Seed data:** labels on at least three options of synthetic parcels 13–40 whose existing text already describes that use, such as the habitat protection option on `DL-SWK-020`. A label that fits no existing option is left unused, not forced. The 12 original parcels do not change, and the 69 estimated lots carry no label.
+- **Editing** (the Options and evidence tab): a **Green or interim use** choice on each option, starting at **None**. Errors appear beside the field. It passes through `validateOptionsEdit` and `saveParcelEdit`; `describeParcelChanges` names the change ("Green or interim use: None → Habitat"); undo and revert restore it. The outcome preview shows no change.
+- **Screens:** the label is a text pill beside the option's pathway name in the assessment page's option picker and option headings, and in the Scenarios column headings. It never replaces the pathway name. Rationale text, pathway counts, the register's pathway filter, the Overview and the action tracker do not change. The Method page's section from ticket 45 gains the five labels and says that a label is not a pathway and earns no points.
+- **Docs:** ARCHITECTURE.md §7.1, §9.2, §9.4, §10.2, §10.7, §10.11 (as built) and §14 (D33); README; `docs/demo-check.md` (the label check).
+
+**Acceptance criteria**
+- [ ] Unit tests check that:
+  - `validateParcels` and `validateOptionsEdit` accept each label on retain, repurpose and lease, and none; they refuse an unknown label, any label on disposal, and a temporary community use without a review date, each with its field's message;
+  - `PATHWAYS` still has exactly its four values;
+  - for every parcel, `recommendParcel` gives a deep-equal result with and without labels, and `pathwayBreakdown` does not change;
+  - `describeParcelChanges` names a label that was set, changed or removed;
+  - a labelled option blocked at Gate 1 is still shown as blocked;
+  - no label or rendered text contains a banned word.
+- [ ] Integration tests (`npm run test:db`) check that:
+  - an options save sets, changes and clears the label with one history entry, and undo and revert restore it;
+  - the database refuses an unknown label, a label on disposal and a temporary community use without a review date;
+  - `db:check` still passes, and the round-trip test still deep-equals `data/parcels.json`.
+- [ ] Playwright, at 1280 px and 360 px, on a parcel no other test uses, ending with that parcel back at its original:
+  - as the test admin, set a label, and see it beside the pathway name on the assessment and Scenarios pages, with the same scores and outcome as before;
+  - a temporary community use without a review date, and a label on a disposal option, are refused beside the field;
+  - Undo removes the label;
+  - as the test user, the label shows and there is no way to change it.
+- [ ] The accessibility check (axe) reports no issues on the assessment page, the Scenarios page and the Options and evidence tab with a labelled option.
+- [ ] `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:db` and `npm run check:files` pass.
+- [ ] README and ARCHITECTURE.md match what was built.
+
+**Architecture:** §7.1, §8 (unchanged), §9.2, §9.4, §10.2, §10.7, §14 (D7, D33), §18 (item 10).
