@@ -132,6 +132,8 @@ export function ParcelEditor(props: ParcelEditorProps) {
   function call(action: () => Promise<EditActionResult>, done: string, then?: () => void) {
     setConfirmingRevert(false);
     setConfirmingArchive(false);
+    // An earlier message, such as "Nothing was saved", must not stay while this runs.
+    setNotice(null);
     startTransition(async () => {
       let result: EditActionResult;
       try {

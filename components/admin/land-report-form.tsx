@@ -104,6 +104,8 @@ export function LandReportEditor(props: LandReportEditorProps) {
   });
 
   function submit(form: LandReportForm) {
+    // An earlier message, such as "Nothing was saved", must not stay while this runs.
+    setNotice(null);
     startTransition(async () => {
       let result: ReportActionResult;
       try {

@@ -79,6 +79,8 @@ export function DocumentsSection({ parcelId, isAdmin, active, archived, total }:
 
   /** Runs a change; returns its field errors, if the server refused the fields. */
   function call(action: () => Promise<DocumentActionResult>, done: string, onDone?: () => void, onFieldErrors?: (e: DocumentUploadErrors) => void) {
+    // An earlier message, such as "Nothing was saved", must not stay while this runs.
+    setNotice(null);
     startTransition(async () => {
       let result: DocumentActionResult;
       try {

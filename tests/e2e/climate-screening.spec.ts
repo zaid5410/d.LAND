@@ -47,11 +47,17 @@ async function expectNothingAssessed(page: Page) {
 
 /** Every option's gate status, score and band, and the decision summary: what the screening must not move. */
 async function outcomeText(page: Page): Promise<string[]> {
+  const options = page.locator('section[aria-labelledby="opt-h"]');
+  const summary = page.locator('section[aria-labelledby="sum-h"]');
+  const scorecard = page.getByRole("table", { name: /^Gate 2 scorecard/ });
+  // The page arrives in parts. Text read from a part that is still hidden has
+  // no line breaks, and a table that is not there yet has no rows.
+  for (const part of [options, summary, scorecard.first()]) await expect(part).toBeVisible();
   return [
-    await page.locator('section[aria-labelledby="opt-h"]').innerText(),
-    await page.locator('section[aria-labelledby="sum-h"]').innerText(),
+    await options.innerText(),
+    await summary.innerText(),
     // The scorecard's points, without the rationale column that carries the coverage line.
-    ...(await page.getByRole("table", { name: /^Gate 2 scorecard/ }).locator("tr > :nth-child(-n+4)").allInnerTexts()),
+    ...(await scorecard.locator("tr > :nth-child(-n+4)").allInnerTexts()),
   ];
 }
 
@@ -95,8 +101,21 @@ test.describe("signed in as the test admin", () => {
     // Citing an item saves it, and it is the latest history entry.
     await evidence.getByRole("checkbox", { name: /^E5 / }).check();
     await expect(summary).toHaveCount(0);
+    // While the save runs, the earlier "Nothing was saved" is gone. The save is
+    // held here until that has been seen.
+    await expect(page.getByTestId("edit-notice")).toContainText("Nothing was saved.");
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(`**/admin/parcels/${id}/edit**`, async (route) => {
+      if (route.request().method() === "POST") await held;
+      await route.continue();
+    });
     await saveButton(page).click();
+    await expect(page.getByRole("button", { name: "Saving…" })).toBeDisabled();
+    await expect(page.getByTestId("edit-notice")).toHaveText("");
+    release();
     await expect(page.getByTestId("edit-notice")).toContainText("Saved.");
+    await page.unroute(`**/admin/parcels/${id}/edit**`);
     await expect(page.getByTestId("history-entry").first()).toContainText("Screening, Flood exposure: Not assessed → High concern");
 
     // The original has no screening, so a revert would clear it, and says so.
