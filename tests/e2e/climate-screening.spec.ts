@@ -95,8 +95,21 @@ test.describe("signed in as the test admin", () => {
     // Citing an item saves it, and it is the latest history entry.
     await evidence.getByRole("checkbox", { name: /^E5 / }).check();
     await expect(summary).toHaveCount(0);
+    // While the save runs, the earlier "Nothing was saved" is gone. The save is
+    // held here until that has been seen.
+    await expect(page.getByTestId("edit-notice")).toContainText("Nothing was saved.");
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(`**/admin/parcels/${id}/edit**`, async (route) => {
+      if (route.request().method() === "POST") await held;
+      await route.continue();
+    });
     await saveButton(page).click();
+    await expect(page.getByRole("button", { name: "Saving…" })).toBeDisabled();
+    await expect(page.getByTestId("edit-notice")).toHaveText("");
+    release();
     await expect(page.getByTestId("edit-notice")).toContainText("Saved.");
+    await page.unroute(`**/admin/parcels/${id}/edit**`);
     await expect(page.getByTestId("history-entry").first()).toContainText("Screening, Flood exposure: Not assessed → High concern");
 
     // The original has no screening, so a revert would clear it, and says so.

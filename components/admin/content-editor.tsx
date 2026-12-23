@@ -87,6 +87,8 @@ export function ContentEditor({ target, version, history, moreHistory }: Content
   });
 
   function call(action: () => Promise<ContentActionResult>, done: string) {
+    // An earlier message, such as "Nothing was saved", must not stay while this runs.
+    setNotice(null);
     startTransition(async () => {
       let result: ContentActionResult;
       try {
