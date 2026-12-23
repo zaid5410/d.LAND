@@ -47,11 +47,17 @@ async function expectNothingAssessed(page: Page) {
 
 /** Every option's gate status, score and band, and the decision summary: what the screening must not move. */
 async function outcomeText(page: Page): Promise<string[]> {
+  const options = page.locator('section[aria-labelledby="opt-h"]');
+  const summary = page.locator('section[aria-labelledby="sum-h"]');
+  const scorecard = page.getByRole("table", { name: /^Gate 2 scorecard/ });
+  // The page arrives in parts. Text read from a part that is still hidden has
+  // no line breaks, and a table that is not there yet has no rows.
+  for (const part of [options, summary, scorecard.first()]) await expect(part).toBeVisible();
   return [
-    await page.locator('section[aria-labelledby="opt-h"]').innerText(),
-    await page.locator('section[aria-labelledby="sum-h"]').innerText(),
+    await options.innerText(),
+    await summary.innerText(),
     // The scorecard's points, without the rationale column that carries the coverage line.
-    ...(await page.getByRole("table", { name: /^Gate 2 scorecard/ }).locator("tr > :nth-child(-n+4)").allInnerTexts()),
+    ...(await scorecard.locator("tr > :nth-child(-n+4)").allInnerTexts()),
   ];
 }
 
