@@ -17,12 +17,21 @@ Run locally against a freshly migrated and seeded Postgres 16 (109 parcels, 6 of
 
 ### 2. Production
 
-**Not run yet: to do after the merge.** The build applies `0015_climate_screening.sql`, which adds two empty tables. Production is not re-seeded, so **every parcel there starts with all seven conditions "Not assessed"**, and the original versions hold no screening.
+**Passed, with one fault found in a message.** Run on 23 Dec 2026 (08:24–08:29 UTC) on https://dland-sooty.vercel.app, serving `main` at commit `0778dda` (this ticket, merged). Vercel's build applied `0015_climate_screening.sql`. Production is not re-seeded, so every parcel there starts with all seven conditions "Not assessed".
 
-- [ ] `/assessment/DL-SEL-001` lists the seven conditions, all "Not assessed", with "0 of 7 conditions assessed; 7 not assessed". An estimated lot shows the same.
-- [ ] On the Climate screening tab, a level without evidence is refused beside the field. With an item cited it is saved and logged, and the parcel's scores and suggested pathway do not change.
-- [ ] The Revert confirmation says that the screening will be cleared. Undo removes the change.
-- [ ] As a user who is not an administrator, the panel shows, "Edit screening" does not, and `?tab=screening` is not found.
+The check used Playwright, signed in through the login form as the temporary administrator and user from ticket 32 (`@example.test`). Both accounts were re-enabled with new passwords for the check, used in separate browser contexts, and disabled again afterwards.
+
+- [x] At 1280 px and 360 px, for both accounts, `/assessment/DL-SEL-001` and the estimated lot `DL-WPK-050` list the seven conditions, all "Not assessed", with "0 of 7 conditions assessed; 7 not assessed". Only the administrator sees **Edit screening**. The axe scan reports no issues and the page does not scroll sideways.
+- [x] As the user, `?tab=screening` is not found, at both widths. As the administrator, the Method section shows at both widths.
+- [x] On `DL-JHR-019`, high concern without evidence is refused beside the field, and the axe scan of the tab with the error reports no issues. With E5 cited it is saved and logged, and the user sees "1 of 7 conditions assessed; 6 not assessed".
+- [x] The scores and suggested pathway are the same with the screening and after its Undo.
+- [x] Undo removes the change.
+- [x] **Revert to original** is not offered: "This parcel has no original version to go back to." Production has not been re-seeded since ticket 37, so it holds no original versions. The confirmation that a screening will be cleared was therefore not seen on production; the browser tests cover it.
+
+**Found: an old message stays while a save runs.** After a refused save, "Nothing was saved. Correct the fields listed at the top of the form." stayed on screen for at least 5 seconds after the corrected save was pressed, although that save had been written. The editor replaces its message only when the action has finished; the Undo message took 7.4 seconds to appear, measured from this environment. No data is affected. Not fixed yet.
+
+**Afterwards:** `DL-JHR-019` has no screening again (version 2). `change_log` has 2 more entries (46 in all): the save and its undo. `action_history` (13) and the parcels (109) are unchanged. The two temporary accounts are disabled again, their sessions are deleted, their password hashes are replaced, and the passwords are deleted. The script is not committed.
+
 - [ ] With the owner's go-ahead, an administrator enters a few invented screenings by hand for the demonstration.
 
 **If the deployment is ever rolled back to a build from before this ticket.** That build does not know the screening tables. Saving a parcel on it removes the parcel's evidence rows and writes them again, which drops the screening's citations and leaves its levels without evidence. The current build refuses such data, and because it loads every parcel together, pages would fail to load. So do not edit parcels on the older build. If any were, then before going forward again, delete the `screening_findings` rows that have a level and no `screening_evidence` row, and enter those findings again.
