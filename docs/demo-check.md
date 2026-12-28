@@ -17,11 +17,20 @@ Run locally against a freshly migrated and seeded Postgres 16 (109 parcels, 3 of
 
 ### 2. Production
 
-Not yet run. After merge, no re-seed is needed: Vercel's build applies `0016_option_emissions.sql`, and every option on production starts as "Not assessed".
+**Passed.** Run on 28 Dec 2026 (14:20–14:22 UTC) on https://dland-sooty.vercel.app, serving `main` at commit `0a71302` (this ticket, merged). Vercel's build applied `0016_option_emissions.sql`. Production is not re-seeded, so every option there starts as "Not assessed".
 
-- [ ] At 1280 px and 360 px, as an administrator and as a user, `/scenarios/DL-SEL-001` and `/scenarios/DL-WPK-050` show "Not assessed" for every source and option, "Not assessed: nothing has been measured.", and no axe issue.
-- [ ] As an administrator, on one parcel: an estimate without evidence is refused beside the field; with evidence it saves; the baseline's estimate gives the difference in words; the scores and outcome do not change; clearing the fields again puts the parcel back.
-- [ ] As a user, the estimates can be read and `?tab=options` is not found.
+The check used Playwright, signed in through the login form as the temporary administrator and user from ticket 32 (`@example.test`). Both accounts were re-enabled with new passwords for the check, used in separate browser contexts, and disabled again afterwards.
+
+- [x] At 1280 px and 360 px, for both accounts, `/scenarios/DL-SEL-001` and the estimated lot `/scenarios/DL-WPK-050` show "Not assessed" for every source and option, and "Not assessed: nothing has been measured." The axe scan reports no issues and the page does not scroll sideways. The Method page shows **Likely emissions by option**.
+- [x] As the administrator, on `DL-JHR-019`: an estimate without evidence is refused beside the field, and the axe scan of the form with the error reports no issues. With E6 cited it is saved and logged, and the outcome preview says there is no change.
+- [x] As the user, that estimate shows "Not compared: not assessed for the baseline". Once the baseline has one, the page shows "2.5 tCO₂e a year less than retain", also under possible future reductions, with the climate resilience benefit beside it. `?tab=options` is not found, at both widths.
+- [x] The scores, costs, highlights, gates and outcome are the same with the estimates as before them.
+- [x] Clearing the fields puts the parcel back exactly as it was.
+
+**Not seen on production:** the revert confirmation that estimates will be cleared, because production holds no original versions; the browser tests cover it.
+
+**Afterwards:** `DL-JHR-019` has no estimates or benefits (version 5). `change_log` has 3 more entries (49 in all): two saves and the one that cleared them. `action_history` (13) and the parcels (109) are unchanged. The two temporary accounts are disabled again, their sessions are deleted, their password hashes are replaced, and the passwords are deleted. The script is not committed.
+
 - [ ] With the owner's go-ahead, an administrator enters a few invented estimates by hand for the demonstration.
 
 **If the deployment is ever rolled back to a build from before this ticket.** That build does not know the estimates. Saving a parcel on it writes the parcel's options again without them, so that parcel's estimates and climate resilience benefits are lost, and its history does not show it. Pages still load. So do not edit parcels on the older build; if any were, enter their estimates again from the latest earlier history entry.
