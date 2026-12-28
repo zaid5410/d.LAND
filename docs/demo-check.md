@@ -2,6 +2,27 @@
 
 Repeat the ARCHITECTURE.md §12.5 check on production before each demonstration. The latest check comes first.
 
+## Ticket 47: green and interim use labels
+
+Ticket 47 (D33) lets an option carry one label for its main green or interim use: green space, flood retention, green corridor, habitat or temporary community use. The label shows beside the pathway name on the assessment and Scenarios pages. Administrators set it on the Options and evidence tab. It is not a pathway and changes no gate, score or outcome. Record of its checks on 28 Dec 2026.
+
+### 1. Automated, on the branch
+
+Run locally against a freshly migrated and seeded Postgres 16 (109 parcels, 3 of them with a labelled option):
+
+- `npm run check:files`, lint, typecheck, `npm run build`, `npm run db:check` (as the app role; no new grant) and `npm run check:bundle` pass.
+- Unit tests: 2,222 passed, including: every parcel gives the same recommendation and the same pathway counts with and without labels; there are still four pathways; a label on a disposal option, an unknown label and a temporary community use without a review date are refused beside their field; a labelled option blocked at Gate 1 still shows as blocked; no banned word.
+- Integration tests (`npm run test:db`): 519 passed. As the app role, a save sets, changes and clears the label with one history entry each; undo and revert are exact; the database refuses the same three cases.
+- Browser tests: 476 passed (46 skipped by project, as before), 6 of them in `tests/e2e/green-use.spec.ts`. At 1280 px and 360 px, each on a parcel no other journey uses: both refusals show beside their field; a Habitat label then shows on both pages with the same scores and outcome; Undo removes it. As the test user the label shows and there is no way to change it. The axe scan reports no issues on the three pages, with a label and with each error showing.
+
+### 2. Production
+
+Not yet run: after merge (no re-seed needed, so no option there has a label at first), an administrator labels one option, sees it on both pages with the same scores, is refused a label on a disposal option and a temporary use without a review date, then undoes the label, and the parcel ends as it was.
+
+- [ ] With the owner's go-ahead, an administrator adds the sample labels by hand for the demonstration.
+
+**If the deployment is ever rolled back to a build from before this ticket.** That build does not know the labels. Saving a parcel on it writes the parcel's options again without them, and its history does not show it. So do not edit parcels on the older build; if any were, set their labels again from the latest earlier history entry.
+
 ## Ticket 46: likely emissions by option
 
 Ticket 46 (D32) adds each option's likely emissions to the Scenarios page, beside those of retain: land clearing, construction and infrastructure (one-off) and operations (a year), each with a reason and evidence. A **Reductions and benefits** card keeps measured operational reductions, possible future reductions and climate resilience benefits apart. Administrators enter the estimates on the Options and evidence tab. There is no total and no score, and a missing figure is "Not assessed", never 0. Record of its checks on 28 Dec 2026.

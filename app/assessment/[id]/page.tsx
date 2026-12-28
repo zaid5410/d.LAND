@@ -43,6 +43,7 @@ function pickerOptions(view: AssessmentView): PickerOption[] {
   return view.options.map((o) => ({
     id: o.id,
     label: o.label,
+    greenUse: o.greenUse,
     detail: o.detail,
     isSuggested: o.isSuggested,
     gate2Summary: o.gate2Summary,

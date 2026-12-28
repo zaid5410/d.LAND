@@ -5,6 +5,14 @@ import { isMinistryCode } from "./config/ministries";
 import { DIMENSION_LABELS, PATHWAY_LABELS } from "./decision-engine";
 import { formatDate } from "./format";
 import { isInsideState } from "./geo/outline";
+import {
+  describeGreenUseChange,
+  GREEN_USE_FIELD_LABEL,
+  greenUseNeedsReviewDate,
+  isGreenUse,
+  NO_GREEN_USE,
+  pathwayTakesGreenUse,
+} from "./green-use";
 import { OUTCOME_LABELS, RISK_KIND_LABELS } from "./overview";
 import { FUNDING_LABELS } from "./scenarios";
 import { describeScreeningChanges, SCREENING_LABELS, screeningCitationsOf } from "./screening";
@@ -650,6 +658,7 @@ export const OPTION_FIELD_LABELS = {
   consultedAgencies: "Consulted agencies",
   requiredApprovals: "Required approvals",
   resilienceBenefits: "Climate resilience benefits",
+  greenUse: GREEN_USE_FIELD_LABEL,
 } as const satisfies Partial<Record<keyof LandOption, string>>;
 
 /**
@@ -710,6 +719,8 @@ export interface OptionForm {
   emissions: Record<EmissionSource, EmissionForm>;
   /** One benefit per line, in words. */
   resilienceBenefits: string;
+  /** One of GREEN_USES, or blank for none (ticket 47). */
+  greenUse: string;
 }
 
 export interface OptionsForm {
@@ -775,11 +786,12 @@ export function optionsToForm(parcel: Pick<Parcel, "evidence" | "options">): Opt
         return { tonnes: amountText(e?.tonnesCo2e ?? null), reason: e?.reason ?? "", evidence: [...(e?.evidenceIds ?? [])] };
       }),
       resilienceBenefits: (o.resilienceBenefits ?? []).join("\n"),
+      greenUse: o.greenUse ?? "",
     })),
   };
 }
 
-/** A new option as the form adds it: every check and rating unknown (ticket 38), and no emissions assessed (ticket 46). */
+/** A new option as the form adds it: every check and rating unknown (ticket 38), no emissions assessed (ticket 46) and no label (ticket 47). */
 export function newOptionForm(key: string, pathway: Pathway): OptionForm {
   return {
     key,
@@ -799,6 +811,7 @@ export function newOptionForm(key: string, pathway: Pathway): OptionForm {
     ratings: Object.fromEntries(DIMENSIONS.map((d): [Dimension, RatingForm] => [d, { value: "", reason: "", evidence: [] }])) as Record<Dimension, RatingForm>,
     emissions: emissionsForm(() => ({ tonnes: "", reason: "", evidence: [] })),
     resilienceBenefits: "",
+    greenUse: "",
   };
 }
 
@@ -906,6 +919,7 @@ const OPTION_FORM_KEYS = [
   "ratings",
   "emissions",
   "resilienceBenefits",
+  "greenUse",
 ] as const satisfies readonly (keyof OptionForm)[];
 const CHECK_FORM_KEYS = ["status", "reason", "evidence"] as const satisfies readonly (keyof CheckForm)[];
 const EMISSION_FORM_KEYS = ["tonnes", "reason", "evidence"] as const satisfies readonly (keyof EmissionForm)[];
@@ -922,7 +936,9 @@ const RELOAD = "The form could not be read. Reload the page and try again.";
  * Gate 1 criteria it has (a new one gets GATE1_CRITERIA): the form sends only
  * each check's status, reason and evidence, by position. A blank emissions
  * figure (ticket 46) means not assessed; any figure, 0 included, needs a reason
- * and evidence, and a source with nothing entered is left out.
+ * and evidence, and a source with nothing entered is left out. A blank green or
+ * interim use (ticket 47) means no label; a disposal option cannot have one, and
+ * a temporary community use needs a review date.
  */
 export function validateOptionsEdit(input: unknown, current: Parcel): OptionsEditResult {
   if (!isRecord(input) || !hasOnlyKeys(input, ["evidence", "options", "version"])) {
@@ -1133,6 +1149,16 @@ export function validateOptionsEdit(input: unknown, current: Parcel): OptionsEdi
     }
     const resilienceBenefits = take(`${path}.resilienceBenefits`, parseList(item.resilienceBenefits));
 
+    // Green or interim use: blank for no label (ticket 47).
+    const greenUse = item.greenUse === "" ? null : isGreenUse(item.greenUse) ? item.greenUse : undefined;
+    if (greenUse === undefined) errors[`${path}.greenUse`] ??= `Choose a use from the list, or ${NO_GREEN_USE}.`;
+    if (greenUse && pathway !== undefined && !pathwayTakesGreenUse(pathway)) {
+      errors[`${path}.greenUse`] ??= `A ${PATHWAY_LABELS[pathway]} option cannot carry a green or interim use, because a buyer's use is not controlled. Choose ${NO_GREEN_USE}, or another pathway.`;
+    }
+    if (greenUse && greenUseNeedsReviewDate(greenUse) && reviewDate === null) {
+      errors[`${path}.reviewDate`] ??= "Enter a review date: a temporary community use needs one, so that it is looked at again.";
+    }
+
     if (
       id !== undefined &&
       pathway !== undefined &&
@@ -1145,7 +1171,8 @@ export function validateOptionsEdit(input: unknown, current: Parcel): OptionsEdi
       OPTION_LIST_FIELDS.every((field) => lists[field] !== undefined) &&
       checks.length === criteria.length &&
       DIMENSIONS.every((d) => ratings[d] !== undefined) &&
-      resilienceBenefits !== undefined
+      resilienceBenefits !== undefined &&
+      greenUse !== undefined
     ) {
       options.push({
         id,
@@ -1162,9 +1189,10 @@ export function validateOptionsEdit(input: unknown, current: Parcel): OptionsEdi
         requiredApprovals: lists.requiredApprovals!,
         nextAction,
         reviewDate,
-        // Both absent, not empty, when nothing is recorded, as in data/parcels.json.
+        // All absent, not empty, when nothing is recorded, as in data/parcels.json.
         ...(Object.keys(emissions).length === 0 ? {} : { emissions }),
         ...(resilienceBenefits.length === 0 ? {} : { resilienceBenefits }),
+        ...(greenUse === null ? {} : { greenUse }),
       });
     }
   }
@@ -1230,6 +1258,7 @@ function ratingChange(dimension: Dimension, was: Rating, now: Rating): string | 
 function optionChanges(was: LandOption, now: LandOption): string[] {
   const lines: string[] = [];
   if (was.pathway !== now.pathway) lines.push(`Pathway: ${PATHWAY_LABELS[was.pathway]} → ${PATHWAY_LABELS[now.pathway]}`);
+  lines.push(...describeGreenUseChange(was, now));
   now.checks.forEach((check, i) => {
     const before = was.checks[i];
     const line = before ? checkChange(check.criterion, before, check) : `${check.criterion} added`;

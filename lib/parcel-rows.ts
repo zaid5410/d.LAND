@@ -97,6 +97,7 @@ export function toRows(parcels: readonly Parcel[]): SeedRows {
         next_action: option.nextAction,
         review_date: option.reviewDate,
         resilience_benefits: option.resilienceBenefits ?? [],
+        green_use: option.greenUse ?? null,
       });
       option.checks.forEach((check, checkPosition) => {
         rows.option_checks.push({
@@ -220,6 +221,7 @@ export const TABLES: readonly { table: keyof SeedRows; columns: readonly (readon
       ["next_action", "text"],
       ["review_date", "date"],
       ["resilience_benefits", "text[]"],
+      ["green_use", "text"],
     ],
   },
   {

@@ -6261,7 +6261,8 @@
           "Federal Lands Commissioner consent to change of use"
         ],
         "nextAction": "Request a title search from JKPTG",
-        "reviewDate": "2027-02-28"
+        "reviewDate": "2027-02-28",
+        "greenUse": "habitat"
       }
     ]
   },
@@ -9054,7 +9055,8 @@
           "Federal Lands Commissioner consent to lease"
         ],
         "nextAction": "Convene a review panel on the tied options",
-        "reviewDate": "2027-03-31"
+        "reviewDate": "2027-03-31",
+        "greenUse": "temporary_community"
       }
     ]
   },
@@ -10860,7 +10862,8 @@
         ],
         "requiredApprovals": [],
         "nextAction": "Continue the research programmes",
-        "reviewDate": "2027-12-31"
+        "reviewDate": "2027-12-31",
+        "greenUse": "habitat"
       },
       {
         "id": "DL-JHR-035-repurpose",

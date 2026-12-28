@@ -7,6 +7,7 @@ import { CHECK_STATUS_LABELS } from "@/lib/assessment";
 import { EMISSION_GUIDANCE, EMISSION_LABELS, unitOf } from "@/lib/carbon";
 import { DIMENSION_LABELS, PATHWAY_LABELS, recommendParcel } from "@/lib/decision-engine";
 import { documentHref } from "@/lib/documents";
+import { GREEN_USE_LABELS, NO_GREEN_USE } from "@/lib/green-use";
 import {
   CHECK_STATUSES,
   compareOutcomes,
@@ -34,6 +35,7 @@ import { screeningCitationsOf, screeningCoverage } from "@/lib/screening";
 import {
   DIMENSIONS,
   EMISSION_SOURCES,
+  GREEN_USES,
   PATHWAYS,
   RESILIENCE_BENEFITS_MAX,
   RESILIENCE_BENEFIT_TEXT_MAX,
@@ -341,6 +343,7 @@ export function SelectField({
   value,
   choices,
   error,
+  hint,
   onChange,
 }: {
   path: string;
@@ -348,18 +351,24 @@ export function SelectField({
   value: string;
   choices: readonly { value: string; label: string }[];
   error?: string;
+  hint?: string;
   onChange: (value: string) => void;
 }) {
   const id = fieldId(path);
   return (
     <Field id={id} label={label}>
+      {hint && (
+        <p id={`${id}-hint`} className="text-[13px] text-muted">
+          {hint}
+        </p>
+      )}
       <select
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className={inputClass({ invalid: Boolean(error) })}
         aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${id}-error` : undefined}
+        aria-describedby={[hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean).join(" ") || undefined}
       >
         {choices.map((c) => (
           <option key={c.value} value={c.value}>
@@ -570,6 +579,7 @@ function EvidenceItem({
 const STATUS_CHOICES = CHECK_STATUSES.map((s) => ({ value: s, label: CHECK_STATUS_LABELS[s] }));
 const RATING_CHOICES = [{ value: "", label: "Unknown" }, ...[0, 1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: String(n) }))];
 const PATHWAY_CHOICES = PATHWAYS.map((p) => ({ value: p, label: PATHWAY_LABELS[p] }));
+const GREEN_USE_CHOICES = [{ value: "", label: NO_GREEN_USE }, ...GREEN_USES.map((u) => ({ value: u, label: GREEN_USE_LABELS[u] }))];
 const FUNDING_CHOICES = FUNDING_STATUSES.map((s) => ({ value: s, label: FUNDING_LABELS[s] }));
 
 type TextOptionField = "capitalCostMyr" | "annualNetCostMyr" | "leadAgency" | "nextAction" | "reviewDate";
@@ -606,7 +616,7 @@ function OptionSection({
 }) {
   const path = `options.${index}`;
   const headingId = `${fieldId(path)}-heading`;
-  const set = (field: TextOptionField | "pathway" | "fundingStatus" | (typeof OPTION_LIST_FIELDS)[number] | "resilienceBenefits") => (value: string) =>
+  const set = (field: TextOptionField | "pathway" | "fundingStatus" | (typeof OPTION_LIST_FIELDS)[number] | "resilienceBenefits" | "greenUse") => (value: string) =>
     onChange((o) => {
       o[field] = value;
     });
@@ -680,6 +690,15 @@ function OptionSection({
           value={option.reviewDate}
           error={errors[`${path}.reviewDate`]}
           onChange={set("reviewDate")}
+        />
+        <SelectField
+          path={`${path}.greenUse`}
+          label={OPTION_FIELD_LABELS.greenUse}
+          hint="The option's main use only. It changes no score or check."
+          value={option.greenUse}
+          choices={GREEN_USE_CHOICES}
+          error={errors[`${path}.greenUse`]}
+          onChange={set("greenUse")}
         />
       </div>
       <Text path={`${path}.nextAction`} label={OPTION_FIELD_LABELS.nextAction} value={option.nextAction} error={errors[`${path}.nextAction`]} onChange={set("nextAction")} />

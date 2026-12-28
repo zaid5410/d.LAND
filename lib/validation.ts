@@ -18,6 +18,7 @@ import {
   EMISSION_TONNES_MAX,
   ESTIMATE_SOURCES,
   ESTIMATED_DISTRICT,
+  GREEN_USES,
   PATHWAYS,
   RESILIENCE_BENEFIT_TEXT_MAX,
   RESILIENCE_BENEFITS_MAX,
@@ -26,6 +27,7 @@ import {
 } from "./types";
 import { isStateName, STATE_NAMES } from "./config/geography";
 import { isMinistryCode, MINISTRY_CODES } from "./config/ministries";
+import { greenUseNeedsReviewDate } from "./green-use";
 import { isLandRecordRef, LAND_RECORD_REF_EXAMPLE, landRecordRefPrefix, refMatchesState } from "./land-records/reference";
 
 // Hand-written, pure validators (ARCHITECTURE.md §9.4, D4).
@@ -105,8 +107,8 @@ const OPTION_KEYS = [
   "nextAction",
   "reviewDate",
 ] as const satisfies readonly (keyof LandOption)[];
-// Optional option fields: absent when nothing is recorded (ticket 46, D32).
-const OPTIONAL_OPTION_KEYS = ["emissions", "resilienceBenefits"] as const satisfies readonly (keyof LandOption)[];
+// Optional option fields: absent when nothing is recorded (tickets 46 and 47, D32 and D33).
+const OPTIONAL_OPTION_KEYS = ["emissions", "resilienceBenefits", "greenUse"] as const satisfies readonly (keyof LandOption)[];
 const EMISSION_KEYS = ["tonnesCo2e", "reason", "evidenceIds"] as const satisfies readonly (keyof EmissionEstimate)[];
 const CHECK_KEYS = ["criterion", "status", "reason", "evidenceIds"] as const satisfies readonly (keyof Check)[];
 const SCREENING_KEYS = ["level", "reason", "evidenceIds"] as const satisfies readonly (keyof ScreeningFinding)[];
@@ -442,6 +444,7 @@ function validateOption(issues: Issues, value: unknown, path: string, evidenceId
   issues.nullableDate(option.reviewDate, `${path}.reviewDate`);
   validateEmissions(issues, option, path, evidenceIds);
   validateResilienceBenefits(issues, option, path);
+  validateGreenUse(issues, option, path);
   return option;
 }
 
@@ -495,6 +498,22 @@ function validateResilienceBenefits(issues: Issues, option: Json, path: string):
       issues.error(`${benefitsPath}[${i}]`, `must be ${RESILIENCE_BENEFIT_TEXT_MAX} characters or fewer, got ${charLength(text)}`);
     }
   });
+}
+
+/**
+ * An option's green or interim use (ticket 47, D33), when it has one: a known
+ * label, never on a disposal option, and with a review date when temporary.
+ */
+function validateGreenUse(issues: Issues, option: Json, path: string): void {
+  if (!Object.hasOwn(option, "greenUse")) return;
+  const greenUse = issues.oneOf(option.greenUse ?? null, `${path}.greenUse`, GREEN_USES);
+  if (greenUse === null) return;
+  if (option.pathway === "consider_disposal") {
+    issues.error(`${path}.greenUse`, "must be absent on a disposal option, because a buyer's use is not controlled");
+  }
+  if (greenUseNeedsReviewDate(greenUse) && option.reviewDate === null) {
+    issues.error(`${path}.reviewDate`, "must be set for a temporary community use");
+  }
 }
 
 function validateParcel(issues: Issues, value: unknown, path: string): string | null {

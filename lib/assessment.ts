@@ -1,6 +1,7 @@
 import { SCORING_CONFIG, type ScoringConfig } from "./config/scoring";
 import { DIMENSION_LABELS, recommendParcel } from "./decision-engine";
 import { formatDate, formatHectares, formatMyr } from "./format";
+import { greenUseLabel } from "./green-use";
 import { OUTCOME_LABELS, RISK_KINDS, RISK_KIND_LABELS, UTILISATION_LABELS, optionLabel, type RiskKind } from "./overview";
 import type {
   Check,
@@ -107,6 +108,8 @@ export interface OptionView {
   /** "Retain (baseline)", "Repurpose", … (option ID added when pathways repeat). */
   label: string;
   pathway: Pathway;
+  /** The green or interim use in words, or null without a label (ticket 47). */
+  greenUse: string | null;
   isBaseline: boolean;
   isSuggested: boolean;
   /** The option's next action, as a one-line description. */
@@ -451,6 +454,7 @@ export function assessmentViewFrom(parcel: Parcel, r: ParcelRecommendation, conf
       id: option.id,
       label: isBaseline ? `${label} (baseline)` : label,
       pathway: option.pathway,
+      greenUse: greenUseLabel(option),
       isBaseline,
       isSuggested: r.suggestedOptionIds.includes(option.id),
       detail: option.nextAction,
