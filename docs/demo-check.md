@@ -17,9 +17,22 @@ Run locally against a freshly migrated and seeded Postgres 16 (109 parcels, 3 of
 
 ### 2. Production
 
-Not yet run: after merge (no re-seed needed, so no option there has a label at first), an administrator labels one option, sees it on both pages with the same scores, is refused a label on a disposal option and a temporary use without a review date, then undoes the label, and the parcel ends as it was.
+**Passed.** Run on 28 Dec 2026 (15:08–15:12 UTC) on https://dland-sooty.vercel.app, serving `main` at commit `6fe531c` (this ticket, merged). Vercel's build applied `0017_option_green_use.sql`. Production is not re-seeded, so no option there had a label at first.
 
-- [ ] With the owner's go-ahead, an administrator adds the sample labels by hand for the demonstration.
+The check used Playwright, signed in through the login form as the temporary administrator and user from ticket 32 (`@example.test`). Both accounts were re-enabled with new passwords for the check, used in separate browser contexts, and disabled again afterwards.
+
+- [x] At 1280 px and 360 px, for both accounts, `DL-JHR-019` shows no label on the assessment and Scenarios pages, and the Method page names the five labels.
+- [x] As the administrator (1280 px), on `DL-JHR-019`: a temporary community use without a review date, and a label on a disposal option, are each refused beside their field. Habitat on the Repurpose option is then saved and logged, and the outcome preview says there is no change.
+- [x] The label shows on both pages for both accounts at both widths. The scores, costs, highlights, gates and outcome are the same as before it.
+- [x] As the user, `?tab=options` is not found and there is no **Edit parcel** link, at both widths.
+- [x] Undo removes the label, and the parcel's result is the same as at the start.
+- [x] The axe scan reports no issues on the three pages, with and without a label, and on the form with each error showing. None of them scrolls sideways or uses a banned word.
+
+**Sample labels.** At the owner's request, the administrator then added the three sample labels of the seed data through the form (15:12–15:15 UTC): `DL-SWK-020-repurpose` and `DL-JHR-035-retain` (Habitat), and `DL-WPK-029-lease-shared` (Temporary community use).
+
+- [x] Each shows on both pages at both widths, with a clean axe scan. The scores, costs, highlights and outcome are unchanged: for the first two, compared with production just before the save; for `DL-WPK-029`, whose run was cut off by the script's own time limit after the save, compared with a local copy without the label.
+
+**Afterwards:** `DL-JHR-019` has no label (version 7). `change_log` has 5 more entries (54 in all): the check's save and undo, and the three sample labels. The two temporary accounts are disabled again, their sessions are deleted, their password hashes are replaced, and the passwords are deleted. The script is not committed.
 
 **If the deployment is ever rolled back to a build from before this ticket.** That build does not know the labels. Saving a parcel on it writes the parcel's options again without them, and its history does not show it. So do not edit parcels on the older build; if any were, set their labels again from the latest earlier history entry.
 
