@@ -2,6 +2,7 @@ import type {
   ApprovalStatus,
   Check,
   CheckStatus,
+  EmissionEstimate,
   Evidence,
   FundingStatus,
   LandOption,
@@ -10,7 +11,19 @@ import type {
   ScreeningFinding,
   Utilisation,
 } from "./types";
-import { APPROVAL_STATUSES, DIMENSIONS, ESTIMATE_SOURCES, ESTIMATED_DISTRICT, PATHWAYS, SCREENING_FACTORS, SCREENING_LEVELS } from "./types";
+import {
+  APPROVAL_STATUSES,
+  DIMENSIONS,
+  EMISSION_SOURCES,
+  EMISSION_TONNES_MAX,
+  ESTIMATE_SOURCES,
+  ESTIMATED_DISTRICT,
+  PATHWAYS,
+  RESILIENCE_BENEFIT_TEXT_MAX,
+  RESILIENCE_BENEFITS_MAX,
+  SCREENING_FACTORS,
+  SCREENING_LEVELS,
+} from "./types";
 import { isStateName, STATE_NAMES } from "./config/geography";
 import { isMinistryCode, MINISTRY_CODES } from "./config/ministries";
 import { isLandRecordRef, LAND_RECORD_REF_EXAMPLE, landRecordRefPrefix, refMatchesState } from "./land-records/reference";
@@ -92,6 +105,9 @@ const OPTION_KEYS = [
   "nextAction",
   "reviewDate",
 ] as const satisfies readonly (keyof LandOption)[];
+// Optional option fields: absent when nothing is recorded (ticket 46, D32).
+const OPTIONAL_OPTION_KEYS = ["emissions", "resilienceBenefits"] as const satisfies readonly (keyof LandOption)[];
+const EMISSION_KEYS = ["tonnesCo2e", "reason", "evidenceIds"] as const satisfies readonly (keyof EmissionEstimate)[];
 const CHECK_KEYS = ["criterion", "status", "reason", "evidenceIds"] as const satisfies readonly (keyof Check)[];
 const SCREENING_KEYS = ["level", "reason", "evidenceIds"] as const satisfies readonly (keyof ScreeningFinding)[];
 const RATING_KEYS = ["value", "reason", "evidenceIds"] as const satisfies readonly (keyof Rating)[];
@@ -401,7 +417,7 @@ function validateRatings(issues: Issues, value: unknown, path: string, evidenceI
 }
 
 function validateOption(issues: Issues, value: unknown, path: string, evidenceIds: ReadonlySet<string>): Json | null {
-  const option = issues.object(value, path, OPTION_KEYS);
+  const option = issues.object(value, path, OPTION_KEYS, OPTIONAL_OPTION_KEYS);
   if (!option) return null;
   issues.text(option.id, `${path}.id`);
   if (option.pathway === "further_review") {
@@ -424,7 +440,61 @@ function validateOption(issues: Issues, value: unknown, path: string, evidenceId
   issues.textList(option.requiredApprovals, `${path}.requiredApprovals`);
   issues.text(option.nextAction, `${path}.nextAction`);
   issues.nullableDate(option.reviewDate, `${path}.reviewDate`);
+  validateEmissions(issues, option, path, evidenceIds);
+  validateResilienceBenefits(issues, option, path);
   return option;
+}
+
+/**
+ * An option's likely emissions (ticket 46, D32), when there are any: at least
+ * one known source, each with a reason. A figure also needs evidence, 0
+ * included: 0 is an estimate to be shown, not a default.
+ */
+function validateEmissions(issues: Issues, option: Json, path: string, evidenceIds: ReadonlySet<string>): void {
+  if (!Object.hasOwn(option, "emissions")) return;
+  const emissionsPath = `${path}.emissions`;
+  const emissions = issues.object(option.emissions, emissionsPath, [], EMISSION_SOURCES);
+  if (!emissions) return;
+  if (Object.keys(emissions).length === 0) issues.error(emissionsPath, "must be absent when no source is recorded");
+  for (const source of EMISSION_SOURCES) {
+    if (!Object.hasOwn(emissions, source)) continue;
+    const estimatePath = `${emissionsPath}.${source}`;
+    const estimate = issues.object(emissions[source], estimatePath, EMISSION_KEYS);
+    if (!estimate) continue;
+    const tonnes = estimate.tonnesCo2e;
+    const tonnesPath = `${estimatePath}.tonnesCo2e`;
+    issues.nullableAmount(tonnes, tonnesPath, { signed: false });
+    if (typeof tonnes === "number" && Number.isFinite(tonnes)) {
+      if (tonnes > EMISSION_TONNES_MAX) issues.error(tonnesPath, `must be at most ${EMISSION_TONNES_MAX}, got ${tonnes}`);
+      else if (Math.round(tonnes * 100) / 100 !== tonnes) issues.error(tonnesPath, `must have at most two decimal places, got ${tonnes}`);
+    }
+    issues.text(estimate.reason, `${estimatePath}.reason`);
+    issues.evidenceRefs(estimate.evidenceIds, `${estimatePath}.evidenceIds`, evidenceIds);
+    if (typeof tonnes === "number" && Array.isArray(estimate.evidenceIds) && estimate.evidenceIds.length === 0) {
+      issues.error(`${estimatePath}.evidenceIds`, "must cite at least one evidence item for an estimate");
+    }
+  }
+}
+
+/** An option's climate resilience benefits (ticket 46), when there are any: a short list in words. */
+function validateResilienceBenefits(issues: Issues, option: Json, path: string): void {
+  if (!Object.hasOwn(option, "resilienceBenefits")) return;
+  const benefitsPath = `${path}.resilienceBenefits`;
+  const benefits = option.resilienceBenefits;
+  if (!Array.isArray(benefits)) {
+    issues.error(benefitsPath, `must be an array, got ${describe(benefits)}`);
+    return;
+  }
+  if (benefits.length === 0) issues.error(benefitsPath, "must be absent when no benefit is recorded");
+  if (benefits.length > RESILIENCE_BENEFITS_MAX) {
+    issues.error(benefitsPath, `must list at most ${RESILIENCE_BENEFITS_MAX} benefits, got ${benefits.length}`);
+  }
+  benefits.forEach((item: unknown, i) => {
+    const text = issues.text(item === undefined ? null : item, `${benefitsPath}[${i}]`);
+    if (text !== null && charLength(text) > RESILIENCE_BENEFIT_TEXT_MAX) {
+      issues.error(`${benefitsPath}[${i}]`, `must be ${RESILIENCE_BENEFIT_TEXT_MAX} characters or fewer, got ${charLength(text)}`);
+    }
+  });
 }
 
 function validateParcel(issues: Issues, value: unknown, path: string): string | null {

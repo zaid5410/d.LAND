@@ -2,6 +2,30 @@
 
 Repeat the ARCHITECTURE.md §12.5 check on production before each demonstration. The latest check comes first.
 
+## Ticket 46: likely emissions by option
+
+Ticket 46 (D32) adds each option's likely emissions to the Scenarios page, beside those of retain: land clearing, construction and infrastructure (one-off) and operations (a year), each with a reason and evidence. A **Reductions and benefits** card keeps measured operational reductions, possible future reductions and climate resilience benefits apart. Administrators enter the estimates on the Options and evidence tab. There is no total and no score, and a missing figure is "Not assessed", never 0. Record of its checks on 28 Dec 2026.
+
+### 1. Automated, on the branch
+
+Run locally against a freshly migrated and seeded Postgres 16 (109 parcels, 3 of them with invented estimates):
+
+- `npm run check:files`, lint, typecheck, `npm run build`, `npm run db:check` (as the app role, with the new grants) and `npm run check:bundle` pass.
+- Unit tests: 2,196 passed, including: higher, lower, equal and missing figures and a recorded 0; no sum across sources, timings or options on the page; every parcel gives the same recommendation with and without estimates; the scoring configuration is unchanged; the 12 original parcels and the 69 estimated lots hold no estimate; each refusal beside its field; no banned word.
+- Integration tests (`npm run test:db`): 509 passed. As the app role, a save writes, changes and clears estimates and benefits with one history entry each; the other tabs and a land report leave them unchanged; undo and revert are exact; the database refuses a negative figure, an unknown source, a blank reason and another parcel's evidence; `db:check` fails with a wider grant or without one it needs.
+- Browser tests: 470 passed (46 skipped by project, as before), 14 of them in `tests/e2e/option-emissions.spec.ts`. At 1280 px and 360 px, each on a parcel no other journey uses: an estimate without evidence is refused beside the field; with evidence it shows "Not compared: not assessed for the baseline"; the baseline's estimate then gives the difference in words and a possible future reduction; the scores, costs and highlights are the same throughout; Revert puts the parcel back. Hiding an option hides it in both tables. As the test user everything can be read and the tab is not found. The axe scan reports no issues with complete, partial and no estimates, or on the form with an error.
+
+### 2. Production
+
+Not yet run. After merge, no re-seed is needed: Vercel's build applies `0016_option_emissions.sql`, and every option on production starts as "Not assessed".
+
+- [ ] At 1280 px and 360 px, as an administrator and as a user, `/scenarios/DL-SEL-001` and `/scenarios/DL-WPK-050` show "Not assessed" for every source and option, "Not assessed: nothing has been measured.", and no axe issue.
+- [ ] As an administrator, on one parcel: an estimate without evidence is refused beside the field; with evidence it saves; the baseline's estimate gives the difference in words; the scores and outcome do not change; clearing the fields again puts the parcel back.
+- [ ] As a user, the estimates can be read and `?tab=options` is not found.
+- [ ] With the owner's go-ahead, an administrator enters a few invented estimates by hand for the demonstration.
+
+**If the deployment is ever rolled back to a build from before this ticket.** That build does not know the estimates. Saving a parcel on it writes the parcel's options again without them, so that parcel's estimates and climate resilience benefits are lost, and its history does not show it. Pages still load. So do not edit parcels on the older build; if any were, enter their estimates again from the latest earlier history entry.
+
 ## Ticket 45: the carbon and climate screening
 
 Ticket 45 (D31) records seven land and climate conditions on each parcel, each with a level of concern, a reason and evidence, and shows them in a **Carbon and climate screening** panel on the assessment page. Administrators edit them on a third tab of the edit page. A condition with nothing recorded is "Not assessed", never low. The screening is evidence for the sustainability rating and changes no score or result. Record of its checks on 22 Dec 2026.

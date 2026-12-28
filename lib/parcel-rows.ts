@@ -1,4 +1,4 @@
-import { DIMENSIONS, SCREENING_FACTORS, type Parcel } from "./types";
+import { DIMENSIONS, EMISSION_SOURCES, SCREENING_FACTORS, type Parcel } from "./types";
 
 // Parcel objects → database rows, and the one way they are written
 // (ARCHITECTURE.md §9.2, §9.3, §10.7). Shared by the seed (scripts/lib/seed.ts,
@@ -25,6 +25,8 @@ export interface SeedRows {
   option_ratings: Record<string, unknown>[];
   check_evidence: Record<string, unknown>[];
   rating_evidence: Record<string, unknown>[];
+  option_emissions: Record<string, unknown>[];
+  emission_evidence: Record<string, unknown>[];
   screening_findings: Record<string, unknown>[];
   screening_evidence: Record<string, unknown>[];
 }
@@ -43,6 +45,8 @@ export function toRows(parcels: readonly Parcel[]): SeedRows {
     option_ratings: [],
     check_evidence: [],
     rating_evidence: [],
+    option_emissions: [],
+    emission_evidence: [],
     screening_findings: [],
     screening_evidence: [],
   };
@@ -92,6 +96,7 @@ export function toRows(parcels: readonly Parcel[]): SeedRows {
         required_approvals: option.requiredApprovals,
         next_action: option.nextAction,
         review_date: option.reviewDate,
+        resilience_benefits: option.resilienceBenefits ?? [],
       });
       option.checks.forEach((check, checkPosition) => {
         rows.option_checks.push({
@@ -129,6 +134,16 @@ export function toRows(parcels: readonly Parcel[]): SeedRows {
             position,
             evidence_id: evidenceId,
           });
+        });
+      }
+      // Ticket 46: a source with nothing recorded has no row.
+      for (const source of EMISSION_SOURCES) {
+        const estimate = option.emissions?.[source];
+        if (!estimate) continue;
+        const key = { parcel_id: parcel.id, option_id: option.id, source };
+        rows.option_emissions.push({ ...key, tonnes_co2e: estimate.tonnesCo2e, reason: estimate.reason });
+        estimate.evidenceIds.forEach((evidenceId, position) => {
+          rows.emission_evidence.push({ ...key, position, evidence_id: evidenceId });
         });
       }
     });
@@ -204,6 +219,7 @@ export const TABLES: readonly { table: keyof SeedRows; columns: readonly (readon
       ["required_approvals", "text[]"],
       ["next_action", "text"],
       ["review_date", "date"],
+      ["resilience_benefits", "text[]"],
     ],
   },
   {
@@ -243,6 +259,26 @@ export const TABLES: readonly { table: keyof SeedRows; columns: readonly (readon
       ["parcel_id", "text"],
       ["option_id", "text"],
       ["dimension", "text"],
+      ["position", "integer"],
+      ["evidence_id", "text"],
+    ],
+  },
+  {
+    table: "option_emissions",
+    columns: [
+      ["parcel_id", "text"],
+      ["option_id", "text"],
+      ["source", "text"],
+      ["tonnes_co2e", "numeric"],
+      ["reason", "text"],
+    ],
+  },
+  {
+    table: "emission_evidence",
+    columns: [
+      ["parcel_id", "text"],
+      ["option_id", "text"],
+      ["source", "text"],
       ["position", "integer"],
       ["evidence_id", "text"],
     ],

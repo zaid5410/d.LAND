@@ -131,6 +131,30 @@ export interface LandOption {
   requiredApprovals: string[];
   nextAction: string;
   reviewDate: string | null;
+  /**
+   * Likely emissions (ticket 46, D32): only the sources with something
+   * recorded, and absent when there is none. A missing source is not assessed,
+   * never zero. The decision engine never reads it.
+   */
+  emissions?: Partial<Record<EmissionSource, EmissionEstimate>>;
+  /**
+   * Climate resilience benefits in words, such as shade or flood storage
+   * (ticket 46). Never in tonnes. Absent when there is none.
+   */
+  resilienceBenefits?: string[];
+}
+
+/** Where an option's likely emissions come from (ticket 46, D32). */
+export type EmissionSource = "land_clearing" | "construction" | "infrastructure" | "operations";
+
+export interface EmissionEstimate {
+  /**
+   * Tonnes of CO2 equivalent: a year for operations, one-off for the others.
+   * `null` means not assessed: only a reason, and any evidence for it, is recorded.
+   */
+  tonnesCo2e: number | null;
+  reason: string;
+  evidenceIds: string[];
 }
 
 export type FundingStatus = LandOption["fundingStatus"];
@@ -171,6 +195,21 @@ export const SCREENING_FACTORS = Object.keys(SCREENING_FACTOR_KEYS) as readonly 
 const SCREENING_LEVEL_KEYS: Record<ScreeningLevel, true> = { low: true, moderate: true, high: true };
 /** Every ScreeningLevel. "Not assessed" is `null`, not a level. */
 export const SCREENING_LEVELS = Object.keys(SCREENING_LEVEL_KEYS) as readonly ScreeningLevel[];
+
+const EMISSION_SOURCE_KEYS: Record<EmissionSource, true> = {
+  land_clearing: true,
+  construction: true,
+  infrastructure: true,
+  operations: true,
+};
+/** Every EmissionSource, in display order: the one-off sources, then yearly operations. */
+export const EMISSION_SOURCES = Object.keys(EMISSION_SOURCE_KEYS) as readonly EmissionSource[];
+
+/** The largest estimate, in tonnes of CO2 equivalent, to catch a slip of the keyboard (ticket 46). */
+export const EMISSION_TONNES_MAX = 1_000_000;
+/** Most climate resilience benefits on one option, and the longest one, in characters (ticket 46). */
+export const RESILIENCE_BENEFITS_MAX = 20;
+export const RESILIENCE_BENEFIT_TEXT_MAX = 500;
 
 // ---------------------------------------------------------------------------
 // §7.2 Derived (output) types
