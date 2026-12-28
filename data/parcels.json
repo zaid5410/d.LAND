@@ -4002,6 +4002,13 @@
         "source": "Ministry development division (simulated)",
         "asOf": "2026-09-25",
         "synthetic": true
+      },
+      {
+        "id": "E8",
+        "description": "Desk note on the likely emissions of each option (invented figures)",
+        "source": "Desk estimate prepared for this demonstration (simulated)",
+        "asOf": "2026-12-22",
+        "synthetic": true
       }
     ],
     "options": [
@@ -4112,7 +4119,14 @@
         ],
         "requiredApprovals": [],
         "nextAction": "Keep under KKM management",
-        "reviewDate": "2027-12-31"
+        "reviewDate": "2027-12-31",
+        "emissions": {
+          "operations": {
+            "tonnesCo2e": null,
+            "reason": "No energy record of the storage block has been looked at yet.",
+            "evidenceIds": []
+          }
+        }
       },
       {
         "id": "DL-KTN-013-repurpose",
@@ -4225,7 +4239,42 @@
           "Planning permission from the local authority"
         ],
         "nextAction": "Prepare a clinic expansion concept note",
-        "reviewDate": "2027-03-31"
+        "reviewDate": "2027-03-31",
+        "emissions": {
+          "land_clearing": {
+            "tonnesCo2e": 1.2,
+            "reason": "A few planted trees and paving removed for the new wing.",
+            "evidenceIds": [
+              "E8"
+            ]
+          },
+          "construction": {
+            "tonnesCo2e": 1450,
+            "reason": "New outpatient wing on a raised floor, by floor area.",
+            "evidenceIds": [
+              "E6",
+              "E8"
+            ]
+          },
+          "infrastructure": {
+            "tonnesCo2e": 110,
+            "reason": "Wider car park, drains and a larger power connection.",
+            "evidenceIds": [
+              "E8"
+            ]
+          },
+          "operations": {
+            "tonnesCo2e": 230,
+            "reason": "Electricity for cooling and equipment in the larger clinic.",
+            "evidenceIds": [
+              "E8"
+            ]
+          }
+        },
+        "resilienceBenefits": [
+          "Raised floor keeps the clinic usable in a monsoon flood",
+          "Better drains around the car park"
+        ]
       }
     ],
     "screening": {
@@ -6279,6 +6328,13 @@
         "source": "Ministry development division (simulated)",
         "asOf": "2026-09-25",
         "synthetic": true
+      },
+      {
+        "id": "E8",
+        "description": "Desk note on the likely emissions of each option (invented figures)",
+        "source": "Desk estimate prepared for this demonstration (simulated)",
+        "asOf": "2026-12-22",
+        "synthetic": true
       }
     ],
     "options": [
@@ -6388,7 +6444,40 @@
         ],
         "requiredApprovals": [],
         "nextAction": "Continue trials on part of the site",
-        "reviewDate": "2027-12-31"
+        "reviewDate": "2027-12-31",
+        "emissions": {
+          "land_clearing": {
+            "tonnesCo2e": 0,
+            "reason": "No more land would be cleared for the trials.",
+            "evidenceIds": [
+              "E8"
+            ]
+          },
+          "construction": {
+            "tonnesCo2e": 0,
+            "reason": "Nothing would be built.",
+            "evidenceIds": [
+              "E8"
+            ]
+          },
+          "infrastructure": {
+            "tonnesCo2e": 0,
+            "reason": "No new road, drain or connection.",
+            "evidenceIds": [
+              "E8"
+            ]
+          },
+          "operations": {
+            "tonnesCo2e": 26,
+            "reason": "Diesel for tractors and the pump, and fertiliser on the trial plots.",
+            "evidenceIds": [
+              "E8"
+            ]
+          }
+        },
+        "resilienceBenefits": [
+          "Regrown scrub gives some shade and cover for wildlife"
+        ]
       },
       {
         "id": "DL-SBH-021-lease-shared",
@@ -6500,7 +6589,38 @@
           "Federal Lands Commissioner consent to lease"
         ],
         "nextAction": "Test operator interest before any lease",
-        "reviewDate": "2027-06-30"
+        "reviewDate": "2027-06-30",
+        "emissions": {
+          "land_clearing": {
+            "tonnesCo2e": 310,
+            "reason": "Regrown scrub cleared from the abandoned plots before planting.",
+            "evidenceIds": [
+              "E8"
+            ]
+          },
+          "construction": {
+            "tonnesCo2e": 40,
+            "reason": "One shed and a small processing area.",
+            "evidenceIds": [
+              "E8"
+            ]
+          },
+          "infrastructure": {
+            "tonnesCo2e": null,
+            "reason": "The operator's need for farm roads and drains is not known yet.",
+            "evidenceIds": []
+          },
+          "operations": {
+            "tonnesCo2e": 18.5,
+            "reason": "Assumes an electric pump and less fertiliser than the trials use.",
+            "evidenceIds": [
+              "E8"
+            ]
+          }
+        },
+        "resilienceBenefits": [
+          "Cover crops between the rows to slow erosion on the slope"
+        ]
       }
     ],
     "screening": {
@@ -10106,6 +10226,13 @@
         "source": "Desk estimate prepared for this demonstration (simulated)",
         "asOf": "2026-10-01",
         "synthetic": true
+      },
+      {
+        "id": "E7",
+        "description": "Desk note on the likely emissions of each option (invented figures)",
+        "source": "Desk estimate prepared for this demonstration (simulated)",
+        "asOf": "2026-12-22",
+        "synthetic": true
       }
     ],
     "options": [
@@ -10215,7 +10342,40 @@
         ],
         "requiredApprovals": [],
         "nextAction": "Keep under KPM management",
-        "reviewDate": "2027-12-31"
+        "reviewDate": "2027-12-31",
+        "emissions": {
+          "land_clearing": {
+            "tonnesCo2e": 0,
+            "reason": "No clearing: the grass stays as it is.",
+            "evidenceIds": [
+              "E7"
+            ]
+          },
+          "construction": {
+            "tonnesCo2e": 0,
+            "reason": "Nothing would be built.",
+            "evidenceIds": [
+              "E7"
+            ]
+          },
+          "infrastructure": {
+            "tonnesCo2e": 0,
+            "reason": "No new road, drain or connection.",
+            "evidenceIds": [
+              "E7"
+            ]
+          },
+          "operations": {
+            "tonnesCo2e": 3.5,
+            "reason": "Fuel for mowing and site visits through the year.",
+            "evidenceIds": [
+              "E7"
+            ]
+          }
+        },
+        "resilienceBenefits": [
+          "Open grass still soaks up some rain"
+        ]
       },
       {
         "id": "DL-SWK-034-repurpose",
@@ -10327,7 +10487,42 @@
           "Development funding allocation (MOF)"
         ],
         "nextAction": "Prepare a learning centre concept note",
-        "reviewDate": "2027-03-31"
+        "reviewDate": "2027-03-31",
+        "emissions": {
+          "land_clearing": {
+            "tonnesCo2e": 4,
+            "reason": "Topsoil stripped under the building and car park only; there are no trees to remove.",
+            "evidenceIds": [
+              "E7"
+            ]
+          },
+          "construction": {
+            "tonnesCo2e": 620,
+            "reason": "One raised two-storey learning centre, by floor area.",
+            "evidenceIds": [
+              "E6",
+              "E7"
+            ]
+          },
+          "infrastructure": {
+            "tonnesCo2e": 85,
+            "reason": "A short access road, drains and connections.",
+            "evidenceIds": [
+              "E7"
+            ]
+          },
+          "operations": {
+            "tonnesCo2e": 48,
+            "reason": "Electricity for lighting and cooling, and the upkeep of the grounds.",
+            "evidenceIds": [
+              "E7"
+            ]
+          }
+        },
+        "resilienceBenefits": [
+          "Rain gardens that hold back water after heavy rain",
+          "Shade trees around the building"
+        ]
       },
       {
         "id": "DL-SWK-034-consider-disposal",
@@ -10438,7 +10633,37 @@
           "Disposal consent"
         ],
         "nextAction": "No action while the title condition stands",
-        "reviewDate": "2027-12-31"
+        "reviewDate": "2027-12-31",
+        "emissions": {
+          "land_clearing": {
+            "tonnesCo2e": 0,
+            "reason": "No clearing before a transfer. A buyer's later plans are not known and are not included.",
+            "evidenceIds": [
+              "E7"
+            ]
+          },
+          "construction": {
+            "tonnesCo2e": 0,
+            "reason": "No building before a transfer. A buyer's later plans are not known and are not included.",
+            "evidenceIds": [
+              "E7"
+            ]
+          },
+          "infrastructure": {
+            "tonnesCo2e": 0,
+            "reason": "No works before a transfer. A buyer's later plans are not known and are not included.",
+            "evidenceIds": [
+              "E7"
+            ]
+          },
+          "operations": {
+            "tonnesCo2e": 3.5,
+            "reason": "Assumes the land is mown as it is now. A buyer may use it differently.",
+            "evidenceIds": [
+              "E7"
+            ]
+          }
+        }
       }
     ],
     "screening": {

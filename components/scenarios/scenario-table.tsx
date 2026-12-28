@@ -1,26 +1,12 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useMemo, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { TableScroll } from "@/components/ui";
-import { HIDE_PARAM, assessmentQuery } from "@/lib/assessment";
-import { COST_BASIS, parseHiddenColumns, type ColumnTone, type ScenarioColumn } from "@/lib/scenarios";
+import { COST_BASIS, type ScenarioColumn } from "@/lib/scenarios";
 import { BaselineDelta } from "./baseline-delta";
+import { useColumnChoice } from "./column-choice";
 import { NonMonetisedImpacts } from "./non-monetised-impacts";
-
-const HEAD_CLS: Readonly<Record<ColumnTone, string>> = {
-  baseline: "bg-info-soft text-navy",
-  suggested: "bg-teal-soft text-teal-ink",
-  blocked: "bg-red-wash text-red-ink",
-  other: "bg-canvas text-navy",
-};
-
-const CELL_CLS: Readonly<Record<ColumnTone, string>> = {
-  baseline: "",
-  suggested: "bg-teal-wash font-medium",
-  blocked: "bg-red-wash text-muted",
-  other: "",
-};
+import { CELL_CLS, OptionHeading } from "./option-heading";
 
 function List({ label, items }: { label: string; items: readonly string[] }) {
   if (items.length === 0) return <span className="text-muted">None recorded</span>;
@@ -47,36 +33,13 @@ const ROWS: readonly { measure: string; cell: (c: ScenarioColumn) => ReactNode }
   },
 ];
 
-interface Props {
-  columns: readonly ScenarioColumn[];
-  baselineId: string | null;
-}
-
 /**
  * The side-by-side comparison (ticket 17). Each option is a column, with the
- * retain baseline first. The column toggle writes hidden options to the URL
- * (`?hide=…`), so the view survives a reload and can be linked to; it must sit
- * inside a `<Suspense>` boundary. The baseline is always shown, and at least
- * one column always stays.
+ * retain baseline first. The check boxes choose the options shown here and in
+ * the sections below (ColumnChoiceProvider).
  */
-export function ScenarioTable({ columns, baselineId }: Props) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const ids = useMemo(() => columns.map((c) => c.id), [columns]);
-  const [hidden, setHidden] = useState<ReadonlySet<string>>(() =>
-    parseHiddenColumns(searchParams.get(HIDE_PARAM), ids, baselineId),
-  );
-  const visible = columns.filter((c) => !hidden.has(c.id));
-
-  function toggle(id: string, include: boolean) {
-    const next = new Set(hidden);
-    if (include) next.delete(id);
-    else next.add(id);
-    setHidden(next);
-    const query = assessmentQuery(null, next, ids);
-    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
-  }
+export function ScenarioTable() {
+  const { columns, baselineId, hidden, visible, toggle } = useColumnChoice();
 
   return (
     <>
@@ -123,12 +86,7 @@ export function ScenarioTable({ columns, baselineId }: Props) {
                 Measure
               </th>
               {visible.map((c) => (
-                <th key={c.id} scope="col" className={`px-3.5 py-3 ${HEAD_CLS[c.tone]}`}>
-                  <div className="flex flex-col gap-1">
-                    <span className="text-[11px] font-bold uppercase tracking-wider">{c.kicker}</span>
-                    <span className="text-[15px] font-bold">{c.name}</span>
-                  </div>
-                </th>
+                <OptionHeading key={c.id} column={c} />
               ))}
             </tr>
           </thead>

@@ -1,9 +1,10 @@
-import { assessmentViewFrom, GATE1_STATUS_LABELS, type DecisionSummary } from "./assessment";
+import { assessmentViewFrom, evidenceRefs, GATE1_STATUS_LABELS, type DecisionSummary, type EvidenceRef } from "./assessment";
+import { compareEmissions, emissionsOf, type EmissionRow } from "./carbon";
 import { SCORING_CONFIG, type ScoringConfig } from "./config/scoring";
 import { COST_BASIS_LABEL, DIMENSION_LABELS, recommendParcel } from "./decision-engine";
 import { formatMyr, NOT_RECORDED } from "./format";
 import { optionLabel } from "./overview";
-import type { BaselineSide, FundingStatus, Gate1Status, LandOption, OptionAssessment, Outcome, Parcel } from "./types";
+import type { BaselineSide, EmissionSource, FundingStatus, Gate1Status, LandOption, OptionAssessment, Outcome, Parcel } from "./types";
 
 // Data for the scenarios screen (ticket 17; ARCHITECTURE.md §8.4, §10.2).
 //
@@ -14,6 +15,9 @@ import type { BaselineSide, FundingStatus, Gate1Status, LandOption, OptionAssess
 // non-monetised impacts, but never a score. Costs are labelled indicative /
 // modelled, and non-monetised impacts are listed, never converted to money.
 // Nothing here is hard-coded per parcel.
+//
+// Ticket 46 (D32) adds each option's likely emissions against the baseline's.
+// They come from lib/carbon.ts, not from the engine, and change no result.
 
 export const FUNDING_LABELS: Readonly<Record<FundingStatus, string>> = {
   identified: "Identified (simulated)",
@@ -53,6 +57,12 @@ export interface ScenarioColumn {
   funding: string;
   risks: string[];
   nonMonetisedImpacts: string[];
+  /** Likely emissions against the baseline's, one row per source (ticket 46). */
+  emissions: EmissionRow[];
+  /** What is recorded behind each source, one per source. A blank reason means nothing is recorded. */
+  emissionSources: { source: EmissionSource; reason: string; evidence: EvidenceRef[] }[];
+  /** Climate resilience benefits, in words (ticket 46). */
+  resilienceBenefits: string[];
 }
 
 export interface Highlight {
@@ -260,6 +270,13 @@ export function buildScenariosView(parcel: Parcel, config: ScoringConfig = SCORI
       funding: FUNDING_LABELS[side.fundingStatus],
       risks: side.risks,
       nonMonetisedImpacts: side.nonMonetisedImpacts,
+      emissions: compareEmissions(option, baselineOption),
+      emissionSources: emissionsOf(option).map((e) => ({
+        source: e.source,
+        reason: e.reason,
+        evidence: evidenceRefs(e.evidenceIds, parcel.evidence),
+      })),
+      resilienceBenefits: [...(option.resilienceBenefits ?? [])],
     };
   });
 

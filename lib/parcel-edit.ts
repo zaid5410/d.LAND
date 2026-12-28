@@ -1,4 +1,5 @@
 import { BAND_LABELS, CHECK_STATUS_LABELS, GATE1_STATUS_LABELS } from "./assessment";
+import { describeCarbonChanges, EMISSION_LABELS } from "./carbon";
 import { isStateName, stateInfo } from "./config/geography";
 import { isMinistryCode } from "./config/ministries";
 import { DIMENSION_LABELS, PATHWAY_LABELS } from "./decision-engine";
@@ -9,11 +10,15 @@ import { FUNDING_LABELS } from "./scenarios";
 import { describeScreeningChanges, SCREENING_LABELS, screeningCitationsOf } from "./screening";
 import {
   DIMENSIONS,
+  EMISSION_SOURCES,
+  EMISSION_TONNES_MAX,
   PATHWAYS,
   SCREENING_FACTORS,
   type Check,
   type CheckStatus,
   type Dimension,
+  type EmissionEstimate,
+  type EmissionSource,
   type Evidence,
   type FundingStatus,
   type Gate2Result,
@@ -93,6 +98,7 @@ export const AMOUNT_MAX_MYR = 1_000_000_000_000;
 /** Decimal places allowed. Coordinates are illustrative, rounded to 0.1° (about 11 km, §9.1). */
 const AREA_DECIMALS = 6;
 const AMOUNT_DECIMALS = 2;
+const TONNES_DECIMALS = 2;
 const COORDINATE_DECIMALS = 1;
 
 /** Shown when a Facts save would change nothing. */
@@ -429,13 +435,13 @@ function screeningCitations(screening: unknown, evidenceId: string): string[] {
   });
 }
 
-/** Where a check or rating cites an evidence ID, in words, for messages. */
+/** Where a check, rating or emissions estimate cites an evidence ID, in words, for messages. */
 function citationsOf(options: unknown, evidenceId: string): string[] {
   if (!Array.isArray(options)) return [];
   const found: string[] = [];
   for (const option of options as unknown[]) {
     if (typeof option !== "object" || option === null) continue;
-    const { id, checks, ratings } = option as { id?: unknown; checks?: unknown; ratings?: unknown };
+    const { id, checks, ratings, emissions } = option as { id?: unknown; checks?: unknown; ratings?: unknown; emissions?: unknown };
     const name = typeof id === "string" ? id : "an option";
     if (Array.isArray(checks)) {
       for (const check of checks as unknown[]) {
@@ -450,6 +456,14 @@ function citationsOf(options: unknown, evidenceId: string): string[] {
         const r = (ratings as Record<string, { evidenceIds?: unknown } | undefined>)[dimension];
         if (Array.isArray(r?.evidenceIds) && r.evidenceIds.includes(evidenceId)) {
           found.push(`option ${name}'s ${DIMENSION_LABELS[dimension]} rating`);
+        }
+      }
+    }
+    if (typeof emissions === "object" && emissions !== null) {
+      for (const source of EMISSION_SOURCES) {
+        const e = (emissions as Record<string, { evidenceIds?: unknown } | null | undefined>)[source];
+        if (Array.isArray(e?.evidenceIds) && e.evidenceIds.includes(evidenceId)) {
+          found.push(`option ${name}'s ${EMISSION_LABELS[source]} emissions estimate`);
         }
       }
     }
@@ -487,8 +501,8 @@ const EVIDENCE_ID = /^E([1-9]\d{0,5})$/;
  * - the ID, state and estimate marker never change;
  * - an estimated lot's facts do not change (D25);
  * - a location is rounded to one decimal place and inside the parcel's state;
- * - evidence that a check, a rating (ticket 38) or the climate screening
- *   (ticket 45) still cites is not removed;
+ * - evidence that a check, a rating (ticket 38), the climate screening
+ *   (ticket 45) or an emissions estimate (ticket 46) still cites is not removed;
  * - the parcel keeps at least one option;
  * - an option the parcel already has keeps its Gate 1 criteria, in order; a
  *   new option has the six fixed criteria (GATE1_CRITERIA);
@@ -635,6 +649,7 @@ export const OPTION_FIELD_LABELS = {
   nonMonetisedImpacts: "Non-monetised impacts",
   consultedAgencies: "Consulted agencies",
   requiredApprovals: "Required approvals",
+  resilienceBenefits: "Climate resilience benefits",
 } as const satisfies Partial<Record<keyof LandOption, string>>;
 
 /**
@@ -666,6 +681,13 @@ export interface RatingForm {
   evidence: string[];
 }
 
+/** One source's likely emissions (ticket 46): a blank `tonnes` means not assessed. */
+export interface EmissionForm {
+  tonnes: string;
+  reason: string;
+  evidence: string[];
+}
+
 export interface OptionForm {
   /** Names the option in the form; the option ID for a stored one. */
   key: string;
@@ -685,6 +707,9 @@ export interface OptionForm {
   requiredApprovals: string;
   checks: CheckForm[];
   ratings: Record<Dimension, RatingForm>;
+  emissions: Record<EmissionSource, EmissionForm>;
+  /** One benefit per line, in words. */
+  resilienceBenefits: string;
 }
 
 export interface OptionsForm {
@@ -699,8 +724,9 @@ export interface OptionsEditInput extends OptionsForm {
 
 /**
  * Field-level messages keyed by the field's path in the form, such as
- * `evidence.2.description`, `options.1.checks.4.reason` or
- * `options.0.ratings.readiness.value`. `form` is for the whole form,
+ * `evidence.2.description`, `options.1.checks.4.reason`,
+ * `options.0.ratings.readiness.value` or
+ * `options.0.emissions.operations.tonnes`. `form` is for the whole form,
  * `version` for a stale or missing version, `evidence` and `options` for
  * the lists themselves.
  */
@@ -715,6 +741,9 @@ export interface OptionsEdit {
 export type OptionsEditResult = { ok: true; data: OptionsEdit } | { ok: false; errors: OptionsEditErrors };
 
 const amountText = (value: number | null): string => (value === null ? "" : String(value));
+
+const emissionsForm = (of: (source: EmissionSource) => EmissionForm): Record<EmissionSource, EmissionForm> =>
+  Object.fromEntries(EMISSION_SOURCES.map((source) => [source, of(source)])) as Record<EmissionSource, EmissionForm>;
 
 /** The form's starting values for a parcel's options and evidence. */
 export function optionsToForm(parcel: Pick<Parcel, "evidence" | "options">): OptionsForm {
@@ -741,11 +770,16 @@ export function optionsToForm(parcel: Pick<Parcel, "evidence" | "options">): Opt
           return [d, { value: r.value === null ? "" : String(r.value), reason: r.reason, evidence: [...r.evidenceIds] }];
         }),
       ) as Record<Dimension, RatingForm>,
+      emissions: emissionsForm((source) => {
+        const e = o.emissions?.[source];
+        return { tonnes: amountText(e?.tonnesCo2e ?? null), reason: e?.reason ?? "", evidence: [...(e?.evidenceIds ?? [])] };
+      }),
+      resilienceBenefits: (o.resilienceBenefits ?? []).join("\n"),
     })),
   };
 }
 
-/** A new option as the form adds it: every check unknown, every rating unknown (ticket 38). */
+/** A new option as the form adds it: every check and rating unknown (ticket 38), and no emissions assessed (ticket 46). */
 export function newOptionForm(key: string, pathway: Pathway): OptionForm {
   return {
     key,
@@ -763,6 +797,8 @@ export function newOptionForm(key: string, pathway: Pathway): OptionForm {
     requiredApprovals: "",
     checks: GATE1_CRITERIA.map(() => ({ status: "unknown", reason: "", evidence: [] })),
     ratings: Object.fromEntries(DIMENSIONS.map((d): [Dimension, RatingForm] => [d, { value: "", reason: "", evidence: [] }])) as Record<Dimension, RatingForm>,
+    emissions: emissionsForm(() => ({ tonnes: "", reason: "", evidence: [] })),
+    resilienceBenefits: "",
   };
 }
 
@@ -832,6 +868,14 @@ function parseSignedAmount(raw: unknown): Parsed<number | null> {
   return { ok: true, value: negative && parsed.value !== null ? -parsed.value : parsed.value };
 }
 
+function parseTonnes(raw: unknown): Parsed<number | null> {
+  if (typeof raw !== "string") return { ok: false, error: "Enter a value." };
+  if (raw.trim().startsWith("-")) {
+    return { ok: false, error: "An estimate cannot be negative. Describe carbon taken up by trees or soil under Climate resilience benefits." };
+  }
+  return parseAmount(raw, { required: false, max: EMISSION_TONNES_MAX, places: TONNES_DECIMALS, positive: false, unit: "tonnes" });
+}
+
 function parseList(raw: unknown): Parsed<string[]> {
   if (typeof raw !== "string") return { ok: false, error: "Enter one item per line." };
   const items = raw
@@ -860,8 +904,11 @@ const OPTION_FORM_KEYS = [
   ...OPTION_LIST_FIELDS,
   "checks",
   "ratings",
+  "emissions",
+  "resilienceBenefits",
 ] as const satisfies readonly (keyof OptionForm)[];
 const CHECK_FORM_KEYS = ["status", "reason", "evidence"] as const satisfies readonly (keyof CheckForm)[];
+const EMISSION_FORM_KEYS = ["tonnes", "reason", "evidence"] as const satisfies readonly (keyof EmissionForm)[];
 const RATING_FORM_KEYS = ["value", "reason", "evidence"] as const satisfies readonly (keyof RatingForm)[];
 
 const RELOAD = "The form could not be read. Reload the page and try again.";
@@ -873,7 +920,9 @@ const RELOAD = "The form could not be read. Reload the page and try again.";
  * generated IDs here (never typed); citations name evidence by its form key,
  * so a check can cite an item added in the same save. Each option keeps the
  * Gate 1 criteria it has (a new one gets GATE1_CRITERIA): the form sends only
- * each check's status, reason and evidence, by position.
+ * each check's status, reason and evidence, by position. A blank emissions
+ * figure (ticket 46) means not assessed; any figure, 0 included, needs a reason
+ * and evidence, and a source with nothing entered is left out.
  */
 export function validateOptionsEdit(input: unknown, current: Parcel): OptionsEditResult {
   if (!isRecord(input) || !hasOnlyKeys(input, ["evidence", "options", "version"])) {
@@ -1060,6 +1109,30 @@ export function validateOptionsEdit(input: unknown, current: Parcel): OptionsEdi
       }
     }
 
+    // Likely emissions: all four sources, blank for not assessed (ticket 46).
+    const rawEmissions = item.emissions;
+    if (!isRecord(rawEmissions) || !hasOnlyKeys(rawEmissions, EMISSION_SOURCES)) return { ok: false, errors: { form: RELOAD } };
+    const emissions: Partial<Record<EmissionSource, EmissionEstimate>> = {};
+    for (const source of EMISSION_SOURCES) {
+      const emissionPath = `${path}.emissions.${source}`;
+      const raw = rawEmissions[source];
+      if (!isRecord(raw) || !hasOnlyKeys(raw, EMISSION_FORM_KEYS)) return { ok: false, errors: { form: RELOAD } };
+      const tonnesCo2e = take(`${emissionPath}.tonnes`, parseTonnes(raw.tonnes));
+      const reason = take(`${emissionPath}.reason`, parseLongText(raw.reason, { required: false }));
+      const evidenceIds = citations(raw.evidence, `${emissionPath}.evidence`);
+      if (tonnesCo2e === undefined || reason === undefined || evidenceIds === undefined) continue;
+      if (tonnesCo2e !== null && evidenceIds.length === 0) {
+        errors[`${emissionPath}.evidence`] ??= "Cite at least one evidence item for this estimate.";
+      }
+      if (reason === null) {
+        if (tonnesCo2e !== null) errors[`${emissionPath}.reason`] ??= "Give a reason for this estimate: how it was worked out.";
+        else if (evidenceIds.length > 0) errors[`${emissionPath}.reason`] ??= "Give a reason, or cite no evidence.";
+        continue;
+      }
+      emissions[source] = { tonnesCo2e, reason, evidenceIds };
+    }
+    const resilienceBenefits = take(`${path}.resilienceBenefits`, parseList(item.resilienceBenefits));
+
     if (
       id !== undefined &&
       pathway !== undefined &&
@@ -1071,7 +1144,8 @@ export function validateOptionsEdit(input: unknown, current: Parcel): OptionsEdi
       reviewDate !== undefined &&
       OPTION_LIST_FIELDS.every((field) => lists[field] !== undefined) &&
       checks.length === criteria.length &&
-      DIMENSIONS.every((d) => ratings[d] !== undefined)
+      DIMENSIONS.every((d) => ratings[d] !== undefined) &&
+      resilienceBenefits !== undefined
     ) {
       options.push({
         id,
@@ -1088,6 +1162,9 @@ export function validateOptionsEdit(input: unknown, current: Parcel): OptionsEdi
         requiredApprovals: lists.requiredApprovals!,
         nextAction,
         reviewDate,
+        // Both absent, not empty, when nothing is recorded, as in data/parcels.json.
+        ...(Object.keys(emissions).length === 0 ? {} : { emissions }),
+        ...(resilienceBenefits.length === 0 ? {} : { resilienceBenefits }),
       });
     }
   }
@@ -1180,6 +1257,7 @@ function optionChanges(was: LandOption, now: LandOption): string[] {
   for (const field of OPTION_LIST_FIELDS) {
     if (!same(was[field], now[field])) lines.push(`${OPTION_FIELD_LABELS[field]} changed`);
   }
+  lines.push(...describeCarbonChanges(was, now));
   return lines;
 }
 

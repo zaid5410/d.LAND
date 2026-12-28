@@ -154,6 +154,13 @@ export default async function MethodPage() {
           <Terms title="Levels of concern" items={view.screening.levels} />
         </div>
         <Bullets items={view.screening.notes} />
+        <h3 className="border-t border-line-soft pt-4 text-[17px] font-bold text-navy">Likely emissions by option</h3>
+        <p className="text-sm leading-relaxed text-body">{view.emissions.intro}</p>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] gap-5">
+          <Terms title="The four sources" items={view.emissions.sources} />
+          <Terms title="Three kinds of result" items={view.emissions.kinds} />
+        </div>
+        <Bullets items={view.emissions.notes} />
       </Card>
 
       <div className="flex flex-wrap items-start gap-6">

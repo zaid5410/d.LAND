@@ -7,6 +7,7 @@ import { EstimatePill } from "@/components/register/estimate-pill";
 import { ButtonLink, Callout } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth/session";
 import { MINISTRIES } from "@/lib/config/ministries";
+import { revertClearsCarbon } from "@/lib/carbon";
 import { getParcelForEdit, type ParcelChange } from "@/lib/db/parcel-edits";
 import { formatTimestamp } from "@/lib/format";
 import { UTILISATION_LABELS } from "@/lib/overview";
@@ -175,6 +176,7 @@ export default async function EditParcelPage({ params, searchParams }: PageProps
         revertUnavailable={revertUnavailable}
         // Production's originals were seeded before ticket 45, so they hold no screening.
         revertClearsScreening={original !== null && original.screening === undefined && parcel.screening !== undefined}
+        revertClearsCarbon={revertClearsCarbon(original, parcel)}
         hasSavedAction={data.hasSavedAction}
         history={data.history.map((change) => historyRow(change, estimated))}
         moreHistory={data.moreHistory}

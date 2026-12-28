@@ -1,8 +1,8 @@
 // What the app's database role may and may not do (ARCHITECTURE.md §16;
 // db/migrations/0002_app_role.sql, 0003_accounts.sql, 0005_account_admin.sql,
 // 0007_parcel_edits.sql, 0009_parcel_add_archive.sql, 0010_content_edits.sql,
-// 0011_documents.sql, 0013_land_reports.sql, 0014_land_record_ref.sql
-// and 0015_climate_screening.sql).
+// 0011_documents.sql, 0013_land_reports.sql, 0014_land_record_ref.sql,
+// 0015_climate_screening.sql and 0016_option_emissions.sql).
 // Used by `npm run db:check`.
 
 export interface PrivilegeRow {
@@ -41,6 +41,10 @@ export const EXPECTED_PRIVILEGES: Readonly<Record<string, readonly string[]>> = 
   // when an administrator saves it.
   screening_findings: ["SELECT", "INSERT", "UPDATE", "DELETE"],
   screening_evidence: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  // Ticket 46: each option's likely emissions, replaced with the parcel's
+  // other rows when an administrator saves its options.
+  option_emissions: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  emission_evidence: ["SELECT", "INSERT", "UPDATE", "DELETE"],
   action_rows: ["SELECT", "INSERT", "UPDATE", "DELETE"],
   action_history: ["SELECT", "INSERT"],
   schema_migrations: [],

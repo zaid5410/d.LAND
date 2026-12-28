@@ -1,17 +1,23 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Main, PageHeader, Stepper } from "@/components/layout";
+import { ColumnChoiceProvider } from "@/components/scenarios/column-choice";
+import { EmissionsTable } from "@/components/scenarios/emissions-table";
+import { ReductionsAndBenefits } from "@/components/scenarios/reductions-and-benefits";
 import { ScenarioTable } from "@/components/scenarios/scenario-table";
 import { ButtonLink, Callout, Card, EmptyNote, MetricTile } from "@/components/ui";
+import { EMISSIONS_NOTE } from "@/lib/carbon";
 import { requireUser } from "@/lib/auth/session";
 import { getParcel } from "@/lib/db/parcels";
 import { buildScenariosView, COST_BASIS } from "@/lib/scenarios";
 
 // Scenarios screen (ticket 17; ARCHITECTURE.md §8.4, §10.2). The server loads
 // one parcel and runs the engine once; every option is compared with the
-// retain baseline through `vsBaseline`, and the client ScenarioTable chooses
-// which option columns are shown.
+// retain baseline through `vsBaseline`, and the client ColumnChoiceProvider
+// holds which options every section shows. Ticket 46 adds the likely emissions
+// (lib/carbon.ts), which the engine never reads.
 
 export async function generateMetadata({ params }: PageProps<"/scenarios/[id]">): Promise<Metadata> {
   const { id } = await params;
@@ -72,23 +78,44 @@ export default async function ScenariosPage({ params }: PageProps<"/scenarios/[i
         {view.columns.length === 0 ? (
           <EmptyNote>No options recorded for this parcel.</EmptyNote>
         ) : (
-          <Card aria-labelledby="cmp-h" className="overflow-hidden">
-            <h2 id="cmp-h" className="px-5 pb-2.5 pt-[18px] text-lg font-bold text-navy">
-              Side-by-side comparison
-            </h2>
-            <Suspense>
-              <ScenarioTable key={view.parcelId} columns={view.columns} baselineId={view.baselineId} />
-            </Suspense>
-            <div id="cmp-note" className="flex flex-col gap-1 border-t border-line-soft px-5 py-3.5 text-[13px] text-muted">
-              {view.blockedNotes.map((n) => (
-                <p key={n}>{n}</p>
-              ))}
-              <p>
-                Costs are {COST_BASIS} estimates, not realised figures. Non-monetised impacts are listed separately and never
-                converted to money.
-              </p>
-            </div>
-          </Card>
+          <Suspense>
+            <ColumnChoiceProvider key={view.parcelId} columns={view.columns} baselineId={view.baselineId}>
+              <Card aria-labelledby="cmp-h" className="overflow-hidden">
+                <h2 id="cmp-h" className="px-5 pb-2.5 pt-[18px] text-lg font-bold text-navy">
+                  Side-by-side comparison
+                </h2>
+                <ScenarioTable />
+                <div id="cmp-note" className="flex flex-col gap-1 border-t border-line-soft px-5 py-3.5 text-[13px] text-muted">
+                  {view.blockedNotes.map((n) => (
+                    <p key={n}>{n}</p>
+                  ))}
+                  <p>
+                    Costs are {COST_BASIS} estimates, not realised figures. Non-monetised impacts are listed separately and never
+                    converted to money.
+                  </p>
+                </div>
+              </Card>
+
+              <Card aria-labelledby="emi-h" className="overflow-hidden" data-testid="emissions">
+                <div className="flex flex-col gap-1.5 px-5 pb-3 pt-[18px]">
+                  <h2 id="emi-h" className="text-lg font-bold text-navy">
+                    Likely emissions compared with retain
+                  </h2>
+                  <p id="emissions-note" className="text-sm text-body">
+                    {EMISSIONS_NOTE} One-off and yearly figures are kept apart, and no figure is added to another.
+                  </p>
+                  <p className="text-sm">
+                    <Link href={`/assessment/${view.parcelId}#screening`} className="font-semibold text-teal-ink underline">
+                      Climate screening of {view.parcelId}
+                    </Link>
+                  </p>
+                </div>
+                <EmissionsTable parcelId={view.parcelId} />
+              </Card>
+
+              <ReductionsAndBenefits />
+            </ColumnChoiceProvider>
+          </Suspense>
         )}
 
         <Card aria-labelledby="unc-h" className="flex flex-col gap-3 p-5">

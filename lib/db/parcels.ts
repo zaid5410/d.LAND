@@ -1,9 +1,12 @@
 import "server-only";
 import {
   DIMENSIONS,
+  EMISSION_SOURCES,
   SCREENING_FACTORS,
   type Check,
   type Dimension,
+  type EmissionEstimate,
+  type EmissionSource,
   type EstimateSource,
   type Evidence,
   type LandOption,
@@ -130,6 +133,7 @@ interface OptionRow {
   required_approvals: string[];
   next_action: string;
   review_date: string | null;
+  resilience_benefits: string[];
 }
 
 interface CheckRow {
@@ -160,6 +164,21 @@ interface RatingEvidenceRow {
   parcel_id: string;
   option_id: string;
   dimension: Dimension;
+  evidence_id: string;
+}
+
+interface EmissionRow {
+  parcel_id: string;
+  option_id: string;
+  source: EmissionSource;
+  tonnes_co2e: number | null;
+  reason: string;
+}
+
+interface EmissionEvidenceRow {
+  parcel_id: string;
+  option_id: string;
+  source: EmissionSource;
   evidence_id: string;
 }
 
@@ -211,7 +230,7 @@ async function loadParcels(client: Queryable, parcelId: string | null, includeAr
     `SELECT parcel_id, id, pathway, capital_cost_myr::float8 AS capital_cost_myr,
             annual_net_cost_myr::float8 AS annual_net_cost_myr, funding_status, risks,
             non_monetised_impacts, lead_agency, consulted_agencies, required_approvals, next_action,
-            to_char(review_date, 'YYYY-MM-DD') AS review_date
+            to_char(review_date, 'YYYY-MM-DD') AS review_date, resilience_benefits
        FROM options WHERE ${WHERE_PARCEL}
       ORDER BY parcel_id COLLATE "C", sort_order`,
     parcelId,
@@ -250,6 +269,22 @@ async function loadParcels(client: Queryable, parcelId: string | null, includeAr
     includeArchived,
   );
 
+  const emissions = await rows<EmissionRow>(
+    client,
+    `SELECT parcel_id, option_id, source, tonnes_co2e::float8 AS tonnes_co2e, reason
+       FROM option_emissions WHERE ${WHERE_PARCEL}`,
+    parcelId,
+    includeArchived,
+  );
+  const emissionEvidence = await rows<EmissionEvidenceRow>(
+    client,
+    `SELECT parcel_id, option_id, source, evidence_id
+       FROM emission_evidence WHERE ${WHERE_PARCEL}
+      ORDER BY parcel_id COLLATE "C", option_id COLLATE "C", source COLLATE "C", position`,
+    parcelId,
+    includeArchived,
+  );
+
   const screening = await rows<ScreeningRow>(
     client,
     `SELECT parcel_id, factor, level, reason
@@ -266,7 +301,19 @@ async function loadParcels(client: Queryable, parcelId: string | null, includeAr
     includeArchived,
   );
 
-  return assemble({ parcels, evidence, options, checks, ratings, checkEvidence, ratingEvidence, screening, screeningEvidence });
+  return assemble({
+    parcels,
+    evidence,
+    options,
+    checks,
+    ratings,
+    checkEvidence,
+    ratingEvidence,
+    emissions,
+    emissionEvidence,
+    screening,
+    screeningEvidence,
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -281,6 +328,8 @@ interface Tables {
   ratings: RatingRow[];
   checkEvidence: CheckEvidenceRow[];
   ratingEvidence: RatingEvidenceRow[];
+  emissions: EmissionRow[];
+  emissionEvidence: EmissionEvidenceRow[];
   screening: ScreeningRow[];
   screeningEvidence: ScreeningEvidenceRow[];
 }
@@ -348,6 +397,28 @@ function assemble(t: Tables): Parcel[] {
     ratingsByOption.set(optionKey, ratings);
   }
 
+  const evidenceIdsByEstimate = new Map<string, string[]>();
+  for (const row of t.emissionEvidence) {
+    push(evidenceIdsByEstimate, key(row.parcel_id, row.option_id, row.source), row.evidence_id);
+  }
+  const estimates = new Map<string, EmissionEstimate>();
+  for (const row of t.emissions) {
+    const estimateKey = key(row.parcel_id, row.option_id, row.source);
+    estimates.set(estimateKey, {
+      tonnesCo2e: row.tonnes_co2e,
+      reason: row.reason,
+      evidenceIds: evidenceIdsByEstimate.get(estimateKey) ?? [],
+    });
+  }
+  /** The recorded sources in their canonical order, or none (ticket 46). */
+  const emissionsFor = (parcelId: string, optionId: string): Pick<LandOption, "emissions"> => {
+    const recorded = EMISSION_SOURCES.flatMap((source) => {
+      const estimate = estimates.get(key(parcelId, optionId, source));
+      return estimate ? [[source, estimate] as const] : [];
+    });
+    return recorded.length === 0 ? {} : { emissions: Object.fromEntries(recorded) };
+  };
+
   const optionsByParcel = new Map<string, LandOption[]>();
   for (const row of t.options) {
     const optionKey = key(row.parcel_id, row.id);
@@ -371,6 +442,9 @@ function assemble(t: Tables): Parcel[] {
       requiredApprovals: row.required_approvals,
       nextAction: row.next_action,
       reviewDate: row.review_date,
+      // Ticket 46: both absent when nothing is recorded, as in parcels.json.
+      ...emissionsFor(row.parcel_id, row.id),
+      ...(row.resilience_benefits.length === 0 ? {} : { resilienceBenefits: row.resilience_benefits }),
     });
   }
 

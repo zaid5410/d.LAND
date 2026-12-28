@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } 
 import { TextField } from "@/components/auth/form-parts";
 import { Button, Field, inputClass } from "@/components/ui";
 import { CHECK_STATUS_LABELS } from "@/lib/assessment";
+import { EMISSION_GUIDANCE, EMISSION_LABELS, unitOf } from "@/lib/carbon";
 import { DIMENSION_LABELS, PATHWAY_LABELS, recommendParcel } from "@/lib/decision-engine";
 import { documentHref } from "@/lib/documents";
 import {
@@ -22,6 +23,7 @@ import {
   optionsToForm,
   validateOptionsEdit,
   type CheckForm,
+  type EmissionForm,
   type EvidenceForm,
   type OptionForm,
   type OptionsForm,
@@ -29,7 +31,17 @@ import {
 } from "@/lib/parcel-edit";
 import { FUNDING_LABELS } from "@/lib/scenarios";
 import { screeningCitationsOf, screeningCoverage } from "@/lib/screening";
-import { DIMENSIONS, PATHWAYS, type Dimension, type Parcel, type Pathway } from "@/lib/types";
+import {
+  DIMENSIONS,
+  EMISSION_SOURCES,
+  PATHWAYS,
+  RESILIENCE_BENEFITS_MAX,
+  RESILIENCE_BENEFIT_TEXT_MAX,
+  type Dimension,
+  type EmissionSource,
+  type Parcel,
+  type Pathway,
+} from "@/lib/types";
 import { OutcomePreview } from "./outcome-preview";
 
 // The Options and evidence tab (ticket 38; ARCHITECTURE.md §10.7, D27).
@@ -90,6 +102,7 @@ function describePath(path: string, form: OptionsForm, criteriaOf: (index: numbe
       return `${name}: ${criterion} ${parts[4] === "evidence" ? "evidence" : parts[4]}`;
     }
     if (parts[2] === "ratings") return `${name}: ${DIMENSION_LABELS[parts[3] as Dimension]} rating ${parts[4] === "value" ? "value" : parts[4]}`;
+    if (parts[2] === "emissions") return `${name}: ${EMISSION_LABELS[parts[3] as EmissionSource]} emissions ${parts[4]}`;
     return `${name}: ${OPTION_FIELD_LABELS[parts[2] as keyof typeof OPTION_FIELD_LABELS] ?? parts[2]}`;
   }
   return path === "options" ? "Options" : path === "evidence" ? "Evidence" : "Form";
@@ -188,7 +201,7 @@ export function OptionsEditor({ parcel, version, pending, onSave, onInvalid }: O
         <fieldset id={fieldId("evidence")} tabIndex={-1} className="flex flex-col gap-3 rounded-card border border-line p-4">
           <legend className="px-1 text-h3 font-semibold text-navy">Evidence</legend>
           <p className="text-[13px] text-muted">
-            Synthetic or invented items only. IDs are given on saving. An item a check or rating still cites cannot be removed.
+            Synthetic or invented items only. IDs are given on saving. An item a check, rating or emissions estimate still cites cannot be removed.
           </p>
           {errors.evidence && <ErrorText id={`${fieldId("evidence")}-error`}>{errors.evidence}</ErrorText>}
           <ol className="flex flex-col gap-3" aria-label="Evidence items">
@@ -294,7 +307,7 @@ export function OptionsEditor({ parcel, version, pending, onSave, onInvalid }: O
             Add option
           </Button>
           <p className="basis-full text-[13px] text-muted">
-            A new option starts with every Gate 1 check unknown and every rating unknown. At most {OPTIONS_MAX} options.
+            A new option starts with every Gate 1 check unknown, every rating unknown and no emissions assessed. At most {OPTIONS_MAX} options.
           </p>
         </div>
 
@@ -432,7 +445,7 @@ export function Text({
   );
 }
 
-/** Checkboxes for the evidence a check or rating cites. Keys no longer in the list stay, marked removed, so they can be cleared. */
+/** Checkboxes for the evidence a check, rating or estimate cites. Keys no longer in the list stay, marked removed, so they can be cleared. */
 export function Citations({
   path,
   legend,
@@ -593,12 +606,13 @@ function OptionSection({
 }) {
   const path = `options.${index}`;
   const headingId = `${fieldId(path)}-heading`;
-  const set = (field: TextOptionField | "pathway" | "fundingStatus" | (typeof OPTION_LIST_FIELDS)[number]) => (value: string) =>
+  const set = (field: TextOptionField | "pathway" | "fundingStatus" | (typeof OPTION_LIST_FIELDS)[number] | "resilienceBenefits") => (value: string) =>
     onChange((o) => {
       o[field] = value;
     });
   const setCheck = (j: number, change: (check: CheckForm) => void) => onChange((o) => change(o.checks[j]!));
   const setRating = (d: Dimension, change: (rating: RatingForm) => void) => onChange((o) => change(o.ratings[d]));
+  const setEmission = (s: EmissionSource, change: (emission: EmissionForm) => void) => onChange((o) => change(o.emissions[s]));
 
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-4 rounded-card border border-line bg-white p-4" data-testid="option-section">
@@ -771,6 +785,63 @@ function OptionSection({
           );
         })}
       </fieldset>
+
+      <fieldset className="flex flex-col gap-3" data-testid="emissions-fields">
+        <legend className="mb-2 text-[15px] font-semibold text-ink">Likely emissions</legend>
+        <p className="text-[13px] text-muted">
+          Typed estimates from invented data only, until decision D26. Leave the figure blank when a source is not assessed: blank is never
+          the same as 0. Any figure, 0 included, needs a reason that says how it was worked out, and evidence. They change no score or
+          outcome.
+        </p>
+        {EMISSION_SOURCES.map((s) => {
+          const emissionPath = `${path}.emissions.${s}`;
+          const emission = option.emissions[s];
+          const label = EMISSION_LABELS[s];
+          return (
+            <div key={s} className="flex flex-col gap-3 rounded-control border border-line p-3" data-testid="emission-row">
+              <div>
+                <p className="text-[15px] font-semibold text-ink">{label}</p>
+                <p className="text-[13px] text-muted">{EMISSION_GUIDANCE[s]}.</p>
+              </div>
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-[200px_minmax(0,1fr)]">
+                <Text
+                  path={`${emissionPath}.tonnes`}
+                  label={`${label}: ${unitOf(s)}`}
+                  hint="Blank if not assessed."
+                  inputMode="decimal"
+                  value={emission.tonnes}
+                  error={errors[`${emissionPath}.tonnes`]}
+                  onChange={(v) => setEmission(s, (e) => void (e.tonnes = v))}
+                />
+                <Text
+                  path={`${emissionPath}.reason`}
+                  label={`${label} emissions: reason`}
+                  hint="How the figure was worked out, or why there is none."
+                  value={emission.reason}
+                  error={errors[`${emissionPath}.reason`]}
+                  onChange={(v) => setEmission(s, (e) => void (e.reason = v))}
+                />
+              </div>
+              <Citations
+                path={`${emissionPath}.evidence`}
+                legend={`${label} emissions: evidence cited`}
+                selected={emission.evidence}
+                evidence={evidence}
+                error={errors[`${emissionPath}.evidence`]}
+                onChange={(keys) => setEmission(s, (e) => void (e.evidence = keys))}
+              />
+            </div>
+          );
+        })}
+      </fieldset>
+      <TextAreaField
+        path={`${path}.resilienceBenefits`}
+        label={OPTION_FIELD_LABELS.resilienceBenefits}
+        hint={`In words, not tonnes: shade, flood storage, habitat. One per line, at most ${RESILIENCE_BENEFITS_MAX}, each up to ${RESILIENCE_BENEFIT_TEXT_MAX} characters.`}
+        value={option.resilienceBenefits}
+        error={errors[`${path}.resilienceBenefits`]}
+        onChange={set("resilienceBenefits")}
+      />
     </section>
   );
 }

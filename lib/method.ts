@@ -1,3 +1,4 @@
+import { EMISSION_GUIDANCE, EMISSION_LABELS, unitOf } from "./carbon";
 import { KL_IDLE_FIGURE, figureTotals, type IdleLandFigure } from "./config/kl-idle-figure";
 import { PTP_IDLE_FIGURE, ptpFigureRows, ptpFigureTotals, type PtpIdleFigure } from "./config/ptp-idle-figure";
 import { SCORING_CONFIG, type ScoringConfig } from "./config/scoring";
@@ -5,7 +6,7 @@ import { SITE_TEXT, textLines } from "./config/site-text";
 import { formatDate, formatHectares, formatPercent } from "./format";
 import { OUTCOME_LABELS, UTILISATION_LABELS } from "./overview";
 import { NOT_ASSESSED, SCREENING_GUIDANCE, SCREENING_LABELS, SCREENING_LEVEL_LABELS } from "./screening";
-import { DIMENSIONS, SCREENING_FACTORS, SCREENING_LEVELS, type Dimension, type Outcome, type Utilisation } from "./types";
+import { DIMENSIONS, EMISSION_SOURCES, SCREENING_FACTORS, SCREENING_LEVELS, type Dimension, type Outcome, type Utilisation } from "./types";
 
 // Content for the Method & limits screen (ticket 19; ARCHITECTURE.md §8.1,
 // §10.1, §16).
@@ -60,6 +61,16 @@ export interface ScreeningMethod {
   notes: string[];
 }
 
+/** Likely emissions by option, in the same section of the page (ticket 46, D32). */
+export interface EmissionsMethod {
+  intro: string;
+  /** The four sources, each with its unit. */
+  sources: Term[];
+  /** Measured reductions, possible reductions and resilience benefits. */
+  kinds: Term[];
+  notes: string[];
+}
+
 export interface MethodView {
   version: string;
   status: string;
@@ -71,6 +82,7 @@ export interface MethodView {
   bands: BandRow[];
   rules: string[];
   screening: ScreeningMethod;
+  emissions: EmissionsMethod;
   dataSources: string[];
   limitations: string[];
   lessons: Lesson[];
@@ -204,6 +216,33 @@ export const DEFAULT_METHOD_CONTENT: MethodContent = {
   ptpFigure: PTP_IDLE_FIGURE,
 };
 
+function emissionsMethod(): EmissionsMethod {
+  return {
+    intro:
+      "The Scenarios page sets each option's likely emissions beside those of keeping the land as it is (retain), one source at a time, so the difference can be read before anyone commits to clearing or building.",
+    sources: EMISSION_SOURCES.map((s) => ({ term: EMISSION_LABELS[s], description: `${EMISSION_GUIDANCE[s].toLowerCase()}, in ${unitOf(s)}` })),
+    kinds: [
+      {
+        term: "Measured operational reductions",
+        description: "from real before-and-after records of the assessment work, such as fewer duplicate site visits. There are none, and none can be entered",
+      },
+      {
+        term: "Possible future reductions",
+        description: "the sources where an option's estimate is lower than retain's. They are modelled, not measured",
+      },
+      { term: "Climate resilience benefits", description: "shade, flood storage, habitat and similar, in words and never in tonnes" },
+    ],
+    notes: [
+      "Each figure is an estimate typed in by an administrator, in tonnes of CO₂ equivalent (tCO₂e), with a reason and evidence. d.LAND holds no emission factors and calculates no estimate.",
+      "Land clearing, construction and infrastructure happen once; operations repeat every year. The two are never combined, because that would need an assumed lifetime.",
+      "No total is given for an option: one headline carbon figure would work as a score. The three kinds of result are never added together either.",
+      "A missing estimate is shown as not assessed, never as zero, and a difference is shown only when both sides have an estimate. Retain is not assumed to emit nothing.",
+      "Carbon taken up by trees or soil is not taken off an option's emissions; it is described under climate resilience benefits.",
+      "The figures are invented for this demonstration. They feed no score and change no rating, gate or result.",
+    ],
+  };
+}
+
 /** Everything the Method page shows, built from the given scoring configuration and content. */
 export function buildMethodView(config: ScoringConfig = SCORING_CONFIG, content: MethodContent = DEFAULT_METHOD_CONTENT): MethodView {
   const { high, moderate } = config.bands;
@@ -233,6 +272,7 @@ export function buildMethodView(config: ScoringConfig = SCORING_CONFIG, content:
       "No irreversible action is based on scores alone.",
     ],
     screening: screeningMethod(),
+    emissions: emissionsMethod(),
     dataSources: [...textLines(content.sources), klFigureSourceLine(content.klFigure), ptpFigureSourceLine(content.ptpFigure)],
     limitations: textLines(content.limits),
     lessons: LESSONS.map((l) => ({ ...l })),
