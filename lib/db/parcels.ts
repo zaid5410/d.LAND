@@ -9,6 +9,7 @@ import {
   type EmissionSource,
   type EstimateSource,
   type Evidence,
+  type GreenUse,
   type LandOption,
   type Parcel,
   type Rating,
@@ -134,6 +135,7 @@ interface OptionRow {
   next_action: string;
   review_date: string | null;
   resilience_benefits: string[];
+  green_use: GreenUse | null;
 }
 
 interface CheckRow {
@@ -230,7 +232,8 @@ async function loadParcels(client: Queryable, parcelId: string | null, includeAr
     `SELECT parcel_id, id, pathway, capital_cost_myr::float8 AS capital_cost_myr,
             annual_net_cost_myr::float8 AS annual_net_cost_myr, funding_status, risks,
             non_monetised_impacts, lead_agency, consulted_agencies, required_approvals, next_action,
-            to_char(review_date, 'YYYY-MM-DD') AS review_date, resilience_benefits
+            to_char(review_date, 'YYYY-MM-DD') AS review_date, resilience_benefits,
+            green_use
        FROM options WHERE ${WHERE_PARCEL}
       ORDER BY parcel_id COLLATE "C", sort_order`,
     parcelId,
@@ -445,6 +448,8 @@ function assemble(t: Tables): Parcel[] {
       // Ticket 46: both absent when nothing is recorded, as in parcels.json.
       ...emissionsFor(row.parcel_id, row.id),
       ...(row.resilience_benefits.length === 0 ? {} : { resilienceBenefits: row.resilience_benefits }),
+      // Ticket 47: absent when the option has no label.
+      ...(row.green_use === null ? {} : { greenUse: row.green_use }),
     });
   }
 

@@ -3,6 +3,7 @@ import { compareEmissions, emissionsOf, type EmissionRow } from "./carbon";
 import { SCORING_CONFIG, type ScoringConfig } from "./config/scoring";
 import { COST_BASIS_LABEL, DIMENSION_LABELS, recommendParcel } from "./decision-engine";
 import { formatMyr, NOT_RECORDED } from "./format";
+import { greenUseLabel } from "./green-use";
 import { optionLabel } from "./overview";
 import type { BaselineSide, EmissionSource, FundingStatus, Gate1Status, LandOption, OptionAssessment, Outcome, Parcel } from "./types";
 
@@ -42,6 +43,8 @@ export interface ScenarioColumn {
   id: string;
   /** "Retain", "Repurpose", … (option ID added when pathways repeat). */
   name: string;
+  /** The green or interim use in words, or null without a label (ticket 47). */
+  greenUse: string | null;
   /** "Baseline", "Suggested for review", "Alternative", "Restricted", … */
   kicker: string;
   tone: ColumnTone;
@@ -258,6 +261,7 @@ export function buildScenariosView(parcel: Parcel, config: ScoringConfig = SCORI
     return {
       id: option.id,
       name: optionLabel(parcel.options, option.id),
+      greenUse: greenUseLabel(option),
       kicker,
       tone,
       isBaseline,

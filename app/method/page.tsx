@@ -161,6 +161,10 @@ export default async function MethodPage() {
           <Terms title="Three kinds of result" items={view.emissions.kinds} />
         </div>
         <Bullets items={view.emissions.notes} />
+        <h3 className="border-t border-line-soft pt-4 text-[17px] font-bold text-navy">Green and interim use labels</h3>
+        <p className="text-sm leading-relaxed text-body">{view.greenUse.intro}</p>
+        <Terms title="The five labels" items={view.greenUse.labels} />
+        <Bullets items={view.greenUse.notes} />
       </Card>
 
       <div className="flex flex-wrap items-start gap-6">

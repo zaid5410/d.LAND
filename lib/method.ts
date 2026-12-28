@@ -4,9 +4,10 @@ import { PTP_IDLE_FIGURE, ptpFigureRows, ptpFigureTotals, type PtpIdleFigure } f
 import { SCORING_CONFIG, type ScoringConfig } from "./config/scoring";
 import { SITE_TEXT, textLines } from "./config/site-text";
 import { formatDate, formatHectares, formatPercent } from "./format";
+import { GREEN_USE_GUIDANCE, GREEN_USE_LABELS } from "./green-use";
 import { OUTCOME_LABELS, UTILISATION_LABELS } from "./overview";
 import { NOT_ASSESSED, SCREENING_GUIDANCE, SCREENING_LABELS, SCREENING_LEVEL_LABELS } from "./screening";
-import { DIMENSIONS, EMISSION_SOURCES, SCREENING_FACTORS, SCREENING_LEVELS, type Dimension, type Outcome, type Utilisation } from "./types";
+import { DIMENSIONS, EMISSION_SOURCES, GREEN_USES, SCREENING_FACTORS, SCREENING_LEVELS, type Dimension, type Outcome, type Utilisation } from "./types";
 
 // Content for the Method & limits screen (ticket 19; ARCHITECTURE.md §8.1,
 // §10.1, §16).
@@ -71,6 +72,13 @@ export interface EmissionsMethod {
   notes: string[];
 }
 
+/** Green and interim use labels, in the same section of the page (ticket 47, D33). */
+export interface GreenUseMethod {
+  intro: string;
+  labels: Term[];
+  notes: string[];
+}
+
 export interface MethodView {
   version: string;
   status: string;
@@ -83,6 +91,7 @@ export interface MethodView {
   rules: string[];
   screening: ScreeningMethod;
   emissions: EmissionsMethod;
+  greenUse: GreenUseMethod;
   dataSources: string[];
   limitations: string[];
   lessons: Lesson[];
@@ -243,6 +252,20 @@ function emissionsMethod(): EmissionsMethod {
   };
 }
 
+function greenUseMethod(): GreenUseMethod {
+  return {
+    intro:
+      "Idle land is not always waiting to be built on. An option can carry one label for its main green or interim use, so that such uses are seen and compared like any other option.",
+    labels: GREEN_USES.map((u) => ({ term: GREEN_USE_LABELS[u], description: GREEN_USE_GUIDANCE[u] })),
+    notes: [
+      "A label is not a pathway. The option keeps its pathway and goes through the same gates, ratings and comparison.",
+      "A label earns no points and passes no check. A labelled option blocked at Gate 1 stays blocked.",
+      "A disposal option cannot carry a label, because a buyer's use is not controlled. A temporary community use needs a review date.",
+      "An option without a label has not been labelled by anyone. It does not mean a green use was ruled out.",
+    ],
+  };
+}
+
 /** Everything the Method page shows, built from the given scoring configuration and content. */
 export function buildMethodView(config: ScoringConfig = SCORING_CONFIG, content: MethodContent = DEFAULT_METHOD_CONTENT): MethodView {
   const { high, moderate } = config.bands;
@@ -273,6 +296,7 @@ export function buildMethodView(config: ScoringConfig = SCORING_CONFIG, content:
     ],
     screening: screeningMethod(),
     emissions: emissionsMethod(),
+    greenUse: greenUseMethod(),
     dataSources: [...textLines(content.sources), klFigureSourceLine(content.klFigure), ptpFigureSourceLine(content.ptpFigure)],
     limitations: textLines(content.limits),
     lessons: LESSONS.map((l) => ({ ...l })),

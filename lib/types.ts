@@ -142,7 +142,16 @@ export interface LandOption {
    * (ticket 46). Never in tonnes. Absent when there is none.
    */
   resilienceBenefits?: string[];
+  /**
+   * The option's main green or interim use (ticket 47, D33). A label, not a
+   * pathway: the decision engine never reads it. Absent when nobody has
+   * labelled the option, and always absent on `consider_disposal`.
+   */
+  greenUse?: GreenUse;
 }
+
+/** A green or interim use an option can be labelled with (ticket 47, D33). */
+export type GreenUse = "green_space" | "flood_retention" | "green_corridor" | "habitat" | "temporary_community";
 
 /** Where an option's likely emissions come from (ticket 46, D32). */
 export type EmissionSource = "land_clearing" | "construction" | "infrastructure" | "operations";
@@ -204,6 +213,16 @@ const EMISSION_SOURCE_KEYS: Record<EmissionSource, true> = {
 };
 /** Every EmissionSource, in display order: the one-off sources, then yearly operations. */
 export const EMISSION_SOURCES = Object.keys(EMISSION_SOURCE_KEYS) as readonly EmissionSource[];
+
+const GREEN_USE_KEYS: Record<GreenUse, true> = {
+  green_space: true,
+  flood_retention: true,
+  green_corridor: true,
+  habitat: true,
+  temporary_community: true,
+};
+/** Every GreenUse, in display order. No label is an absent field, not a value. */
+export const GREEN_USES = Object.keys(GREEN_USE_KEYS) as readonly GreenUse[];
 
 /** The largest estimate, in tonnes of CO2 equivalent, to catch a slip of the keyboard (ticket 46). */
 export const EMISSION_TONNES_MAX = 1_000_000;

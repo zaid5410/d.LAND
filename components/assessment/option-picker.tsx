@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { GreenUsePill } from "@/components/green-use-pill";
 import { Card, Pill } from "@/components/ui";
 import {
   HIDE_PARAM,
@@ -13,7 +14,7 @@ import {
 } from "@/lib/assessment";
 import { BAND_TONE, GATE1_TONE } from "./tones";
 
-export type PickerOption = Pick<OptionView, "id" | "label" | "detail" | "isSuggested" | "gate2Summary"> & {
+export type PickerOption = Pick<OptionView, "id" | "label" | "greenUse" | "detail" | "isSuggested" | "gate2Summary"> & {
   gate1Status: OptionView["gate1"]["status"];
   gate1Label: string;
   band: "high" | "moderate" | "low" | null;
@@ -103,7 +104,10 @@ export function OptionPicker({ options, defaultOptionId, panels }: Props) {
                     className="mt-0.5 h-5 w-5 flex-none accent-teal"
                   />
                   <span className="flex flex-col gap-0.5">
-                    <span className="text-[15px] font-bold">{o.label}</span>
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className="text-[15px] font-bold">{o.label}</span>
+                      <GreenUsePill label={o.greenUse} />
+                    </span>
                     <span className="text-[13px] text-muted">{o.detail}</span>
                   </span>
                 </span>
@@ -141,11 +145,12 @@ export function OptionPicker({ options, defaultOptionId, panels }: Props) {
                   tabIndex={active ? 0 : -1}
                   onClick={() => navigate(o.id, hidden)}
                   onKeyDown={(e) => onTabKey(e, i)}
-                  className={`-mb-px border-b-[3px] px-4 py-3 text-sm ${
+                  className={`-mb-px flex flex-wrap items-center gap-x-2 gap-y-1 border-b-[3px] px-4 py-3 text-sm ${
                     active ? `${accent} font-bold text-navy` : "border-transparent font-medium text-body hover:text-navy"
                   }`}
                 >
                   {o.label}
+                  <GreenUsePill label={o.greenUse} />
                 </button>
               );
             })}
