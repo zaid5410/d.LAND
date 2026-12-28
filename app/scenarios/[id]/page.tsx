@@ -71,7 +71,7 @@ export default async function ScenariosPage({ params }: PageProps<"/scenarios/[i
 
         <section aria-label="Comparison highlights" className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-4">
           {view.highlights.map((h) => (
-            <MetricTile key={h.label} label={h.label} value={h.value} note={h.note} />
+            <MetricTile key={h.label} label={h.label} value={h.value} note={h.note} wrapValue />
           ))}
         </section>
 
