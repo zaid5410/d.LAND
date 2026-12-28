@@ -143,6 +143,16 @@ test("DL-PHG-007 shows a tie without choosing one side", async ({ page }) => {
   await expect(table(page)).not.toContainText("Suggested for review");
 });
 
+test("a long highlight, such as two tied options, wraps inside its card", async ({ page }) => {
+  await page.goto("/scenarios/DL-PHG-007");
+  const value = page.getByRole("region", { name: "Comparison highlights" }).getByText("Repurpose and Lease / shared use · 72");
+  for (const width of [1280, 1024, 768, 360]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(value).toBeVisible();
+    expect(await value.evaluate((el) => el.scrollWidth - el.clientWidth), `at ${width} px`).toBeLessThanOrEqual(0);
+  }
+});
+
 for (const id of PARCEL_IDS) {
   test(`${id} renders a comparison against retain`, async ({ page }) => {
     await page.goto(`/scenarios/${id}`);
