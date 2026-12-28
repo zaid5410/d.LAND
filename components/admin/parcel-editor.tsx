@@ -59,6 +59,8 @@ export interface ParcelEditorProps {
   revertUnavailable: string | null;
   /** Whether a revert would clear the climate screening, because the original has none (ticket 45). */
   revertClearsScreening: boolean;
+  /** The original holds no likely emissions or climate resilience benefits, and the parcel does (ticket 46). */
+  revertClearsCarbon: boolean;
   /** Whether the parcel has a saved action tracker row, named in the archive confirmation (ticket 39). */
   hasSavedAction: boolean;
   history: readonly HistoryRow[];
@@ -268,8 +270,8 @@ export function ParcelEditor(props: ParcelEditorProps) {
         ) : (
           <>
             <p className="text-[15px] text-body">
-              Puts the whole parcel back as the seeded data recorded it: its facts, evidence, options and climate screening. The change is added to the
-              history, and can be undone.
+              Puts the whole parcel back as the seeded data recorded it: its facts, evidence, options (with their likely emissions and climate
+              resilience benefits) and climate screening. The change is added to the history, and can be undone.
             </p>
             {confirmingRevert ? (
               <div className="flex flex-wrap items-center gap-3" role="group" aria-label="Confirm revert to original">
@@ -277,6 +279,9 @@ export function ParcelEditor(props: ParcelEditorProps) {
                   Revert {props.parcelId} to its original version?
                   {props.revertClearsScreening
                     ? " Its original version has no climate screening, so the screening recorded here will be cleared."
+                    : ""}
+                  {props.revertClearsCarbon
+                    ? " Its original version has no likely emissions or climate resilience benefits, so those recorded here will be cleared."
                     : ""}
                 </span>
                 <Button

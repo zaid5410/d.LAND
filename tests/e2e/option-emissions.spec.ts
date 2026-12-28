@@ -120,6 +120,7 @@ test.describe("signed in as the test admin", () => {
     const revert = page.getByRole("button", { name: "Revert to original" });
     await hydrated(revert);
     await revert.click();
+    await expect(page.getByTestId("revert-question")).toContainText("no likely emissions or climate resilience benefits, so those recorded here will be cleared");
     await page.getByRole("group", { name: "Confirm revert to original" }).getByRole("button", { name: /revert/i }).click();
     await expect(page.getByTestId("edit-notice")).toContainText("Reverted");
     await page.goto(`/scenarios/${id}`);

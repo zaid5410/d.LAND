@@ -9,6 +9,7 @@ import {
   MEASURED_REDUCTIONS,
   possibleFutureReductions,
   reductionsNote,
+  revertClearsCarbon,
 } from "@/lib/carbon";
 import { SCORING_CONFIG } from "@/lib/config/scoring";
 import { bannedWordsIn } from "@/lib/config/wording";
@@ -288,6 +289,19 @@ describe("describeParcelChanges", () => {
     expect(describeParcelChanges(of({ emissions: { operations: estimate(1) } }), of({ emissions: { operations: estimate(1, "Other", ["E2"]) } }))).toEqual([
       "Option A: Operations emissions: reason and evidence changed",
     ]);
+  });
+});
+
+describe("revertClearsCarbon", () => {
+  it("is true only when the parcel has estimates or benefits and its original has none", () => {
+    const none = makeParcel({ options: [makeOption()] });
+    const figures = makeParcel({ options: [retain({ operations: 1 })] });
+    const benefits = makeParcel({ options: [makeOption({ resilienceBenefits: ["Shade"] })] });
+    expect(revertClearsCarbon(none, figures)).toBe(true);
+    expect(revertClearsCarbon(none, benefits)).toBe(true);
+    expect(revertClearsCarbon(none, none)).toBe(false);
+    expect(revertClearsCarbon(figures, benefits)).toBe(false);
+    expect(revertClearsCarbon(null, figures)).toBe(false);
   });
 });
 

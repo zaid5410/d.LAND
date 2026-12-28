@@ -1,4 +1,4 @@
-import { EMISSION_SOURCES, type EmissionEstimate, type EmissionSource, type LandOption } from "./types";
+import { EMISSION_SOURCES, type EmissionEstimate, type EmissionSource, type LandOption, type Parcel } from "./types";
 
 // Likely emissions by option, against the retain baseline (ticket 46;
 // ARCHITECTURE.md §10.11, D32).
@@ -162,4 +162,10 @@ export function describeCarbonChanges(
     lines.push("Climate resilience benefits changed");
   }
   return lines;
+}
+
+/** Whether going back to `original` would clear every estimate and benefit recorded now: the revert question says so. */
+export function revertClearsCarbon(original: Pick<Parcel, "options"> | null, parcel: Pick<Parcel, "options">): boolean {
+  const recorded = (p: Pick<Parcel, "options">) => p.options.some((o) => o.emissions !== undefined || o.resilienceBenefits !== undefined);
+  return original !== null && !recorded(original) && recorded(parcel);
 }
